@@ -101,6 +101,22 @@ class PasswordStore:
     def has(self, eq_id: str) -> bool:
         return bool(self._load().get(eq_id))
 
+    def ids(self) -> set[str]:
+        """비밀번호가 저장된 설비 id (화면 표시용 - 파일을 한 번만 읽는다)."""
+        return {k for k, v in self._load().items() if v}
+
+    def take(self, ids) -> dict:
+        """지우기 전에 암호화된 그대로 꺼내 둔다 (삭제 되돌리기용). 다시 넣을 때는 put."""
+        data = self._load()
+        return {k: data[k] for k in ids if data.get(k)}
+
+    def put(self, raw: dict) -> None:
+        if not raw:
+            return
+        data = self._load(strict=True)
+        data.update(raw)
+        self._save(data)
+
     def set(self, eq_id: str, password: str) -> None:
         data = self._load(strict=True)
         if password:

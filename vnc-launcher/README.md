@@ -19,6 +19,7 @@
 | `launcher/sign.py` | Ed25519 서명 (RFC 8032, 표준 라이브러리만) - 업데이트가 관리자가 올린 것인지 확인 |
 | `launcher/history.py` | 접속 이력 (설비 목록 옆에 달마다 CSV) |
 | `launcher/secret.py` | VNC 비밀번호 보관 (Windows DPAPI) |
+| `launcher/single.py` | 두 번 실행 막기: 이미 켜져 있으면 그 창을 앞으로 가져온다 |
 | `launcher/wintitle.py` | Windows 창 다루기: 뷰어 창 제목, 창 앞으로 가져오기, 화면 크기 |
 | `launcher/ui.py` | 화면 |
 | `assets/app.ico`, `launcher/icon_data.py` | 프로그램 아이콘 (`python tools/make_icon.py` 로 다시 만든다, Pillow 필요) |

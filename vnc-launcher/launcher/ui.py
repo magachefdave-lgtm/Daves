@@ -16,12 +16,12 @@ import tkinter.font as tkfont
 from concurrent.futures import ThreadPoolExecutor
 from tkinter import filedialog, messagebox, simpledialog, ttk
 
-from . import APP_NAME, APP_VERSION, secret, wintitle
+from . import APP_NAME, APP_VERSION, secret, single, wintitle
 from .core import (BACKUP_KEEP, CAUTION_MAX, CAUTION_PRESETS, OS_CHOICES, OS_WINDOWS, PIN_MIN,
                    VIEWERS, Config, Equipment, EquipmentStore, StoreError, app_dir, build_command,
                    resource_path,
                    check_pin, detect_viewer, equipment_file, export_csv, has_rdp, has_share,
-                   CHECK_METHODS, check_method, probe, load_config, natural_key, rdp_command, read_csv, save_config,
+                   CHECK_METHODS, check_method, probe, load_config, natural_key, next_name, rdp_command, read_csv, save_config,
                    share_path)
 from .history import ConnectionLog
 from .local import LocalState, fit_geometry, quick_ids
@@ -257,6 +257,13 @@ class App:
         self.seen_mtime = 0.0
         self.scrollable = False
         self.only_down = False   # 응답 없는 설비만 보기
+        self.only_nopw = False   # 비밀번호가 저장되지 않은 설비만 보기
+        self.pw_ids: set[str] = set()        # 비밀번호가 저장된 설비 id (화면 표시용, 다시 읽을 때 새로 고친다)
+        self.failed: dict[str, dict] = {}    # 접속에 실패한 설비: {"at": "14:05", "why": 원인 추정 문구}
+        self.diagnose: set[str] = set()      # 접속 실패 원인을 알아보려고 상태를 확인하는 중인 설비
+        self.kb: str | None = None           # 키보드로 고른 설비 (화살표로 옮기고 Enter 로 접속)
+        self.pos: dict[str, tuple[float, float]] = {}   # 설비 id -> 버튼 위치 (화살표 이동용)
+        self.undo: dict | None = None        # 방금 삭제한 설비 (되돌리기)
         self.gen = 0             # 화면을 다시 그릴 때마다 1 증가
         self.sunk = None         # 눌려서 내려앉은 설비 버튼
         self.reveal = 0.0        # 처음 나타나는 정도 (1 이상 = 다 나타남)
@@ -366,7 +373,7 @@ class App:
         round_rect(box, 0, 0, 231, 29, 15, fill=HEAD_FIELD, outline="")
         box.create_text(16, 15, anchor="w", text="검색", font=self.f_small, fill=HEAD_SUB)
         self.search_var = tk.StringVar()
-        self.search_var.trace_add("write", lambda *_: self.draw())
+        self.search_var.trace_add("write", lambda *_: (setattr(self, "kb", None), self.draw()))
         self.search = tk.Entry(box, textvariable=self.search_var, relief="flat", bg=HEAD_FIELD,
                                fg=HEAD_TEXT, font=self.f_body, insertbackground=HEAD_TEXT,
                                highlightthickness=0, bd=0)
@@ -378,6 +385,9 @@ class App:
         # 응답 없는 설비 수 - 있을 때만 빨갛게 나타나고, 누르면 그 설비만 보인다.
         self.alert_btn = PillButton(row1, "", self.toggle_only_down, self.f_group,
                                     (ALERT, ALERT_DARK, "#ffffff"), HEAD)
+        # "비밀번호 없는 설비만 보기" 중에만 나타난다 (누르면 끈다)
+        self.nopw_btn = PillButton(row1, "", self.toggle_only_nopw, self.f_group,
+                                   (HEAD_FIELD, "#3a4350", HEAD_TEXT), HEAD)
         # 새 버전이 있을 때만 나타난다 (파랑 - 누르면 업데이트)
         self.update_btn = PillButton(row1, "", self.start_update, self.f_group,
                                      (ACCENT, ACCENT_DARK, "#ffffff"), HEAD)
@@ -391,12 +401,18 @@ class App:
         foot = tk.Frame(root, bg=BG)
         foot.pack(side="bottom", fill="x")
         # 범례는 이상 상태만 - 정상은 아무 표시 없는 이름판이다
-        for mark, color, word in (("▮", ACCENT, "접속 중"), ("▲", CAUTION, "주의"), ("■", ALERT, "응답 없음")):
+        for mark, color, word in (("▮", ACCENT, "접속 중"), ("▲", CAUTION, "주의"), ("■", ALERT, "응답 없음"),
+                                  ("✕", ALERT, "접속 실패")):
             tk.Label(foot, text=word, bg=BG, fg=SUB, font=self.f_small).pack(side="right", padx=(0, 14))
             tk.Label(foot, text=mark, bg=BG, fg=color, font=self.f_small).pack(side="right", padx=(0, 3))
         self.foot_var = tk.StringVar()
-        tk.Label(foot, textvariable=self.foot_var, bg=BG, fg=SUB, font=self.f_small,
-                 anchor="w").pack(side="left", fill="x", expand=True, padx=PAD + 4, pady=(2, 8))
+        # 삭제 직후에만 보이는 [되돌리기] (Ctrl+Z 와 같다)
+        self.undo_link = tk.Label(foot, text="되돌리기 (Ctrl+Z)", bg=BG, fg=ACCENT, cursor="hand2",
+                                  font=self.f_small_bold if hasattr(self, "f_small_bold") else self.f_small)
+        self.undo_link.bind("<Button-1>", lambda _e: self.undo_delete())
+        self.foot_label = tk.Label(foot, textvariable=self.foot_var, bg=BG, fg=SUB, font=self.f_small,
+                                   anchor="w")
+        self.foot_label.pack(side="left", fill="x", expand=True, padx=PAD + 4, pady=(2, 8))
 
         # 여러 대 선택 중에만 보이는 바 (아래쪽, 위쪽 바와 같은 모양)
         self.selbar, selrow = island(root, 52, 5, 45)
@@ -450,6 +466,10 @@ class App:
         root.bind("<F5>", lambda _e: (self.reload(), self.check_status()))
         root.bind("<Map>", self._on_map, add="+")
         root.bind("<Control-f>", lambda _e: self.search.focus_set())
+        root.bind("<Control-z>", lambda _e: self.undo_delete())
+        for key, step in (("<Down>", "down"), ("<Up>", "up"), ("<Right>", "right"), ("<Left>", "left")):
+            self.search.bind(key, lambda e, s=step: self._kb_move(s, e))
+            self.canvas.bind(key, lambda e, s=step: self._kb_move(s, e))
         root.bind("<Escape>", lambda _e: self.selecting and self.end_selection())
         root.bind("<Delete>", self._on_delete_key)
         self.search.bind("<Escape>", self._on_search_escape)
@@ -474,7 +494,12 @@ class App:
         m.add_command(label="CSV 가져오기 (설비 · 비밀번호)", command=self.import_csv)
         m.add_command(label="CSV 내보내기 (설비 · 비밀번호)", command=self.export_csv)
         m.add_separator()
+        if secret.AVAILABLE and self.cfg.supports_password():
+            m.add_command(label=("✓ " if self.only_nopw else "") + "비밀번호 없는 설비만 보기",
+                          command=self.toggle_only_nopw)
+            m.add_separator()
         m.add_command(label="접속 이력 보기", command=self.open_history)
+        m.add_command(label="백업에서 복원…", command=self.open_restore)
         m.add_command(label="백업 폴더 열기", command=self.open_backups)
         m.add_separator()
         if self.store.lock:
@@ -676,6 +701,8 @@ class App:
                 continue
             if self.only_down and self.status.get(e.id) is not False:
                 continue
+            if self.only_nopw and e.id in self.pw_ids:
+                continue
             hay = " ".join((e.name, e.group, e.host, e.os, e.memo, e.caution)).casefold()
             if all(w in hay for w in words):
                 out.append(e)
@@ -703,7 +730,8 @@ class App:
     def _need(self, e: Equipment) -> int:
         """설비명이 잘리지 않으려면 필요한 버튼 폭."""
         icons = self._share_on(e) + self._rdp_on(e)
-        marks = (18 if e.caution else 0) + (18 if self.status.get(e.id) is False else 0)
+        marks = ((18 if e.caution else 0) + (18 if self.status.get(e.id) is False else 0)
+                 + (18 if e.id in self.failed else 0))
         return self.f_name.measure(e.name) + NAME_X + 8 + ICON_STEP * icons + marks
 
     def _summary(self):
@@ -736,11 +764,22 @@ class App:
             self.alert_btn.pack(side="left", padx=(12, 0))
         else:
             self.alert_btn.pack_forget()
+        if self.only_nopw:
+            nopw = sum(1 for e in self.items if e.id not in self.pw_ids)
+            text = f"비밀번호 없음 {nopw}대만 보는 중   ✕"
+            if self.nopw_btn.text != text:
+                self.nopw_btn.set_text(text)
+            self.nopw_btn.pack(side="left", padx=(8, 0))
+        else:
+            self.nopw_btn.pack_forget()
+        self.pos = {}
         self._foot()
 
         if not shown:
             if self.only_down and self.items:
                 title, hint = "응답 없는 설비가 없습니다", "위의 빨간 표시를 다시 누르면 전체 설비가 보입니다"
+            elif self.only_nopw and self.items:
+                title, hint = "모든 설비에 비밀번호가 저장돼 있습니다", "위의 '비밀번호 없음' 표시를 누르면 전체 설비가 보입니다"
             elif self.items:
                 title, hint = "조건에 맞는 설비가 없습니다", "검색어를 지우거나 다른 그룹을 선택하세요"
             else:
@@ -819,6 +858,8 @@ class App:
                            y + lift + TRAY_PAD + (i // cols) * (th + GAP), tile_w, a, prefix + e.id)
             y += tray_h + GROUP_GAP
         self._set_scroll(y - GROUP_GAP + 6, height)
+        if self.kb:   # 키보드로 고른 설비 정보는 버튼 위치가 정해진 뒤에 보인다
+            self._foot()
 
     def _reveal(self, t0: float | None = None):
         """처음 켤 때 한 번, 화면이 0.7초에 걸쳐 차례로 나타난다."""
@@ -866,6 +907,10 @@ class App:
             look = tuple(mix(TRAY, col, a) for col in look)
         fill, outline, ink, icon, shadow = look
         line_w = 1
+        if not key.startswith(QUICK):
+            self.pos[e.id] = (x, y)
+        if e.id == self.kb:   # 키보드로 고른 설비: 파란 두꺼운 테두리 (접속 중인 파란 버튼은 흰 테두리)
+            outline, line_w = ("#ffffff" if active else ACCENT), 2
         if e.id in self.selected:   # 고른 설비: 진한 테두리 (접속 중인 파란 버튼은 흰 테두리)
             outline, line_w = ("#ffffff" if active else HEAD), 2
             if not active:
@@ -898,7 +943,12 @@ class App:
             if on:   # 평소엔 옅은 선 아이콘만, 마우스를 올린 버튼에서 진해지고 아이콘 위에서는 동그란 버튼
                 self._icon(kind, key, e.id, right - ICON_STEP / 2, mid, fill, icon)
                 right -= ICON_STEP
-        # 모양 표시 (색을 못 가려도 알 수 있게): 응답 없음 ■, 주의 ▲
+        # 모양 표시 (색을 못 가려도 알 수 있게): 접속 실패 ✕, 응답 없음 ■, 주의 ▲
+        if e.id in self.failed and not active and not trying:
+            cx = right - 7
+            c.create_line(cx - 4, mid - 4, cx + 4, mid + 4, fill=mix(fill, ALERT, a), width=2, tags=body)
+            c.create_line(cx - 4, mid + 4, cx + 4, mid - 4, fill=mix(fill, ALERT, a), width=2, tags=body)
+            right -= 18
         if st is False and not active and not trying:
             cx = right - 7
             c.create_rectangle(cx - 4, mid - 4, cx + 4, mid + 4, fill=mix(fill, ALERT, a), outline="", tags=body)
@@ -1012,7 +1062,8 @@ class App:
         """아래 한 줄: 방금 한 일 > 마우스가 올라간 설비 정보 > 사용법."""
         if self._toast_job:
             return
-        eq = self._by_id(self.inst.get(self.hover[0]))
+        eq = self._by_id(self.inst.get(self.hover[0])) or (
+            self._by_id(self.kb) if self.kb in self.pos else None)
         if not eq:
             self.foot_var.set(getattr(self, "hint", ""))
         elif self.hover[1] == "share":
@@ -1029,8 +1080,14 @@ class App:
             how = {"ping": " (ping)", "off": " (확인 안 함)"}.get(method, "")
             hint = ("ping 이 막힌 설비면: 오른쪽 클릭 > 상태 확인 > 하지 않음"
                     if method == "ping" and st is False and not mine else "")
+            pw = ""
+            if secret.AVAILABLE and self.cfg.supports_password():
+                pw = "비밀번호 저장됨" if eq.id in self.pw_ids else "비밀번호 없음"
+            fail = self.failed.get(eq.id)
+            if fail and not mine:
+                hint = f"✕ {fail['at']} 접속 실패" + (f": {fail['why']}" if fail.get("why") else "")
             parts = [eq.name, eq.host if eq.port == 5900 else f"{eq.host}:{eq.port}", eq.os,
-                     eq.group or NO_GROUP, word + how, f"▲ {eq.caution}" if eq.caution else "", eq.memo, hint]
+                     eq.group or NO_GROUP, word + how, pw, f"▲ {eq.caution}" if eq.caution else "", eq.memo, hint]
             self.foot_var.set("   ·   ".join(p for p in parts if p))
 
     def _on_motion(self, _event):
@@ -1103,6 +1160,7 @@ class App:
         if secret.AVAILABLE and self.cfg.supports_password():
             m.add_command(label="VNC 비밀번호 저장…", command=lambda: self.set_password(eq))
         m.add_command(label="수정…", command=lambda: self.edit(eq))
+        m.add_command(label="복제해서 추가…", command=lambda: self.duplicate(eq))
         m.add_command(label="삭제", command=lambda: self.delete([eq.id]))
         m.add_separator()
         m.add_command(label="여러 대 선택하기", command=lambda: self.start_selection(eq.id))
@@ -1171,15 +1229,82 @@ class App:
             self.toast("응답 없는 설비만 보고 있습니다. ping 이 막힌 설비라면: Ctrl+클릭 → [모두 고르기] → "
                        "[상태 확인 ▾] → 하지 않음")
 
+    def toggle_only_nopw(self):
+        self.only_nopw = not self.only_nopw
+        self._refresh_pw()
+        self.canvas.yview_moveto(0)
+        self.draw()
+        if self.only_nopw:
+            self.toast("비밀번호가 없는 설비만 보는 중. 넣기: 오른쪽 클릭 > VNC 비밀번호 저장, 또는 CSV 가져오기")
+
+    def _refresh_pw(self):
+        passwords = getattr(self, "passwords", None)
+        if not (secret.AVAILABLE and passwords):
+            self.pw_ids = set()
+            return
+        try:
+            self.pw_ids = passwords.ids()
+        except Exception:   # 표시용이라 읽지 못해도 화면은 그대로 쓴다
+            self.pw_ids = set()
+
     def _on_enter(self, _event):
         shown = self.visible()
+        if self.kb and self.kb in self.pos:   # 화살표로 고른 설비
+            eq = self._by_id(self.kb)
+            if eq:
+                self.connect(eq)
+                return "break"
         if len(shown) == 1:
             self.connect(shown[0])
         elif shown:
-            self.toast(f"설비 {len(shown)}대가 보입니다. 한 대만 남도록 검색하면 Enter로 바로 접속합니다.")
+            self.toast(f"설비 {len(shown)}대가 보입니다. ↓ 화살표로 고른 뒤 Enter 를 누르면 접속합니다.")
+        return "break"
+
+    def _kb_move(self, step: str, _event=None):
+        """화살표로 설비를 고른다. 처음 누르면 첫(또는 마지막) 설비, 그다음은 화면에 놓인 대로 위·아래·좌·우.
+
+        검색 칸에서 ←→ 는 글자 사이를 움직이는 키이므로, 아직 아무 설비도 고르지 않았으면 그대로 둔다."""
+        ids = [i for i in self.order if i in self.pos]
+        if not ids:
+            return None
+        if self.kb not in self.pos:
+            if step in ("left", "right"):
+                return None
+            self.kb = ids[0] if step == "down" else ids[-1]
+        else:
+            x, y = self.pos[self.kb]
+            i = ids.index(self.kb)
+            if step == "right":
+                self.kb = ids[min(i + 1, len(ids) - 1)]
+            elif step == "left":
+                self.kb = ids[max(i - 1, 0)]
+            else:
+                rows = sorted({py for px, py in self.pos.values()})
+                r = rows.index(y) + (1 if step == "down" else -1)
+                if 0 <= r < len(rows):
+                    ny = rows[r]
+                    self.kb = min((k for k in ids if self.pos[k][1] == ny),
+                                  key=lambda k: abs(self.pos[k][0] - x))
+        self.draw()
+        self._kb_show()
+        return "break"
+
+    def _kb_show(self):
+        """고른 설비가 화면 밖이면 보이게 굴린다."""
+        if not self.scrollable or self.kb not in self.pos:
+            return
+        y = self.pos[self.kb][1]
+        top, bottom = self.canvas.yview()
+        total = float(self.canvas.cget("scrollregion").split()[3])
+        if y < top * total or y + self.th > bottom * total:
+            self.canvas.yview_moveto(max(0.0, (y - 40) / total))
 
     def _on_search_escape(self, _event):
-        """Esc 는 한 겹씩: 검색어가 있으면 검색어만 지우고, 없으면 여러 대 선택을 끝낸다."""
+        """Esc 는 한 겹씩: 키보드로 고른 설비 → 검색어 → 여러 대 선택 순서로 푼다."""
+        if self.kb:
+            self.kb = None
+            self.draw()
+            return "break"
         if self.search_var.get():
             self.search_var.set("")
             return "break"
@@ -1203,15 +1328,26 @@ class App:
         if self.selecting and self.selected:
             self.delete(sorted(self.selected))
 
-    def toast(self, text: str):
+    def toast(self, text: str, seconds: float = 4, alert: bool = False):
+        """아래 줄 알림. alert = 빨간 글씨 (접속 실패처럼 놓치면 안 되는 것)."""
         if self._toast_job:
             self.root.after_cancel(self._toast_job)
+        self._hide_undo()   # 되돌리기는 삭제 알림과 함께만 보인다 (삭제는 알림을 띄운 뒤 다시 붙인다)
         self.foot_var.set(text)
-        self._toast_job = self.root.after(4000, self._toast_done)
+        self.foot_label.configure(fg=ALERT_TEXT if alert else SUB)
+        self._toast_job = self.root.after(int(seconds * 1000), self._toast_done)
 
     def _toast_done(self):
         self._toast_job = None
+        self.foot_label.configure(fg=SUB)
+        self._hide_undo()
         self._foot()
+
+    def _hide_undo(self):
+        if self.undo_link.winfo_manager():
+            self.undo_link.pack_forget()
+            self.foot_label.pack_configure(padx=PAD + 4)
+        self.undo = None
 
     # ----------------------------------------------------- 여러 대 선택 ---
 
@@ -1317,6 +1453,7 @@ class App:
             return False
         if self.group not in [g for g, _n in self._groups()]:
             self.group = ALL_GROUPS
+        self._refresh_pw()
         self._sync_selbar()
         self._draw_chips()
         self.draw()
@@ -1479,6 +1616,7 @@ class App:
     def connect(self, eq: Equipment | None):
         if not eq or self._reuse(eq, "VNC") or not self._confirm_caution(eq):
             return
+        self.failed.pop(eq.id, None)
         try:
             pw = self.passwords.get(eq.id) if secret.AVAILABLE else ""
             proc = launch(build_command(self.cfg, eq, pw))
@@ -1497,6 +1635,42 @@ class App:
                            "(오른쪽 클릭 > VNC 비밀번호 저장)")
             else:
                 self.toast(f"{eq.name} ({eq.host}) 접속 시도 중…")
+
+    def _connect_failed(self, s: dict):
+        """접속 창이 뜨기 전에 닫혔다: 버튼에 ✕ 를 남기고, 설비 응답을 한 번 확인해 원인을 짐작해 알린다."""
+        eq = self._by_id(s["id"])
+        self.failed[s["id"]] = {"at": time.strftime("%H:%M"), "why": "", "kind": s["kind"]}
+        self.toast(f"✕ {s['name']} 접속 실패 - 원인을 확인하는 중…", seconds=15, alert=True)
+        if eq is None:
+            return
+        if check_method(eq) == "off":   # 상태 확인을 하지 않는 설비 - 응답 여부를 모른다
+            self._explain_failure(eq, None)
+            return
+        self.diagnose.add(eq.id)
+        self.check_status([eq], quiet=True)
+        if eq.id not in self.inflight:   # 확인을 보내지 못했으면 (방금 확인 중) 결과를 기다리지 않는다
+            self.diagnose.discard(eq.id)
+            self._explain_failure(eq, self.status.get(eq.id) if self.status.get(eq.id) in (True, False) else None)
+
+    def _explain_failure(self, eq: Equipment, ok: bool | None):
+        fail = self.failed.get(eq.id)
+        if fail is None:   # 그사이 다시 접속했다
+            return
+        kind = fail.get("kind", "VNC")
+        if ok is False:
+            why = "설비 응답 없음 - 전원·네트워크(케이블, IP) 확인"
+        elif ok is True and kind == "VNC":
+            if secret.AVAILABLE and self.cfg.supports_password() and eq.id not in self.pw_ids:
+                why = "설비는 응답함 - 저장된 비밀번호 없음 (오른쪽 클릭 > VNC 비밀번호 저장)"
+            else:
+                why = "설비는 응답함 - 비밀번호가 바뀌었거나 설비가 접속을 거절함"
+        elif ok is True:
+            why = "설비는 응답함 - 원격 데스크톱 계정·권한 확인"
+        else:
+            why = "상태 확인을 하지 않는 설비라 원인을 알 수 없음"
+        fail["why"] = why
+        self.toast(f"✕ {eq.name} 접속 실패: {why}", seconds=15, alert=True)
+        self.draw()
 
     def open_rdp(self, eq: Equipment | None):
         if not eq or not self._rdp_on(eq):
@@ -1530,7 +1704,7 @@ class App:
             if s["proc"].poll() is not None:       # 창이 닫힘 (접속 실패 포함)
                 changed = True
                 if not s["connected"]:
-                    self.toast(f"{s['name']}: 접속하지 못했습니다. ({s['kind']} 창이 뜨기 전에 닫혔습니다)")
+                    self._connect_failed(s)
                     self._write_log(f"{s['kind']} 실패", s["name"], s["host"], "창이 뜨기 전에 닫힘")
                 else:
                     minutes = round((time.monotonic() - s["started"]) / 60)
@@ -1548,6 +1722,7 @@ class App:
                 # 위해 시간 제한도 둔다.
                 if windows or waited > (20 if wintitle.AVAILABLE else 2.5):
                     s["connected"] = True
+                    self.failed.pop(s["id"], None)
                     changed = True
         self.sessions = alive
         if changed:
@@ -1686,6 +1861,8 @@ class App:
         except OSError as e:
             messagebox.showwarning(APP_NAME, f"비밀번호를 저장하지 못했습니다.\n({e})")
             return
+        self._refresh_pw()
+        self.draw()
         self.toast(f"{eq.name} 비밀번호를 저장했습니다." if pw else f"{eq.name} 비밀번호를 지웠습니다.")
 
     def move_to(self, ids: list[str], group: str):
@@ -1731,14 +1908,25 @@ class App:
         group = "" if self.group in (ALL_GROUPS, NO_GROUP) else self.group
         self._edit_dialog(Equipment(name="", host="", group=group), is_new=True)
 
+    def duplicate(self, eq: Equipment):
+        """비슷한 설비를 하나 더: 그룹·포트·OS·공유폴더·버튼·상태 확인 방식은 그대로, 이름은 다음 번호, IP 는 비운다."""
+        if not self._can_edit():
+            return
+        new = Equipment(name=next_name(eq.name, [e.name for e in self.items]), host="", group=eq.group,
+                        port=eq.port, os=eq.os, share=eq.share, share_enabled=eq.share_enabled,
+                        rdp_enabled=eq.rdp_enabled, check=eq.check)
+        self._edit_dialog(new, is_new=True, title=f"복제해서 추가 ({eq.name} 기준)")
+
     def edit(self, eq: Equipment | None):
         if eq and self._can_edit():
             self._edit_dialog(eq, is_new=False)
 
-    def _edit_dialog(self, eq: Equipment, is_new: bool):
+    def _edit_dialog(self, eq: Equipment, is_new: bool, title: str = ""):
         groups = list(self.store.groups)
         has_pw = secret.AVAILABLE and not is_new and self.passwords.has(eq.id)
         dlg = EquipmentDialog(self.root, eq, is_new, groups, has_pw, self.cfg.supports_password())
+        if title:
+            dlg.top.title(title)
 
         def save(new: Equipment, password):
             try:
@@ -1757,6 +1945,7 @@ class App:
                     messagebox.showwarning(
                         APP_NAME, f"설비는 저장했지만 비밀번호는 저장하지 못했습니다.\n({e})",
                         parent=dlg.top)
+            self.failed.pop(new.id, None)
             self.reload()
             self.check_status([new])
             self.toast(f"{new.name} 설비를 {'추가' if is_new else '수정'}했습니다.")
@@ -1777,6 +1966,11 @@ class App:
             return
         gone = [e.id for e in eqs]
         try:
+            raw_pw = self.passwords.take(gone)
+        except Exception:
+            raw_pw = {}
+        favs = [i for i in gone if self.local.is_favorite(i)]
+        try:
             self.store.delete(gone)
         except StoreError as e:
             messagebox.showerror(APP_NAME, str(e))
@@ -1787,8 +1981,68 @@ class App:
                 pass
             self.local.forget(gone)
             self.local.save()
-            self.toast(f"{self._what(gone)} 삭제했습니다. (backup 폴더에 그날 처음 상태가 남아 있습니다)")
+            self.toast(f"{self._what(gone)} 삭제했습니다.", seconds=15)   # 알림이 먼저 (예전 되돌리기를 거둔다)
+            self.undo = {"eqs": [Equipment.from_dict(dataclasses.asdict(e)) for e in eqs],
+                         "pw": raw_pw, "favs": favs}
+            self.undo_link.pack(side="left", before=self.foot_label, padx=(PAD + 4, 0), pady=(2, 8))
+            self.foot_label.pack_configure(padx=(10, PAD))
         self.reload()
+
+    def undo_delete(self):
+        """방금 삭제한 설비를 되살린다 (같은 id - 비밀번호·즐겨찾기도 돌아온다)."""
+        undo = self.undo
+        if not undo:
+            return
+        if not self._can_edit():
+            return
+        try:
+            back, skipped = self.store.restore_items(undo["eqs"])
+        except StoreError as e:
+            messagebox.showerror(APP_NAME, str(e))
+            return
+        self._hide_undo()
+        ids = [e.id for e in undo["eqs"] if e.name not in skipped]
+        try:
+            self.passwords.put({k: v for k, v in undo["pw"].items() if k in ids})
+        except OSError:
+            pass
+        if undo["favs"]:
+            self.local.set_favorite([i for i in undo["favs"] if i in ids], True)
+            self.local.save()
+        self.reload()
+        msg = f"삭제를 되돌렸습니다 ({back}대)."
+        if skipped:
+            msg += f" 그사이 같은 이름이 생겨 되살리지 못함: {', '.join(skipped)}"
+        self.toast(msg, seconds=8)
+
+    def open_restore(self):
+        """[더보기 > 백업에서 복원]: 날짜별 백업이나 직전 저장 전 상태로 목록 전체를 되돌린다."""
+        backups = self.store.backups()
+        if not backups:
+            messagebox.showinfo(APP_NAME, "복원할 백업이 아직 없습니다.\n"
+                                          "백업은 설비 목록을 바꿀 때 만들어집니다 (날짜별 14개 + 직전 저장 전 1개).")
+            return
+        if not self._can_edit():
+            return
+        dlg = RestoreDialog(self.root, backups, len(self.items))
+
+        def save(path: str, label: str, count: int) -> bool:
+            if not messagebox.askyesno(APP_NAME, (
+                    f"지금 설비 목록({len(self.items)}대)을 이 백업({count}대)으로 바꿉니다.\n{label}\n\n"
+                    "지금 목록은 백업 폴더에 남으므로 다시 되돌릴 수 있습니다. 편집 잠금(PIN)은 바뀌지 않습니다.\n"
+                    "복원할까요?"), icon="warning", default="no", parent=dlg.top):
+                return False
+            try:
+                n = self.store.restore_backup(path)
+            except StoreError as e:
+                messagebox.showerror(APP_NAME, str(e), parent=dlg.top)
+                return False
+            self.reload()
+            self.check_status(quiet=True)
+            self.toast(f"백업에서 복원했습니다 ({n}대). {label}", seconds=8)
+            return True
+
+        dlg.on_save = save
 
     def import_csv(self):
         path = filedialog.askopenfilename(title="CSV 가져오기",
@@ -2079,7 +2333,7 @@ class App:
                 "지금 exe 가 있는 폴더에는 쓸 수 없어서, 새 버전을 아래에 받았습니다.\n"
                 f"{target}\n\n앞으로는 이 파일로 실행하세요. (바탕화면 바로가기를 이 파일로 바꾸면 편합니다)"))
         try:
-            relaunch(target)
+            relaunch(target, ("--after-update",))
         except OSError as e:
             self.updating = False
             self.update_btn.pack_forget()   # 새 exe 는 이미 놓였다 - 다시 받을 것은 없다
@@ -2473,6 +2727,10 @@ class App:
                     self.newly_down.append(cur.name)
                 changed = changed or self.status.get(eq_id) != ok
                 self.status[eq_id] = ok
+            if eq_id in self.diagnose:
+                self.diagnose.discard(eq_id)
+                if cur:
+                    self._explain_failure(cur, ok)
         if changed:
             self.draw()
         while True:   # 업데이트 확인·받기·올리기 같은 일꾼 스레드 일이 끝났다
@@ -2673,11 +2931,20 @@ class SettingsDialog(_Dialog):
         ttk.Button(row, text="찾기", width=6, command=self._browse_viewer).pack(side="left", padx=(4, 0))
         ttk.Button(row, text="자동", width=6, command=self._detect).pack(side="left", padx=(4, 0))
         self.field("뷰어 실행 파일", row, "예: C:\\Program Files\\TightVNC\\tvnviewer.exe")
+        # 뷰어 명령줄은 잘못 고치면 접속이 안 되므로 평소에는 접어 둔다 ("직접 입력" 뷰어이거나 추가 옵션을 쓰면 펼친다)
+        self.adv_toggle = ttk.Label(b, foreground=ACCENT, cursor="hand2")
+        self.adv_toggle.grid(row=self._row, column=1, sticky="w", padx=(14, 0), pady=(2, 2))
+        self.adv_toggle.bind("<Button-1>", lambda _e: self._set_advanced(not self.adv_open))
+        self._row += 1
+        first = self._row
         self.cargs_entry = ttk.Entry(b, textvariable=self.cargs)
         self.field("접속 인자", self.cargs_entry, "{host} {port} 자리에 설비 값이 들어갑니다")
         self.cpw_entry = ttk.Entry(b, textvariable=self.cpw)
         self.field("비밀번호 인자", self.cpw_entry, "{password} 사용. 비우면 비밀번호를 넘기지 않습니다")
         self.field("추가 옵션", ttk.Entry(b, textvariable=self.extra), "모든 접속에 덧붙일 옵션 (선택)")
+        self.adv_widgets = [w for r in range(first, self._row) for w in b.grid_slaves(row=r)]
+        self.adv_open = True
+        self._set_advanced(cfg.viewer_type == "custom" or bool(cfg.extra_args.strip()))
         row2 = ttk.Frame(b)
         ttk.Entry(row2, textvariable=self.efile).pack(side="left", fill="x", expand=True)
         ttk.Button(row2, text="찾기", width=6, command=self._browse_file).pack(side="left", padx=(4, 0))
@@ -2711,6 +2978,20 @@ class SettingsDialog(_Dialog):
         self._sync()
         self.buttons()
 
+    def _set_advanced(self, show: bool):
+        if show == self.adv_open:
+            self.adv_toggle["text"] = ("▾ 고급 설정 접기" if show else
+                                       "▸ 고급 설정 (뷰어 명령줄 - 보통은 바꾸지 않습니다)")
+            return
+        self.adv_open = show
+        for w in self.adv_widgets:
+            if show:
+                w.grid()
+            else:
+                w.grid_remove()
+        self.adv_toggle["text"] = ("▾ 고급 설정 접기" if show else
+                                   "▸ 고급 설정 (뷰어 명령줄 - 보통은 바꾸지 않습니다)")
+
     def _key(self) -> str:
         for k in self.keys:
             if VIEWERS[k]["label"] == self.vtype.get():
@@ -2728,6 +3009,8 @@ class SettingsDialog(_Dialog):
             self.cpw.set(self.cfg.custom_pw_args)
         for w in (self.cargs_entry, self.cpw_entry):
             w["state"] = "normal" if custom else "readonly"
+        if custom and hasattr(self, "adv_open"):   # 직접 입력은 명령줄을 적어야 하므로 펼친다
+            self._set_advanced(True)
 
     def _browse_viewer(self):
         path = filedialog.askopenfilename(parent=self.top, title="VNC 뷰어 실행 파일",
@@ -2775,6 +3058,35 @@ class SettingsDialog(_Dialog):
             auto_check_minutes=self.auto_choices.get(self.auto.get(), self.cfg.auto_check_minutes),
             connection_log=self.log_on.get(), update_folder=self.ufolder.get().strip().strip('"'))
         if self.on_save and self.on_save(cfg):
+            self.top.destroy()
+
+
+class RestoreDialog(_Dialog):
+    """[더보기 > 백업에서 복원]: 백업을 골라 목록 전체를 되돌린다."""
+
+    def __init__(self, parent, backups: list[tuple[str, str, int]], current: int):
+        super().__init__(parent, "백업에서 복원")
+        self.backups = backups
+        b = self.body
+        ttk.Label(b, text=f"지금 목록: 설비 {current}대.  되돌릴 시점을 고르세요.").grid(
+            row=0, column=0, columnspan=2, sticky="w", pady=(0, 8))
+        self._row = 1
+        box = tk.Listbox(b, height=min(12, len(backups)), width=46, activestyle="none", exportselection=False,
+                         font=("Malgun Gothic", 10) if sys.platform == "win32" else None)
+        for _path, label, count in backups:
+            box.insert("end", f"{label}   ·   {count}대")
+        box.selection_set(0)
+        box.bind("<Double-Button-1>", lambda _e: self.submit())
+        self.box = box
+        self.field("백업", box, "날짜별 백업은 그날 처음 목록을 바꾸기 직전 상태입니다")
+        self.buttons("복원")
+
+    def submit(self):
+        sel = self.box.curselection()
+        if not sel:
+            return
+        path, label, count = self.backups[sel[0]]
+        if self.on_save and self.on_save(path, label, count):
             self.top.destroy()
 
 
@@ -3114,6 +3426,19 @@ def main():
             ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("Daves.EquipmentRemote")
         except (AttributeError, OSError):
             pass
+    # 두 번 켜지 않는다: 이미 켜져 있으면 그 창을 앞으로 가져오고 끝낸다.
+    # 업데이트 뒤 다시 켤 때(--after-update)는 예전 것이 꺼지기를 잠깐 기다린다.
+    # 배포본 exe 는 가져올 설정이 있으므로 이미 켜져 있어도 연다.
+    wait = 10.0 if "--after-update" in sys.argv[1:] else 0.0
+    if read_pack(own_exe()) is None and not single.acquire(wait):
+        if not single.show_existing(f"{APP_NAME} v"):
+            note = tk.Tk()
+            note.withdraw()
+            messagebox.showinfo(APP_NAME, "설비 원격 접속이 이미 켜져 있습니다. 작업 표시줄에서 찾아 보세요.\n"
+                                          "응답이 없으면 작업 관리자에서 EquipmentRemote 를 끝낸 뒤 다시 실행하세요.",
+                                parent=note)
+            note.destroy()
+        return
     root = tk.Tk()
     set_window_icon(root)
     App(root)

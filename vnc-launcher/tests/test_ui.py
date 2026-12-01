@@ -471,7 +471,7 @@ def test_session_fails_before_window(env):
     click(app, by_name(app, "F-1").id)
     env.launched[0].exit(1)                      # 창이 뜨기 전에 꺼짐 (접속 실패)
     app._tick_sessions()
-    assert "접속하지 못했습니다" in foot(app)
+    assert "접속 실패" in foot(app)
     rows = history_rows(env, app)
     assert [r[5] for r in rows] == ["VNC 접속", "VNC 실패"] and rows[1][6] == "창이 뜨기 전에 닫힘"
 
@@ -847,6 +847,7 @@ def test_right_click_menu_entries(env):
     assert "공유폴더 열기" in win and "원격 데스크톱(RDP) 접속" in win and "IP 복사" in win
     lx = menu_labels(app._single_menu(by_name(app, "RC-2")))
     assert "공유폴더 열기" not in lx and not any("원격 데스크톱" in t for t in lx)
+    assert "복제해서 추가…" in win
     menu_invoke(app._single_menu(by_name(app, "RC-1")), "IP 복사")
     assert app.root.clipboard_get() == "10.0.1.1"
 
@@ -1121,3 +1122,200 @@ def test_close_cancels_scheduled_jobs(env):
     root = app.root
     app.close()
     assert not _exists(root)
+
+
+
+# ------------------------------------------------------- 사용자 편의 (1.4.9) ---
+
+def hover(app, key):
+    x, y = _center(app.canvas, f"card:{key}")
+    app.canvas.event_generate("<Motion>", x=x, y=y)
+    app.root.update()
+
+
+def fail_marks(app, eq_id) -> int:
+    """설비 버튼에 그려진 접속 실패 ✕ (빨간 선 두 개)."""
+    return sum(1 for i in app.canvas.find_withtag(f"id:{eq_id}")
+               if app.canvas.type(i) == "line")
+
+
+def test_connect_failure_marks_tile_and_explains_cause(env):
+    env.write_list([Equipment("UP-1", "10.4.0.1"), Equipment("DN-1", "10.4.0.2")])
+    env.probe.down.add("10.4.0.2")
+    app = env.start()
+    for name, expect in (("UP-1", "설비는 응답함"), ("DN-1", "설비 응답 없음")):
+        eq = by_name(app, name)
+        click(app, eq.id)
+        env.launched[-1].exit(1)                                  # 창이 뜨기 전에 닫힘
+        app._tick_sessions()
+        assert "접속 실패" in foot(app)
+        assert app.foot_label.cget("fg") == ui.ALERT_TEXT          # 빨간 글씨로 오래 남는다
+        assert pump(app, lambda: expect in foot(app)), foot(app)
+        assert fail_marks(app, eq.id) == 2
+        hover(app, eq.id)                                         # 마우스를 올려도 원인이 보인다
+        app._toast_done()
+        assert "접속 실패" in foot(app) and expect in foot(app)
+    up = by_name(app, "UP-1")
+    click(app, up.id)                                             # 다시 접속하면 ✕ 가 사라진다
+    env.windows[env.launched[-1].pid] = 1
+    app._tick_sessions()
+    assert up.id not in app.failed and fail_marks(app, up.id) == 0
+
+
+def test_connect_failure_without_saved_password_says_so(env, monkeypatch):
+    env.write_list([Equipment("NP-1", "10.4.1.1")])
+    app = env.start()
+    plain_passwords(app, monkeypatch)
+    app._refresh_pw()
+    click(app, by_name(app, "NP-1").id)
+    env.launched[-1].exit(1)
+    app._tick_sessions()
+    assert pump(app, lambda: "저장된 비밀번호 없음" in foot(app)), foot(app)
+
+
+def test_arrow_keys_pick_equipment_and_enter_connects(env):
+    env.write_list(eq_list(20, groups=1), ["1라인"])
+    app = env.start()
+    key_press(app, app.search, "Left")                           # 아직 고른 것이 없으면 ←→ 는 글자 이동
+    assert app.kb is None
+    key_press(app, app.search, "Down")
+    first = app.order[0]
+    assert app.kb == first
+    key_press(app, app.search, "Right")
+    assert app.kb == app.order[1]
+    key_press(app, app.search, "Down")                           # 아래 줄의 같은 칸
+    x0, y0 = app.pos[app.order[1]]
+    x1, y1 = app.pos[app.kb]
+    assert y1 > y0 and abs(x1 - x0) < 1
+    card = app.canvas.find_withtag(f"card:{app.kb}")[0]
+    assert app.canvas.itemcget(card, "outline") == ui.ACCENT     # 고른 설비는 파란 테두리
+    assert by_name(app, foot(app).split("   ·   ")[0]).id == app.kb   # 아래 줄에 그 설비 정보
+    chosen = app._by_id(app.kb)
+    key_press(app, app.search, "Return")
+    assert len(env.launched) == 1 and f"{chosen.host}::5900" in " ".join(env.launched[0].cmd)
+    key_press(app, app.search, "Escape")                         # Esc 는 고름부터 푼다
+    assert app.kb is None
+    app.search_var.set("EQ-1")                                    # 검색어가 바뀌면 고름도 풀린다
+    key_press(app, app.search, "Down")
+    app.search_var.set("EQ-2")
+    assert app.kb is None
+
+
+def test_password_saved_shown_and_filter_without_password(env, monkeypatch):
+    env.write_list([Equipment("PW-1", "10.4.2.1"), Equipment("PW-2", "10.4.2.2")])
+    app = env.start()
+    pw = plain_passwords(app, monkeypatch)
+    p1, p2 = by_name(app, "PW-1").id, by_name(app, "PW-2").id
+    pw.set(p1, "secret")
+    app.reload()
+    hover(app, p1)
+    assert "비밀번호 저장됨" in foot(app)
+    hover(app, p2)
+    assert "비밀번호 없음" in foot(app)
+    app.more_btn.shift = False
+    monkeypatch.setattr(tk.Menu, "tk_popup", lambda *a, **k: None)
+    app._show_more()
+    menu_invoke(app.more_menu, "비밀번호 없는 설비만 보기")
+    assert [e.name for e in app.visible()] == ["PW-2"] and app.nopw_btn.winfo_manager()
+    assert "비밀번호 없음 1대만 보는 중" in app.nopw_btn.text
+    app.toggle_only_nopw()
+    assert len(app.visible()) == 2 and not app.nopw_btn.winfo_manager()
+
+
+def test_delete_can_be_undone_with_password_and_favorite(env, monkeypatch):
+    env.write_list([Equipment("UD-1", "10.4.3.1"), Equipment("UD-2", "10.4.3.2")])
+    app = env.start()
+    pw = plain_passwords(app, monkeypatch)
+    u1 = by_name(app, "UD-1").id
+    pw.set(u1, "secret")
+    app.set_favorite([u1], True)
+    env.dialogs.yes.append(True)
+    app.delete([u1])
+    assert [e.name for e in app.items] == ["UD-2"] and app.undo_link.winfo_manager()
+    key_press(app, app.search, "Control-z")
+    assert sorted(e.name for e in app.items) == ["UD-1", "UD-2"]
+    assert by_name(app, "UD-1").id == u1 and pw.get(u1) == "secret" and u1 in app.local.favorites
+    assert not app.undo_link.winfo_manager() and app.undo is None
+    app.undo_delete()                                             # 두 번 눌러도 아무 일 없다
+    assert len(app.items) == 2
+
+
+def test_undo_link_disappears_with_the_notice(env):
+    env.write_list([Equipment("UL-1", "10.4.4.1"), Equipment("UL-2", "10.4.4.2")])
+    app = env.start()
+    env.dialogs.yes.append(True)
+    app.delete([by_name(app, "UL-1").id])
+    app._toast_done()
+    assert not app.undo_link.winfo_manager() and app.undo is None
+    env.dialogs.yes.append(True)
+    app.delete([by_name(app, "UL-2").id])
+    assert app.undo_link.winfo_manager()
+    app.toast("다른 알림")                                       # 다른 알림이 뜨면 링크도 거둔다
+    assert not app.undo_link.winfo_manager() and app.undo is None
+
+
+def test_restore_from_backup(env, monkeypatch):
+    env.write_list([Equipment("RB-1", "10.4.5.1"), Equipment("RB-2", "10.4.5.2"), Equipment("RB-3", "10.4.5.3")])
+    app = env.start()
+    env.dialogs.yes.append(True)
+    app.delete([by_name(app, "RB-3").id])
+    assert len(app.items) == 2
+    made = []
+    real = ui.RestoreDialog
+    monkeypatch.setattr(ui, "RestoreDialog", lambda *a, **k: made.append(real(*a, **k)) or made[-1])
+    app.open_restore()
+    dlg = made[0]
+    assert dlg.box.size() >= 2 and "3대" in dlg.box.get(0)       # 맨 위 = 바로 전 저장 직전(3대)
+    env.dialogs.yes.append(True)
+    dlg.submit()
+    assert sorted(e.name for e in app.items) == ["RB-1", "RB-2", "RB-3"]
+    assert any("백업" in t for t in env.dialogs.texts("askyesno"))
+
+
+def test_duplicate_prefills_next_name_and_leaves_ip_empty(env, monkeypatch):
+    env.write_list([Equipment("ETCH-01", "10.4.6.1", group="식각", os="Linux", check="ping", share="D$",
+                              memo="2층", caution="PM 중"),
+                    Equipment("ETCH-02", "10.4.6.2", group="식각")], ["식각"])
+    app = env.start()
+    made = []
+    real = ui.EquipmentDialog
+    monkeypatch.setattr(ui, "EquipmentDialog", lambda *a, **k: made.append(real(*a, **k)) or made[-1])
+    menu_invoke(app._single_menu(by_name(app, "ETCH-01")), "복제해서 추가…")
+    dlg = made[0]
+    assert dlg.name.get() == "ETCH-03" and dlg.host.get() == "" and dlg.group.get() == "식각"
+    assert dlg.os.get() == "Linux" and dlg.share.get() == "D$"
+    assert dlg.memo.get() == "" and dlg.caution.get() == ""      # 설비마다 다른 것은 옮기지 않는다
+    assert "복제" in dlg.top.title()
+    dlg.host.set("10.4.6.3")
+    dlg.submit()
+    new = by_name(app, "ETCH-03")
+    assert new.host == "10.4.6.3" and new.check == "ping" and new.id != by_name(app, "ETCH-01").id
+
+
+def test_settings_hides_viewer_command_line_until_asked(env, monkeypatch):
+    env.write_list([Equipment("S-1", "10.4.7.1")])
+    app = env.start()
+    made = []
+    real = ui.SettingsDialog
+    monkeypatch.setattr(ui, "SettingsDialog", lambda *a, **k: made.append(real(*a, **k)) or made[-1])
+    app.open_settings()
+    dlg = made[0]
+    app.root.update()
+    assert not dlg.adv_open and not dlg.cargs_entry.winfo_ismapped()
+    assert "고급 설정" in dlg.adv_toggle.cget("text")
+    dlg._set_advanced(True)
+    app.root.update()
+    assert dlg.cargs_entry.winfo_ismapped()
+    dlg._set_advanced(False)
+    dlg.vtype.set(ui.VIEWERS["custom"]["label"])               # 직접 입력 뷰어는 명령줄을 적어야 하므로 펼친다
+    dlg._sync()
+    app.root.update()
+    assert dlg.adv_open and dlg.cargs_entry.winfo_ismapped()
+    dlg.top.destroy()
+
+
+def test_single_instance_never_blocks_outside_windows(monkeypatch):
+    from launcher import single
+    monkeypatch.setattr(single.sys, "platform", "linux")
+    assert single.acquire() and single.acquire(wait=1)
+    assert single.show_existing("설비 원격 접속 v") is False

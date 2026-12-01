@@ -826,3 +826,53 @@ def test_export_without_passwords_has_no_password_column(tmp_path):
     out = str(tmp_path / "out.csv")
     core.export_csv(store.load(), out)
     assert "비밀번호" not in open(out, encoding="utf-8-sig").readline()
+
+
+@pytest.mark.parametrize("name, existing, want", [
+    ("ETCH-03", ["ETCH-01", "ETCH-02", "ETCH-03", "CVD-09"], "ETCH-04"),
+    ("ETCH-03", ["ETCH-03", "ETCH-13", "etch-14"], "ETCH-15"),      # 같은 앞부분의 가장 큰 번호 다음 (대소문자 무시)
+    ("EQ7", ["EQ7", "EQ8"], "EQ9"),
+    ("A-009", ["A-009"], "A-010"),                                   # 자릿수 유지
+    ("PUMP", ["PUMP", "PUMP-2"], "PUMP-3"),                         # 끝에 번호가 없으면 -2, -3 …
+])
+def test_next_name(name, existing, want):
+    assert core.next_name(name, existing) == want
+
+
+def test_restore_items_brings_back_same_id_and_skips_taken_names(tmp_path):
+    store = core.EquipmentStore(str(tmp_path / "e.json"))
+    store.add(core.Equipment(name="A", host="10.0.0.1"))
+    store.add(core.Equipment(name="B", host="10.0.0.2"))
+    a, b = sorted(store.load(), key=lambda e: e.name)
+    store.delete([a.id, b.id])
+    store.add(core.Equipment(name="B", host="10.0.0.9"))           # 그사이 다른 PC 가 같은 이름을 만들었다
+    back, skipped = store.restore_items([a, b])
+    assert (back, skipped) == (1, ["B"])
+    items = {e.name: e for e in store.load()}
+    assert items["A"].id == a.id and items["B"].host == "10.0.0.9"
+
+
+def test_backups_listed_newest_first_and_restore_keeps_current_lock(tmp_path):
+    store = core.EquipmentStore(str(tmp_path / "equipment.json"))
+    store.today = lambda: "2026-11-30"
+    for n in ("A", "B", "C"):
+        store.add(core.Equipment(name=n, host="10.0.0.1"))
+    store.today = lambda: "2026-12-01"
+    store.delete([e.id for e in store.load() if e.name == "C"])     # 오늘 첫 변경 -> 오늘 백업(3대)
+    store.set_lock("1234")                                          # 백업 뒤에 건 잠금
+    listed = store.backups()
+    assert [count for _p, _label, count in listed] == [2, 3, 1]     # .bak(직전), 12-01, 11-30(그날 첫 변경 직전 = A 1대)
+    assert "2026-12-01" in listed[1][1] and listed[0][1].startswith("바로 전")
+    n = store.restore_backup(listed[1][0])
+    assert n == 3 and sorted(e.name for e in store.load()) == ["A", "B", "C"]
+    assert core.check_pin(store.lock, "1234")                       # 예전 백업으로 잠금이 풀리지 않는다
+
+
+def test_restore_backup_rejects_broken_file(tmp_path):
+    store = core.EquipmentStore(str(tmp_path / "equipment.json"))
+    store.add(core.Equipment(name="A", host="10.0.0.1"))
+    bad = tmp_path / "bad.json"
+    bad.write_text("{broken", encoding="utf-8")
+    with pytest.raises(core.StoreError):
+        store.restore_backup(str(bad))
+    assert [e.name for e in store.load()] == ["A"]

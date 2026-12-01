@@ -101,3 +101,16 @@ def test_missing_file_is_empty_and_delete_noop(ps):
     ps.delete(["x"])
     ps.set("x", "")
     assert not os.path.exists(ps.path)
+
+
+def test_ids_take_put_round_trip(ps):
+    ps.set("a", "pw-a")
+    ps.set("b", "pw-b")
+    assert ps.ids() == {"a", "b"}
+    raw = ps.take(["a", "zz"])                 # 없는 id 는 빠진다
+    assert set(raw) == {"a"}
+    ps.delete(["a"])
+    assert ps.ids() == {"b"} and ps.get("a") == ""
+    ps.put(raw)                                # 암호화된 그대로 되넣는다
+    assert ps.get("a") == "pw-a" and ps.ids() == {"a", "b"}
+    ps.put({})                                 # 빈 것은 아무 일도 안 한다

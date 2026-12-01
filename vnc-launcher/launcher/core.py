@@ -42,6 +42,28 @@ _IPV4_RE = re.compile(r"^\d{1,3}(\.\d{1,3}){3}$")
 _NUMERIC_RE = re.compile(r"^(0[xX][0-9A-Fa-f]+|[\d.]+)$")   # 숫자로만 된 주소 (IP 로 읽힌다)
 
 
+def next_name(name: str, existing) -> str:
+    """복제할 때 쓸 새 이름: ETCH-03 → 같은 앞부분의 가장 큰 번호 다음 (ETCH-14), 자릿수는 그대로.
+    끝에 번호가 없으면 이름-2, 이름-3 … 중 비어 있는 것."""
+    taken = {n.casefold() for n in existing}
+    m = _TAIL_NUM.match(name)
+    if m:
+        prefix, digits = m.group(1), m.group(2)
+        nums = [int(mm.group(2)) for n in existing
+                if (mm := _TAIL_NUM.match(n)) and mm.group(1).casefold() == prefix.casefold()]
+        n = max(nums + [int(digits)]) + 1
+        while f"{prefix}{n:0{len(digits)}d}".casefold() in taken:
+            n += 1
+        return f"{prefix}{n:0{len(digits)}d}"
+    n = 2
+    while f"{name}-{n}".casefold() in taken:
+        n += 1
+    return f"{name}-{n}"
+
+
+_TAIL_NUM = re.compile(r"^(.*?)(\d+)$")
+
+
 def normalize_host(host: str) -> str:
     """192.168.010.011 -> 192.168.10.11. 엑셀 등에서 자리를 맞춘 0 을 뗀다.
     그대로 두면 Windows 가 앞에 0 이 붙은 자리를 8진수로 읽어 192.168.8.9 로 접속한다."""
@@ -281,6 +303,17 @@ def _replace_retry(src: str, dst: str, tries: int = 5) -> None:
             if i == tries - 1:
                 raise
             time.sleep(0.2 * (i + 1))
+
+
+def _count_items(path: str) -> int | None:
+    """설비 목록 파일의 설비 수. 읽을 수 없거나 형식이 다르면 None."""
+    try:
+        with open(path, "r", encoding="utf-8-sig") as f:
+            data = json.load(f)
+        items = data["equipment"]
+        return len(items) if isinstance(items, list) else None
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
 
 
 class EquipmentStore:
@@ -749,6 +782,68 @@ class EquipmentStore:
         if len(kept) != len(items):
             self._write(kept)
         return len(items) - len(kept)
+
+    @_saving
+    def restore_items(self, eqs: list[Equipment]) -> tuple[int, list[str]]:
+        """삭제한 설비를 같은 id 로 되살린다 (삭제 되돌리기). (되살린 수, 되살리지 못한 설비명)
+
+        그사이 다른 PC 가 같은 이름을 새로 만들었거나 같은 id 가 이미 있으면 그 설비는 건너뛴다."""
+        items = self.load()
+        ids = {e.id for e in items}
+        names = {e.name.casefold() for e in items}
+        back, skipped = 0, []
+        for e in eqs:
+            if e.id in ids or e.name.casefold() in names:
+                skipped.append(e.name)
+                continue
+            items.append(Equipment.from_dict(asdict(e)))
+            ids.add(e.id)
+            names.add(e.name.casefold())
+            back += 1
+        if back:
+            self._write(items)
+        return back, skipped
+
+    def backups(self) -> list[tuple[str, str, int]]:
+        """복원할 수 있는 백업: (경로, 보일 이름, 설비 수). 최근 것부터.
+
+        backup/목록이름_날짜.json (그날 처음 바꾸기 직전) 과 목록이름.bak (바로 직전 저장 전)."""
+        out = []
+        stem = os.path.splitext(os.path.basename(self.path))[0]
+        pattern = re.compile(re.escape(stem) + r"_(\d{4}-\d{2}-\d{2})\.json")
+        folder = self.backup_dir()
+        try:
+            names = sorted((n for n in os.listdir(folder) if pattern.fullmatch(n)), reverse=True)
+        except OSError:
+            names = []
+        candidates = [(self.path + ".bak", "바로 전 저장 직전")]
+        candidates += [(os.path.join(folder, n), f"{pattern.fullmatch(n).group(1)} 처음 바꾸기 직전")
+                       for n in names]
+        for path, label in candidates:
+            count = _count_items(path)
+            if count is not None:
+                try:
+                    when = datetime.datetime.fromtimestamp(os.path.getmtime(path)).strftime("%m-%d %H:%M")
+                except OSError:
+                    when = ""
+                out.append((path, f"{label}  ({when} 저장)" if when else label, count))
+        return out
+
+    @_saving
+    def restore_backup(self, backup_path: str) -> int:
+        """백업 파일의 설비 목록·그룹으로 되돌린다. 편집 잠금(PIN)은 지금 것을 그대로 둔다
+        (예전 백업으로 잠금이 풀리거나 바뀌지 않게). 지금 목록은 .bak 과 날짜별 백업에 남는다. 설비 수를 돌려준다."""
+        src = EquipmentStore(backup_path)
+        try:
+            items = src.load()
+        except StoreError as e:
+            raise StoreError(f"백업 파일을 읽을 수 없습니다.\n{backup_path}\n\n{e}") from e
+        if not items and not os.path.exists(backup_path):
+            raise StoreError(f"백업 파일이 없습니다.\n{backup_path}")
+        self.load()                                  # 지금 파일 상태(잠금, 모르는 항목)를 읽어 둔다
+        self.extra = {**self.extra, **src.extra}
+        self._write(items, src.groups)
+        return len(items)
 
     @_saving
     def import_csv(self, csv_path: str) -> tuple[int, int, list[str], dict[str, str]]:

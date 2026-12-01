@@ -1,16 +1,16 @@
 # 설비 원격 접속 - 인수인계 (handoff)
 
-기준: **v1.4.8** (2026-11-24). 이 문서만 읽고 이어서 고치고, 빌드하고, 배포할 수 있게 쓴다.
+기준: **v1.4.9** (2026-12-01). 이 문서만 읽고 이어서 고치고, 빌드하고, 배포할 수 있게 쓴다.
 
 ## 1. 지금 상태
 
 | 항목 | 내용 |
 | --- | --- |
-| 배포 중인 버전 | v1.4.8 (`launcher/__init__.py` 의 `APP_VERSION`) |
+| 배포 중인 버전 | v1.4.9 (`launcher/__init__.py` 의 `APP_VERSION`) |
 | 배포 파일 | `EquipmentRemote.exe` 하나 (사용법·CSV 양식 포함, 약 12.8MB) |
 | 저장소 | `magachefdave-lgtm/daves`, 브랜치 `ccr-b9d67696-e8fnho`, 소스는 `vnc-launcher/` |
 | 빌드된 exe | 저장소의 `release/EquipmentRemote.exe` (CI 가 올림) |
-| 테스트 | `pytest` 185개 (그중 화면 시험 `tests/test_ui.py` 47개는 tkinter·화면이 있을 때만 - 4장) |
+| 테스트 | `pytest` 204개 (그중 화면 시험 `tests/test_ui.py` 57개는 tkinter·화면이 있을 때만 - 4장) |
 | 사용 환경 | 한글 Windows 10/11, 사내망. 사용자 PC 의 VNC 뷰어는 주로 **UltraVNC** |
 
 ## 2. 무엇을 하는 프로그램인가
@@ -39,6 +39,7 @@
 | `launcher/sign.py` | Ed25519 (RFC 8032) 순수 파이썬. 서명 1.5ms, 확인 3ms 정도 |
 | `launcher/secret.py` | VNC 비밀번호 보관 (Windows DPAPI, 사용자 계정별 암호화) |
 | `launcher/history.py` | 접속 이력 (달마다 CSV) |
+| `launcher/single.py` | 두 번 실행 막기 (Windows 뮤텍스 `Local\Daves.EquipmentRemote.Window`). 이미 켜져 있으면 그 창을 앞으로. 업데이트 뒤 다시 켤 때는 `--after-update` 로 10초 기다림, 배포본 exe 는 막지 않음 |
 | `launcher/wintitle.py` | Windows 창 다루기 (뷰어 창 제목 바꾸기, 앞으로 가져오기, 화면 크기) |
 | `launcher/site_defaults.py` | 빌드 때 미리 넣을 공유 목록 경로·업데이트 폴더 (비어 있음) |
 | `launcher/icon_data.py`, `assets/` | 아이콘 (`tools/make_icon.py` 로 다시 만든다, Pillow 필요) |
@@ -211,6 +212,7 @@ publish/install 은 `bg_pool` 일꾼 스레드에서 돌고, 결과는 `App.jobs
 
 | 버전 | 날짜 | 바뀐 것 |
 | --- | --- | --- |
+| 1.4.9 | 2026-12-01 | 사용자 편의: 접속 실패 ✕ 표시와 원인 짐작, 화살표로 설비 고르기, 비밀번호 저장 여부 표시·필터, 삭제 되돌리기(Ctrl+Z)·백업에서 복원, 두 번 실행 막기, 복제해서 추가, 설정의 뷰어 명령줄 접기 |
 | 1.4.8 | 2026-11-24 | CSV 내보내기에 비밀번호 포함 선택 (편집 잠금이 있으면 PIN) |
 | 1.4.7 | 2026-11-24 | 업데이트 서명(Ed25519)·키 백업/가져오기, 받기/올리기를 일꾼 스레드로, 공유 목록 저장 잠금, 읽기 전용 모드, 비밀번호 파일 보호(.bak), 뷰어 찾기 UltraVNC 우선, 화면 자동 시험을 저장소에, 소스 zip 도구 |
 | 1.4.6 | 2026-11-24 | 새 UltraVNC(1.8 이후) 설치 폴더에서도 뷰어를 찾음 |
@@ -229,3 +231,15 @@ publish/install 은 `bg_pool` 일꾼 스레드에서 돌고, 결과는 `App.jobs
 - [ ] `APP_VERSION` 올림, `시작하기.txt`·README 반영 (`.bat` 은 CP949, 안내서는 UTF-8 BOM)
 - [ ] 커밋 메시지에 `[publish-zip]` → 봇 커밋 → exe 확인 → 업데이트 폴더에 올리기 (서명 키가 있는 관리자 PC 에서)
 - [ ] 소스를 넘길 때는 `python tools/make_source_zip.py EquipmentRemote_v<버전>_source.zip`
+
+## 13. 1.4.9 에서 더한 것 (사용자 편의)
+
+- **접속 실패**: `_tick_sessions` 가 창이 뜨기 전에 닫힌 것을 보면 `_connect_failed` → 그 설비만 상태 확인(`diagnose`)
+  → `_explain_failure` 가 응답 여부·비밀번호 저장 여부로 원인을 짐작해 빨간 알림(15초)과 `App.failed` 에 남긴다.
+  버튼에는 ✕ (모양 표시 규칙: 색만으로 구분하지 않는다). 다시 접속하거나 창이 뜨면 지운다.
+- **키보드**: `App.kb` (고른 설비), `App.pos` (버튼 위치, draw 마다 새로). ↑↓ 는 화면의 줄 기준, ←→ 는 순서 기준.
+  검색 칸에서 아직 아무것도 안 골랐으면 ←→ 는 글자 이동으로 둔다. 검색어가 바뀌면 고름을 푼다.
+- **비밀번호 표시**: `PasswordStore.ids()` 를 `reload` 때 `App.pw_ids` 로 읽어 둔다 (그릴 때마다 파일을 읽지 않게).
+- **되돌리기**: 삭제 전에 `PasswordStore.take` (암호화된 그대로)·즐겨찾기를 챙기고 `EquipmentStore.restore_items` 로 같은 id 로 되살린다.
+  링크는 삭제 알림과 함께만 보인다 (다른 알림이 뜨면 거둔다). **백업에서 복원**: `EquipmentStore.backups()`/`restore_backup` - 지금 편집 잠금은 유지.
+- **복제**: `core.next_name` (같은 앞부분의 가장 큰 번호 다음, 자릿수 유지). IP·메모·주의는 옮기지 않는다.
