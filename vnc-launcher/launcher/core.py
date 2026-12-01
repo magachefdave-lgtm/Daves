@@ -20,6 +20,8 @@ import time
 import uuid
 from dataclasses import asdict, dataclass, field, fields
 
+from .paths import clean_path, os_error_text
+
 OS_WINDOWS = "Windows"
 OS_CHOICES = (OS_WINDOWS, "Linux", "기타")
 DEFAULT_PORT = 5900
@@ -353,7 +355,7 @@ class EquipmentStore:
                               "공유 폴더라면 네트워크 연결을 확인한 뒤 다시 시도하세요.")
         return StoreError(
             f"설비 목록 파일에 저장할 수 없습니다.\n{self.path}\n\n"
-            f"폴더 쓰기 권한이 있는지, 공유 폴더라면 연결되어 있는지 확인하세요.\n({e})")
+            f"폴더 쓰기 권한이 있는지, 공유 폴더라면 연결되어 있는지 확인하세요.\n({os_error_text(e)})")
 
     def _acquire(self) -> str:
         """저장 잠금 파일을 만든다. 다른 PC 가 잡고 있으면 LOCK_WAIT 초까지 기다린다."""
@@ -584,13 +586,13 @@ class EquipmentStore:
         except OSError as e:
             raise StoreError(
                 f"설비 목록 파일을 읽을 수 없습니다.\n{self.path}\n\n"
-                f"공유 폴더에 둔 경우 네트워크 연결과 폴더 권한을 확인하세요.\n({e})"
+                f"공유 폴더에 둔 경우 네트워크 연결과 폴더 권한을 확인하세요.\n({os_error_text(e)})"
             ) from e
         except (ValueError, KeyError, TypeError, AttributeError) as e:
             raise StoreError(
                 f"설비 목록 파일이 손상되었습니다.\n{self.path}\n\n"
                 f"같은 폴더의 '{os.path.basename(self.path)}.bak' 파일을 원래 이름으로 "
-                f"바꾸면 직전 상태로 되돌릴 수 있습니다.\n({e})"
+                f"바꾸면 직전 상태로 되돌릴 수 있습니다.\n({os_error_text(e)})"
             ) from e
 
     def _daily_backup(self) -> None:
@@ -653,7 +655,7 @@ class EquipmentStore:
                 pass
             raise StoreError(
                 f"설비 목록 파일에 저장할 수 없습니다.\n{self.path}\n\n"
-                f"폴더 쓰기 권한이 있는지, 공유 폴더라면 연결되어 있는지 확인하세요.\n({e})"
+                f"폴더 쓰기 권한이 있는지, 공유 폴더라면 연결되어 있는지 확인하세요.\n({os_error_text(e)})"
             ) from e
 
     @staticmethod
@@ -920,7 +922,7 @@ def read_csv(csv_path: str) -> tuple[list[tuple[int, dict]], bool]:
         with open(csv_path, "rb") as f:
             raw = f.read()
     except OSError as e:
-        raise StoreError(f"CSV 파일을 열 수 없습니다.\n{csv_path}\n({e})") from e
+        raise StoreError(f"CSV 파일을 열 수 없습니다.\n{csv_path}\n({os_error_text(e)})") from e
     try:
         text = raw.decode("utf-8-sig")
     except UnicodeDecodeError:
@@ -964,7 +966,7 @@ def export_csv(items: list[Equipment], csv_path: str, passwords: dict[str, str] 
     except OSError as e:
         raise StoreError(
             f"CSV 파일을 저장할 수 없습니다.\n{csv_path}\n\n"
-            f"같은 파일이 엑셀에 열려 있으면 닫고 다시 시도하세요.\n({e})"
+            f"같은 파일이 엑셀에 열려 있으면 닫고 다시 시도하세요.\n({os_error_text(e)})"
         ) from e
 
 
@@ -1233,24 +1235,24 @@ def load_config(path: str) -> Config:
     except (OSError, configparser.Error) as e:
         raise StoreError(
             f"설정 파일을 읽을 수 없습니다.\n{path}\n\n"
-            f"파일을 지우고 다시 실행하면 기본 설정으로 새로 만들어집니다.\n({e})"
+            f"파일을 지우고 다시 실행하면 기본 설정으로 새로 만들어집니다.\n({os_error_text(e)})"
         ) from e
     g = lambda s, k, d: cp.get(s, k, fallback=d).strip()
     cfg.viewer_type = g("viewer", "type", cfg.viewer_type).lower()
     if cfg.viewer_type not in VIEWERS:
         cfg.viewer_type = "custom"
-    cfg.viewer_path = g("viewer", "path", "").strip('"')
+    cfg.viewer_path = clean_path(g("viewer", "path", ""))
     cfg.extra_args = g("viewer", "extra_args", "")
     cfg.custom_args = g("viewer", "custom_args", cfg.custom_args)
     cfg.custom_pw_args = g("viewer", "custom_password_args", "")
-    cfg.equipment_file = g("data", "equipment_file", "").strip('"')
+    cfg.equipment_file = clean_path(g("data", "equipment_file", ""))
     cfg.check_on_start = _to_bool(g("status", "check_on_start", "yes"))
     cfg.show_share = _to_bool(g("ui", "show_share_button", "yes"))
     cfg.title_with_name = _to_bool(g("viewer", "title_with_name", "yes"))
     cfg.quiet_connect = _to_bool(g("viewer", "quiet_connect", "yes"))
     cfg.show_rdp = _to_bool(g("ui", "show_rdp_button", "no"))
     cfg.connection_log = _to_bool(g("data", "connection_log", "yes"))
-    cfg.update_folder = g("data", "update_folder", "").strip('"')
+    cfg.update_folder = clean_path(g("data", "update_folder", ""))
     try:
         cfg.check_timeout = min(10.0, max(0.3, float(g("status", "timeout_seconds", "1.5"))))
     except ValueError:
@@ -1309,7 +1311,7 @@ auto_check_minutes = {cfg.auto_check_minutes}
     except OSError as e:
         raise StoreError(
             f"설정 파일을 저장할 수 없습니다.\n{path}\n\n"
-            f"프로그램을 쓰기 가능한 폴더(예: 바탕 화면, D:\\Tools)로 옮긴 뒤 다시 실행하세요.\n({e})"
+            f"프로그램을 쓰기 가능한 폴더(예: 바탕 화면, D:\\Tools)로 옮긴 뒤 다시 실행하세요.\n({os_error_text(e)})"
         ) from e
 
 

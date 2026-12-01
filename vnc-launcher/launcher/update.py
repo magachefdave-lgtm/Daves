@@ -30,6 +30,7 @@ import sys
 
 from . import sign
 from .pack import seal, strip_pack, unseal
+from .paths import clean_path, os_error_text
 
 LATEST = "latest.json"
 EXE = "EquipmentRemote.exe"
@@ -63,6 +64,7 @@ def sha256_of(path: str) -> str:
 
 def read_latest(folder: str) -> dict | None:
     """업데이트 폴더의 latest.json. 아직 올린 것이 없으면 None, 읽을 수 없으면 UpdateError."""
+    folder = clean_path(folder)
     path = os.path.join(folder, LATEST)
     if not os.path.exists(path):
         if not os.path.isdir(folder):
@@ -75,7 +77,7 @@ def read_latest(folder: str) -> dict | None:
         if not isinstance(info, dict) or not info.get("version") or not info.get("sha256"):
             raise ValueError("version/sha256 없음")
     except (OSError, ValueError) as e:
-        raise UpdateError(f"업데이트 정보를 읽을 수 없습니다.\n{path}\n({e})") from e
+        raise UpdateError(f"업데이트 정보를 읽을 수 없습니다.\n{path}\n({os_error_text(e)})") from e
     return info
 
 
@@ -119,6 +121,7 @@ def publish(src_exe: str, folder: str, version: str, notes: str,
     signing_seed(관리자의 서명 키)를 주면 latest.json 에 공개 키(key)와 서명(signature)을 붙인다."""
     if signing_seed is not None and (not isinstance(signing_seed, (bytes, bytearray)) or len(signing_seed) != 32):
         raise UpdateError("업데이트 서명 키가 올바르지 않아 올리지 않았습니다.")
+    folder = clean_path(folder)
     dst = os.path.join(folder, EXE)
     tmp = dst + ".uploading"
     try:
@@ -148,7 +151,7 @@ def publish(src_exe: str, folder: str, version: str, notes: str,
             except OSError:
                 pass
         raise UpdateError(f"업데이트 폴더에 올리지 못했습니다.\n{folder}\n\n"
-                          f"폴더 쓰기 권한과, 그 폴더의 exe 를 누가 실행 중이지 않은지 확인하세요.\n({e})") from e
+                          f"폴더 쓰기 권한과, 그 폴더의 exe 를 누가 실행 중이지 않은지 확인하세요.\n({os_error_text(e)})") from e
 
 
 def _writable(folder: str) -> bool:
@@ -180,19 +183,28 @@ def install(folder: str, info: dict, current_exe: str, fallback_dir: str) -> str
     """새 exe 를 받아 지금 exe 자리에 놓는다. 새 exe 의 경로를 돌려준다.
     지금 exe 의 폴더에 쓸 수 없거나 그 폴더가 네트워크에 있으면 fallback_dir 에 받는다
     (공유 폴더의 exe 를 여러 PC 가 실행 중일 때 한 PC 가 그 파일을 바꿔 치우지 않게)."""
+    folder = clean_path(folder)
     src = os.path.join(folder, os.path.basename(info.get("file") or EXE))
     here = os.path.dirname(os.path.abspath(current_exe))
     in_place = not is_network_path(here) and _writable(here)
     target = os.path.abspath(current_exe) if in_place else os.path.join(fallback_dir, EXE)
     new, old = target + ".new", target + ".old"
+    # 서버에서 읽기와 이 PC 에 쓰기를 나눠 알린다 - 어느 쪽 경로가 문제인지 바로 보이게
     try:
-        os.makedirs(os.path.dirname(target), exist_ok=True)
-        with open(src, "rb") as s, open(new, "wb") as d:
-            for chunk in iter(lambda: s.read(1 << 20), b""):
-                d.write(chunk)
+        s = open(src, "rb")
+    except OSError as e:
+        raise UpdateError(f"업데이트 폴더의 새 버전을 열지 못했습니다.\n{src}\n({os_error_text(e)})\n\n"
+                          "[더보기 > 설정]의 업데이트 폴더 경로와, 탐색기로 그 폴더가 열리는지 확인하세요.") from e
+    try:
+        with s:
+            os.makedirs(os.path.dirname(target), exist_ok=True)
+            with open(new, "wb") as d:
+                for chunk in iter(lambda: s.read(1 << 20), b""):
+                    d.write(chunk)
     except OSError as e:
         _remove(new)
-        raise UpdateError(f"새 버전을 받지 못했습니다.\n{src}\n({e})") from e
+        where = e.filename or src   # 이 PC 쪽(.new)에서 났으면 그 경로, 읽다 끊겼으면 서버 쪽
+        raise UpdateError(f"새 버전을 받는 중 멈췄습니다.\n{where}\n({os_error_text(e)})") from e
     if sha256_of(new) != info.get("sha256"):
         _remove(new)
         raise UpdateError("받은 파일이 올린 파일과 다릅니다 (받는 중 끊겼거나, 마침 새로 올리는 중).\n"
@@ -209,7 +221,7 @@ def install(folder: str, info: dict, current_exe: str, fallback_dir: str) -> str
             raise
     except OSError as e:
         _remove(new)
-        raise UpdateError(f"새 버전으로 바꾸지 못했습니다.\n{target}\n({e})") from e
+        raise UpdateError(f"새 버전으로 바꾸지 못했습니다.\n{target}\n({os_error_text(e)})") from e
     return target
 
 
@@ -281,7 +293,7 @@ class SigningKeyStore:
         try:
             data = self._read()
         except (OSError, ValueError) as e:
-            raise UpdateError(f"업데이트 서명 키 파일을 읽을 수 없습니다.\n{self.path}\n({e})") from e
+            raise UpdateError(f"업데이트 서명 키 파일을 읽을 수 없습니다.\n{self.path}\n({os_error_text(e)})") from e
         try:
             seed = self._dec(base64.b64decode(data["seed"]))
         except (OSError, ValueError, TypeError) as e:
@@ -311,7 +323,7 @@ class SigningKeyStore:
             os.replace(tmp, self.path)
         except OSError as e:
             _remove(tmp)
-            raise UpdateError(f"업데이트 서명 키를 저장하지 못했습니다.\n{self.path}\n({e})") from e
+            raise UpdateError(f"업데이트 서명 키를 저장하지 못했습니다.\n{self.path}\n({os_error_text(e)})") from e
 
     def create(self) -> bytes:
         """새 서명 키를 만든다. 이미 있으면 바꾸지 않는다 (바꾸면 다른 PC들이 업데이트를 거부한다)."""
@@ -335,7 +347,7 @@ class SigningKeyStore:
             os.replace(tmp, dst)
         except OSError as e:
             _remove(tmp)
-            raise UpdateError(f"키 백업 파일을 저장하지 못했습니다.\n{dst}\n({e})") from e
+            raise UpdateError(f"키 백업 파일을 저장하지 못했습니다.\n{dst}\n({os_error_text(e)})") from e
 
     def import_file(self, src: str, passphrase: str, replace: bool = False) -> str:
         """키 백업 파일을 가져온다. 공개 키 hex 를 돌려준다.
@@ -347,7 +359,7 @@ class SigningKeyStore:
                     or not isinstance(data.get("sealed"), dict) or not isinstance(data.get("public"), str)):
                 raise ValueError("서명 키 백업 파일이 아님")
         except (OSError, ValueError) as e:
-            raise UpdateError(f"서명 키 백업 파일을 읽을 수 없습니다.\n{src}\n({e})") from e
+            raise UpdateError(f"서명 키 백업 파일을 읽을 수 없습니다.\n{src}\n({os_error_text(e)})") from e
         try:
             seed_hex = unseal(data["sealed"], passphrase)
         except ValueError as e:

@@ -1320,3 +1320,18 @@ def test_single_instance_never_blocks_outside_windows(monkeypatch):
     monkeypatch.setattr(single.sys, "platform", "linux")
     assert single.acquire() and single.acquire(wait=1)
     assert single.show_existing("설비 원격 접속 v") is False
+
+
+def test_settings_fixes_doubled_backslashes_in_paths(env, monkeypatch):
+    env.write_list([Equipment("P-1", "10.4.8.1")])
+    app = env.start()
+    made = []
+    real = ui.SettingsDialog
+    monkeypatch.setattr(ui, "SettingsDialog", lambda *a, **k: made.append(real(*a, **k)) or made[-1])
+    app.open_settings()
+    dlg = made[0]
+    dlg.ufolder.set(r"\\\\fileserver\\설비팀\\update")      # 오류 문구에서 옮겨 적은 모양
+    env.dialogs.yes.extend([True, True])                     # (뷰어 파일이 없다는 물음 등)
+    dlg.submit()
+    assert app.cfg.update_folder == r"\\fileserver\설비팀\update"
+    assert core.load_config(str(env.appdir / "config.ini")).update_folder == r"\\fileserver\설비팀\update"

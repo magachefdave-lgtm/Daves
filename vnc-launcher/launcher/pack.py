@@ -24,6 +24,8 @@ import socket
 import sys
 import uuid
 
+from .paths import os_error_text
+
 MAGIC = b"\n#ERPACK1#\n"
 TRAILER = b"#ERPACK-END#"
 _BUILTIN = "EquipmentRemote/no-passphrase/2026"   # 배포 암호를 정하지 않았을 때 (가리기)
@@ -88,7 +90,7 @@ def write_pack(src_exe: str, dst: str, payload: dict) -> None:
             os.remove(tmp)
         except OSError:
             pass
-        raise PackError(f"배포본을 저장하지 못했습니다.\n{dst}\n({e})") from e
+        raise PackError(f"배포본을 저장하지 못했습니다.\n{dst}\n({os_error_text(e)})") from e
 
 
 def _copy_body(path: str, src, out) -> None:

@@ -258,3 +258,18 @@ def test_password_store_uses_dpapi_on_windows(tmp_path):
     store.set("eq1", "비번-1")
     assert "비번" not in (tmp_path / "passwords.json").read_text(encoding="utf-8")
     assert secret.PasswordStore(str(tmp_path / "passwords.json")).get("eq1") == "비번-1"
+
+
+def test_install_reports_unreadable_server_file_with_plain_path(tmp_path):
+    from launcher import update
+    info = {"version": "9.9.9", "sha256": "0" * 64, "file": "EquipmentRemote.exe"}
+    exe = tmp_path / "app" / "EquipmentRemote.exe"
+    exe.parent.mkdir()
+    exe.write_bytes(b"old")
+    folder = str(tmp_path / "server-missing")
+    with pytest.raises(update.UpdateError) as err:
+        update.install(folder, info, str(exe), str(tmp_path / "fallback"))
+    text = str(err.value)
+    assert "업데이트 폴더의 새 버전을 열지 못했습니다" in text
+    assert os.path.join(folder, "EquipmentRemote.exe") in text and "'" not in text   # 경로는 한 번, repr 없이
+    assert exe.read_bytes() == b"old"

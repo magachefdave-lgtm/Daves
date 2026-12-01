@@ -26,6 +26,7 @@ from .core import (BACKUP_KEEP, CAUTION_MAX, CAUTION_PRESETS, OS_CHOICES, OS_WIN
 from .history import ConnectionLog
 from .local import LocalState, fit_geometry, quick_ids
 from .pack import PackError, make_payload, own_exe, read_pack, unseal, write_pack
+from .paths import clean_path, os_error_text
 from .sign import fingerprint
 from .site_defaults import SHARED_EQUIPMENT_FILE, UPDATE_FOLDER, UPDATE_PUBLIC_KEY
 from .update import (KEY_FILE, SigningKeyStore, UpdateError, cleanup_old, install, is_newer, publish,
@@ -1627,7 +1628,7 @@ class App:
                 "VNC 뷰어를 실행할 수 없습니다.\n"
                 f"{self.cfg.viewer_path}\n\n"
                 "[더보기 > 설정]에서 뷰어 실행 파일 경로가 맞는지 확인하세요.\n"
-                f"({e})"))
+                f"({os_error_text(e)})"))
         else:
             self._started(eq, "VNC", proc)
             if secret.AVAILABLE and self.cfg.supports_password() and not pw:
@@ -1691,7 +1692,7 @@ class App:
         try:
             proc = launch(rdp_command(eq))
         except OSError as e:
-            messagebox.showerror(APP_NAME, f"원격 데스크톱 연결을 실행할 수 없습니다.\n({e})")
+            messagebox.showerror(APP_NAME, f"원격 데스크톱 연결을 실행할 수 없습니다.\n({os_error_text(e)})")
         else:
             self._started(eq, "RDP", proc)
             self.toast(f"{eq.name} ({eq.host}) 원격 데스크톱 접속 시도 중… 계정은 Windows가 묻습니다.")
@@ -1765,7 +1766,7 @@ class App:
             # 계정/비밀번호가 필요하면 Windows가 직접 묻는다.
             launch(["explorer.exe", path])
         except OSError as e:
-            messagebox.showerror(APP_NAME, f"탐색기를 실행할 수 없습니다.\n{path}\n({e})")
+            messagebox.showerror(APP_NAME, f"탐색기를 실행할 수 없습니다.\n{path}\n({os_error_text(e)})")
         else:
             self._write_log("공유폴더 열기", eq.name, eq.host, path)
             self.toast(f"{eq.name} 공유폴더를 엽니다: {path}")
@@ -1859,7 +1860,7 @@ class App:
         try:
             self.passwords.set(eq.id, pw)
         except OSError as e:
-            messagebox.showwarning(APP_NAME, f"비밀번호를 저장하지 못했습니다.\n({e})")
+            messagebox.showwarning(APP_NAME, f"비밀번호를 저장하지 못했습니다.\n({os_error_text(e)})")
             return
         self._refresh_pw()
         self.draw()
@@ -1943,7 +1944,7 @@ class App:
                     self.passwords.set(new.id, password)
                 except OSError as e:
                     messagebox.showwarning(
-                        APP_NAME, f"설비는 저장했지만 비밀번호는 저장하지 못했습니다.\n({e})",
+                        APP_NAME, f"설비는 저장했지만 비밀번호는 저장하지 못했습니다.\n({os_error_text(e)})",
                         parent=dlg.top)
             self.failed.pop(new.id, None)
             self.reload()
@@ -2078,7 +2079,7 @@ class App:
         try:
             self.passwords.set_many(passwords)
         except OSError as e:
-            return f"비밀번호를 저장하지 못했습니다. 설정 폴더(더보기 > 설정 폴더 열기)의 쓰기 권한을 확인하세요.\n({e})"
+            return f"비밀번호를 저장하지 못했습니다. 설정 폴더(더보기 > 설정 폴더 열기)의 쓰기 권한을 확인하세요.\n({os_error_text(e)})"
         text = (f"비밀번호 저장 {len(passwords)}대 - 이 PC에 암호화해 기억했으므로 "
                 "다시 가져올 필요가 없습니다.\n\n"
                 "가져온 파일에는 비밀번호가 그대로 적혀 있으니 안전한 곳에 두거나 지우세요.")
@@ -2129,14 +2130,14 @@ class App:
         try:
             os.startfile(path)
         except OSError as e:
-            messagebox.showerror(APP_NAME, f"열 수 없습니다.\n{path}\n({e})")
+            messagebox.showerror(APP_NAME, f"열 수 없습니다.\n{path}\n({os_error_text(e)})")
 
     def open_history(self):
         try:
             copy = self.log.view_copy()
         except OSError as e:
             messagebox.showerror(APP_NAME, f"접속 이력을 임시 폴더로 복사하지 못했습니다.\n"
-                                           f"{self.log.path()}\n({e})")
+                                           f"{self.log.path()}\n({os_error_text(e)})")
             return
         if copy:
             self._open_path(copy)
@@ -2256,7 +2257,7 @@ class App:
         if self.updating:              # 그사이 받기·올리기를 시작했다 - 버튼을 건드리지 않는다
             return
         if error is not None and not isinstance(error, UpdateError):
-            error = UpdateError(f"업데이트 정보를 확인하지 못했습니다.\n({error})")
+            error = UpdateError(f"업데이트 정보를 확인하지 못했습니다.\n{self.cfg.update_folder}\n({os_error_text(error)})")
         info, (verdict, key) = result if result else (None, ("unsigned", ""))
         if info and verdict == "trust_new":
             self._pin_key(key)   # 처음 본 서명 키를 기억한다 - 앞으로는 이 키로 서명한 것만 받는다
@@ -2337,7 +2338,7 @@ class App:
         except OSError as e:
             self.updating = False
             self.update_btn.pack_forget()   # 새 exe 는 이미 놓였다 - 다시 받을 것은 없다
-            messagebox.showerror(APP_NAME, f"새 버전을 켜지 못했습니다. 직접 실행하세요.\n{target}\n({e})")
+            messagebox.showerror(APP_NAME, f"새 버전을 켜지 못했습니다. 직접 실행하세요.\n{target}\n({os_error_text(e)})")
             return
         self.close()
 
@@ -2551,6 +2552,8 @@ class App:
     def _apply_pack(self, pack: dict) -> bool:
         known = {f.name for f in dataclasses.fields(Config)}
         cfg = Config(**{k: v for k, v in (pack.get("config") or {}).items() if k in known})
+        for name in ("viewer_path", "equipment_file", "update_folder"):   # 예전 배포본에 겹친 역슬래시가 있어도
+            setattr(cfg, name, clean_path(str(getattr(cfg, name) or "")))
         if not os.path.isfile(cfg.viewer_path):   # 받는 PC는 뷰어가 다른 곳에 깔렸을 수 있다
             found = detect_viewer(prefer=cfg.viewer_type)
             if found:
@@ -2580,7 +2583,7 @@ class App:
                     self.passwords.set_many({str(k): str(v) for k, v in pw.items() if v})
                     lines.append(f"비밀번호: {len(pw)}대 저장 (이 PC·이 계정에 암호화)")
                 except OSError as e:
-                    lines.append(f"비밀번호를 저장하지 못했습니다: {e}")
+                    lines.append(f"비밀번호를 저장하지 못했습니다: {os_error_text(e)}")
         key = str(pack.get("update_key") or "").strip().lower()
         if len(key) == 64 and all(ch in "0123456789abcdef" for ch in key):
             # 배포본은 관리자가 직접 나눠 준 것이라, 거기 든 서명 키를 이 PC가 믿을 키로 삼는다
@@ -2618,7 +2621,7 @@ class App:
             dst = os.path.join(tempfile.gettempdir(), f"설비원격접속_사용법_v{APP_VERSION}.txt")
             shutil.copyfile(resource_path(GUIDE), dst)
         except OSError as e:
-            messagebox.showerror(APP_NAME, f"사용법 파일을 꺼내지 못했습니다.\n({e})")
+            messagebox.showerror(APP_NAME, f"사용법 파일을 꺼내지 못했습니다.\n({os_error_text(e)})")
             return
         self._open_path(dst)
 
@@ -2637,7 +2640,7 @@ class App:
                 shutil.copyfile(resource_path(name), dst)
                 saved.append(name)
         except OSError as e:
-            messagebox.showerror(APP_NAME, f"양식을 저장하지 못했습니다.\n({e})")
+            messagebox.showerror(APP_NAME, f"양식을 저장하지 못했습니다.\n({os_error_text(e)})")
             return
         if saved:
             messagebox.showinfo(APP_NAME, "저장했습니다. 엑셀로 열어 고친 뒤 [더보기 > CSV 가져오기]로 가져오세요.\n\n"
@@ -3043,7 +3046,7 @@ class SettingsDialog(_Dialog):
 
     def submit(self):
         key = self._key()
-        path = self.vpath.get().strip().strip('"')
+        path = clean_path(self.vpath.get())
         if path and not os.path.isfile(path) and not messagebox.askyesno(
                 APP_NAME, f"뷰어 실행 파일이 없습니다.\n{path}\n\n그래도 저장할까요?", parent=self.top):
             return
@@ -3051,12 +3054,12 @@ class SettingsDialog(_Dialog):
             viewer_type=key, viewer_path=path, extra_args=self.extra.get().strip(),
             custom_args=self.cargs.get().strip() if key == "custom" else self.cfg.custom_args,
             custom_pw_args=self.cpw.get().strip() if key == "custom" else self.cfg.custom_pw_args,
-            equipment_file=self.efile.get().strip().strip('"'),
+            equipment_file=clean_path(self.efile.get()),
             check_on_start=self.check.get(), check_timeout=self.cfg.check_timeout,
             show_share=self.show_share.get(), title_with_name=self.title_name.get(),
             quiet_connect=self.quiet.get(), show_rdp=self.show_rdp.get(),
             auto_check_minutes=self.auto_choices.get(self.auto.get(), self.cfg.auto_check_minutes),
-            connection_log=self.log_on.get(), update_folder=self.ufolder.get().strip().strip('"'))
+            connection_log=self.log_on.get(), update_folder=clean_path(self.ufolder.get()))
         if self.on_save and self.on_save(cfg):
             self.top.destroy()
 

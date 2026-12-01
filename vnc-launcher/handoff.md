@@ -1,16 +1,16 @@
 # 설비 원격 접속 - 인수인계 (handoff)
 
-기준: **v1.4.9** (2026-12-01). 이 문서만 읽고 이어서 고치고, 빌드하고, 배포할 수 있게 쓴다.
+기준: **v1.5.0** (2026-12-01). 이 문서만 읽고 이어서 고치고, 빌드하고, 배포할 수 있게 쓴다.
 
 ## 1. 지금 상태
 
 | 항목 | 내용 |
 | --- | --- |
-| 배포 중인 버전 | v1.4.9 (`launcher/__init__.py` 의 `APP_VERSION`) |
+| 배포 중인 버전 | v1.5.0 (`launcher/__init__.py` 의 `APP_VERSION`) |
 | 배포 파일 | `EquipmentRemote.exe` 하나 (사용법·CSV 양식 포함, 약 12.8MB) |
 | 저장소 | `magachefdave-lgtm/daves`, 브랜치 `ccr-b9d67696-e8fnho`, 소스는 `vnc-launcher/` |
 | 빌드된 exe | 저장소의 `release/EquipmentRemote.exe` (CI 가 올림) |
-| 테스트 | `pytest` 204개 (그중 화면 시험 `tests/test_ui.py` 57개는 tkinter·화면이 있을 때만 - 4장) |
+| 테스트 | `pytest` 223개 (그중 화면 시험 `tests/test_ui.py` 58개는 tkinter·화면이 있을 때만 - 4장) |
 | 사용 환경 | 한글 Windows 10/11, 사내망. 사용자 PC 의 VNC 뷰어는 주로 **UltraVNC** |
 
 ## 2. 무엇을 하는 프로그램인가
@@ -39,6 +39,7 @@
 | `launcher/sign.py` | Ed25519 (RFC 8032) 순수 파이썬. 서명 1.5ms, 확인 3ms 정도 |
 | `launcher/secret.py` | VNC 비밀번호 보관 (Windows DPAPI, 사용자 계정별 암호화) |
 | `launcher/history.py` | 접속 이력 (달마다 CSV) |
+| `launcher/paths.py` | 경로 정리(`clean_path`: 겹친 역슬래시) + 오류 문구(`os_error_text`: 파이썬 오류의 repr 경로 대신 이유와 Windows 오류 번호). 오류 문구에 `({e})` 를 쓰지 말고 이것을 쓴다 |
 | `launcher/single.py` | 두 번 실행 막기 (Windows 뮤텍스 `Local\Daves.EquipmentRemote.Window`). 이미 켜져 있으면 그 창을 앞으로. 업데이트 뒤 다시 켤 때는 `--after-update` 로 10초 기다림, 배포본 exe 는 막지 않음 |
 | `launcher/wintitle.py` | Windows 창 다루기 (뷰어 창 제목 바꾸기, 앞으로 가져오기, 화면 크기) |
 | `launcher/site_defaults.py` | 빌드 때 미리 넣을 공유 목록 경로·업데이트 폴더 (비어 있음) |
@@ -212,6 +213,7 @@ publish/install 은 `bg_pool` 일꾼 스레드에서 돌고, 결과는 `App.jobs
 
 | 버전 | 날짜 | 바뀐 것 |
 | --- | --- | --- |
+| 1.5.0 | 2026-12-01 | 공유 폴더 경로의 역슬래시 4개 문제: 오류 창이 경로를 repr 로 두 배로 보이던 것을 고침(`paths.os_error_text`), 저장된 경로의 겹친 역슬래시를 읽을 때·저장할 때·배포본에서 바로잡음(`paths.clean_path`), 업데이트 받기 오류를 서버 읽기/PC 쓰기로 나눔 |
 | 1.4.9 | 2026-12-01 | 사용자 편의: 접속 실패 ✕ 표시와 원인 짐작, 화살표로 설비 고르기, 비밀번호 저장 여부 표시·필터, 삭제 되돌리기(Ctrl+Z)·백업에서 복원, 두 번 실행 막기, 복제해서 추가, 설정의 뷰어 명령줄 접기 |
 | 1.4.8 | 2026-11-24 | CSV 내보내기에 비밀번호 포함 선택 (편집 잠금이 있으면 PIN) |
 | 1.4.7 | 2026-11-24 | 업데이트 서명(Ed25519)·키 백업/가져오기, 받기/올리기를 일꾼 스레드로, 공유 목록 저장 잠금, 읽기 전용 모드, 비밀번호 파일 보호(.bak), 뷰어 찾기 UltraVNC 우선, 화면 자동 시험을 저장소에, 소스 zip 도구 |
