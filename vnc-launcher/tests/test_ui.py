@@ -1128,8 +1128,9 @@ def test_close_cancels_scheduled_jobs(env):
 # ------------------------------------------------------- 사용자 편의 (1.4.9) ---
 
 def hover(app, key):
-    x, y = _center(app.canvas, f"card:{key}")
-    app.canvas.event_generate("<Motion>", x=x, y=y)
+    """그 설비에 마우스가 올라간 상태로 둔다. (가짜 마우스 이벤트는 Windows 빌드 서버에서 실제 마우스 위치에
+    덮일 수 있어, 마우스 이벤트가 하는 일 - 올라간 버튼 정하기 - 을 직접 한다)"""
+    app._set_hover((key, None))
     app.root.update()
 
 
