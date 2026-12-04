@@ -1142,8 +1142,8 @@ def fingerprint_of(seed: bytes) -> str:
 def hover(app, key):
     """그 설비에 마우스가 올라간 상태로 둔다. (가짜 마우스 이벤트는 Windows 빌드 서버에서 실제 마우스 위치에
     덮일 수 있어, 마우스 이벤트가 하는 일 - 올라간 버튼 정하기 - 을 직접 한다)"""
-    app._set_hover((key, None))
-    app.root.update()
+    app.root.update()            # 밀린 화면 이벤트를 먼저 비운다 (실제 마우스 위치가 보낸 Leave 등)
+    app._set_hover((key, None))  # 그 뒤에 정하고, 다시 이벤트를 돌리지 않는다 - 정한 것이 지워지지 않게
 
 
 def fail_marks(app, eq_id) -> int:
