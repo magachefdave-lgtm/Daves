@@ -774,8 +774,8 @@ def test_follows_changes_from_another_pc(env):
     other.add(Equipment("S-2", "10.1.0.2"))
     t = time.time() + 5
     os.utime(env.eqfile, (t, t))
-    app._watch_file()
-    assert {e.name for e in app.items} == {"S-1", "S-2"}
+    app._watch_file()                                # 파일 시각은 일꾼 스레드에서 본다
+    assert pump(app, lambda: {e.name for e in app.items} == {"S-1", "S-2"})
     assert by_name(app, "S-2").id in cards(app)
 
 
@@ -784,8 +784,8 @@ def test_missing_shared_file_keeps_list_and_never_saves_empty(env):
     app = env.start()
     os.remove(env.eqfile)                            # 네트워크가 끊겨 파일이 안 보인다
     app._watch_file()
+    assert pump(app, lambda: "연결할 수 없습니다" in foot(app))
     assert len(app.items) == 2 and len(cards(app)) == 2
-    assert "연결할 수 없습니다" in foot(app)
     app.set_caution([app.items[0].id], "PM 중")      # 저장을 시도해도
     assert not env.eqfile.exists()                   # 빈 목록으로 새로 만들지 않는다
     assert env.dialogs.calls                         # 사용자에게 알렸다
@@ -937,15 +937,23 @@ def test_check_result_during_install_leaves_button_alone(env):
     assert not app.update_btn.enabled and "받는 중" in app.update_btn.text
 
 
-def test_update_signed_key_is_pinned_and_other_key_rejected(env):
+def test_update_signed_key_is_pinned_and_other_key_rejected(env, monkeypatch):
     env.write_list([])
+    _own_exe(env, monkeypatch)
+    monkeypatch.setattr(ui, "install", lambda *a, **k: (_ for _ in ()).throw(update.UpdateError("시험: 받지 않음")))
     app = env.start()
     seed_a, seed_b = bytes(range(32)), bytes(range(1, 33))
     info, folder = _upload(env, "99.0.0", seed_a)
     app.cfg.update_folder = folder
     app.check_update(manual=False)
     assert pump(app, lambda: app.update_btn.winfo_manager() == "pack")
-    assert app.local.update_key == sign.public_key(seed_a).hex()   # 처음 본 키를 기억
+    assert app.local.update_key == ""                              # 처음 본 키를 조용히 믿지 않는다
+    env.dialogs.yes.append(False)
+    app.start_update()                                             # 지문을 보이고 묻는다 -> 아니요
+    assert fingerprint_of(seed_a) in env.dialogs.texts("askyesno")[-1] and app.local.update_key == ""
+    app.start_update()                                             # 예 -> 그때 기억한다
+    assert app.local.update_key == sign.public_key(seed_a).hex()
+    assert pump(app, lambda: not app.updating)                     # (시험에서는 받기를 실패시켰다)
     _upload(env, "99.0.1", seed_b)                                   # 다른 키로 올라온 것
     app.check_update(manual=False)
     assert pump(app, lambda: app.update_btn.winfo_manager() == "")
@@ -1126,6 +1134,10 @@ def test_close_cancels_scheduled_jobs(env):
 
 
 # ------------------------------------------------------- 사용자 편의 (1.4.9) ---
+
+def fingerprint_of(seed: bytes) -> str:
+    return ui.fingerprint(sign.public_key(seed).hex())
+
 
 def hover(app, key):
     """그 설비에 마우스가 올라간 상태로 둔다. (가짜 마우스 이벤트는 Windows 빌드 서버에서 실제 마우스 위치에
@@ -1335,3 +1347,65 @@ def test_settings_fixes_doubled_backslashes_in_paths(env, monkeypatch):
     dlg.submit()
     assert app.cfg.update_folder == r"\\fileserver\설비팀\update"
     assert core.load_config(str(env.appdir / "config.ini")).update_folder == r"\\fileserver\설비팀\update"
+
+
+def test_first_seen_key_on_old_version_is_not_pinned(env):
+    """업데이트 폴더에 먼저 놓인 (더 새 버전도 아닌) 파일의 키를 믿어 버리면 진짜 관리자 업데이트를 거부하게 된다."""
+    env.write_list([])
+    app = env.start()
+    _info, folder = _upload(env, "0.0.1", bytes(range(1, 33)))     # 누군가 먼저 놓은 옛 버전
+    app.cfg.update_folder = folder
+    app.check_update(manual=False)
+    assert pump(app, lambda: not app.update_checking)
+    assert app.local.update_key == "" and app.update_info is None
+    _upload(env, "99.0.0", bytes(range(32)))                        # 관리자의 진짜 업데이트
+    app.check_update(manual=False)
+    assert pump(app, lambda: app.update_btn.winfo_manager() == "pack")
+
+
+def test_csv_password_import_updates_marker_at_once(env, monkeypatch, tmp_path):
+    env.write_list([Equipment("CS-1", "10.5.0.1"), Equipment("CS-2", "10.5.0.2")])
+    app = env.start()
+    plain_passwords(app, monkeypatch)
+    path = tmp_path / "pw.csv"
+    path.write_text("설비명,비밀번호\nCS-1,pw-one\n", encoding="utf-8-sig")
+    env.dialogs.files.append(str(path))
+    app.import_csv()
+    c1 = by_name(app, "CS-1")
+    hover(app, c1.id)
+    app._toast_done()
+    assert "비밀번호 저장됨" in foot(app)
+    app.toggle_only_nopw()
+    assert [e.name for e in app.visible()] == ["CS-2"]
+
+
+def test_long_notice_hides_legend_in_narrow_window(env):
+    env.write_list([Equipment("LN-1", "10.5.1.1")])
+    app = env.start()
+    app.root.geometry("780x520")
+    pump(app, lambda: app.foot.winfo_width() < 800)
+    app.toast("✕ LN-1 접속 실패: 설비는 응답함 - 저장된 비밀번호 없음 (오른쪽 클릭 > VNC 비밀번호 저장)", alert=True)
+    app.root.update()
+    assert not app.legend.winfo_manager()                          # 범례가 비켜 준다
+    assert app.f_small.measure(foot(app)) <= app.foot_label.winfo_width()   # 안내가 끝까지 보인다
+    app._toast_done()
+    assert app.legend.winfo_manager()
+    app.toast("짧은 알림")
+    assert app.legend.winfo_manager()
+
+
+def test_pack_exe_is_single_instance_once_applied(env, monkeypatch):
+    """한 번 가져온 배포본 exe 는 부서원이 매일 쓰는 파일이다 - 두 번 켜지 않는다. 새 배포본일 때만 연다."""
+    acquired, shown, made = [], [], []
+    monkeypatch.setattr(ui.single, "acquire", lambda wait=0.0: acquired.append(wait) or False)   # 이미 켜져 있다
+    monkeypatch.setattr(ui.single, "show_existing", lambda prefix: shown.append(prefix) or True)
+    monkeypatch.setattr(ui.tk, "Tk", lambda *a, **k: made.append(1) or (_ for _ in ()).throw(RuntimeError("창을 열려 함")))
+    monkeypatch.setattr(ui, "read_pack", lambda exe: {"id": "pack-1"})
+    state = ui.LocalState(os.path.join(core.app_dir(), "ui_state.json"))
+    state.applied_pack = "pack-1"
+    state.save()
+    ui.main()                                                      # 이미 가져온 배포본 -> 기존 창만 앞으로
+    assert shown and not made
+    monkeypatch.setattr(ui, "read_pack", lambda exe: {"id": "pack-2"})
+    with pytest.raises(RuntimeError):                              # 새 배포본 -> 연다
+        ui.main()

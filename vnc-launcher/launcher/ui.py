@@ -17,7 +17,7 @@ from concurrent.futures import ThreadPoolExecutor
 from tkinter import filedialog, messagebox, simpledialog, ttk
 
 from . import APP_NAME, APP_VERSION, secret, single, wintitle
-from .core import (BACKUP_KEEP, CAUTION_MAX, CAUTION_PRESETS, OS_CHOICES, OS_WINDOWS, PIN_MIN,
+from .core import (BACKUP_KEEP, DATA_FOLDER, CAUTION_MAX, CAUTION_PRESETS, OS_CHOICES, OS_WINDOWS, PIN_MIN,
                    VIEWERS, Config, Equipment, EquipmentStore, StoreError, app_dir, build_command,
                    resource_path,
                    check_pin, detect_viewer, equipment_file, export_csv, has_rdp, has_share,
@@ -293,8 +293,8 @@ class App:
             found = detect_viewer()
             if found:
                 self.cfg.viewer_type, self.cfg.viewer_path = found
-            self.cfg.equipment_file = SHARED_EQUIPMENT_FILE
-            self.cfg.update_folder = UPDATE_FOLDER
+            self.cfg.equipment_file = clean_path(SHARED_EQUIPMENT_FILE)
+            self.cfg.update_folder = clean_path(UPDATE_FOLDER)
             self._save_config()
         self.passwords = secret.PasswordStore(os.path.join(app_dir(), "passwords.json"))
         self._open_store()
@@ -304,6 +304,7 @@ class App:
         self.updating = False                          # 새 버전을 받는 중 / 올리는 중
         self.update_checking = False                   # latest.json 을 읽는 중 (한 번에 하나만)
         self.update_manual = False                     # 그 확인을 사용자가 직접 눌렀는지
+        self.update_new_key = ""                       # 서버 파일의 서명 키가 이 PC가 처음 보는 키일 때 그 키
         self.update_rejected = ""                      # 서명이 맞지 않아 받지 않은 버전 (같은 경고를 되풀이하지 않게)
         self.check_update(manual=False)
         self.group = self.local.group or ALL_GROUPS
@@ -402,10 +403,13 @@ class App:
         foot = tk.Frame(root, bg=BG)
         foot.pack(side="bottom", fill="x")
         # 범례는 이상 상태만 - 정상은 아무 표시 없는 이름판이다
+        self.foot = foot
+        self.legend = legend = tk.Frame(foot, bg=BG)
+        legend.pack(side="right")
         for mark, color, word in (("▮", ACCENT, "접속 중"), ("▲", CAUTION, "주의"), ("■", ALERT, "응답 없음"),
                                   ("✕", ALERT, "접속 실패")):
-            tk.Label(foot, text=word, bg=BG, fg=SUB, font=self.f_small).pack(side="right", padx=(0, 14))
-            tk.Label(foot, text=mark, bg=BG, fg=color, font=self.f_small).pack(side="right", padx=(0, 3))
+            tk.Label(legend, text=word, bg=BG, fg=SUB, font=self.f_small).pack(side="right", padx=(0, 14))
+            tk.Label(legend, text=mark, bg=BG, fg=color, font=self.f_small).pack(side="right", padx=(0, 3))
         self.foot_var = tk.StringVar()
         # 삭제 직후에만 보이는 [되돌리기] (Ctrl+Z 와 같다)
         self.undo_link = tk.Label(foot, text="되돌리기 (Ctrl+Z)", bg=BG, fg=ACCENT, cursor="hand2",
@@ -1334,6 +1338,12 @@ class App:
         if self._toast_job:
             self.root.after_cancel(self._toast_job)
         self._hide_undo()   # 되돌리기는 삭제 알림과 함께만 보인다 (삭제는 알림을 띄운 뒤 다시 붙인다)
+        # 알림이 범례 옆자리에 다 안 들어가면 알림이 떠 있는 동안 범례를 비켜 준다 (좁은 창에서 안내가 잘리지 않게)
+        room = self.foot.winfo_width() - self.legend.winfo_reqwidth() - 2 * (PAD + 4)
+        if self.f_small.measure(text) > room and self.legend.winfo_manager():
+            self.legend.pack_forget()
+        elif self.f_small.measure(text) <= room:
+            self._show_legend()
         self.foot_var.set(text)
         self.foot_label.configure(fg=ALERT_TEXT if alert else SUB)
         self._toast_job = self.root.after(int(seconds * 1000), self._toast_done)
@@ -1342,7 +1352,12 @@ class App:
         self._toast_job = None
         self.foot_label.configure(fg=SUB)
         self._hide_undo()
+        self._show_legend()
         self._foot()
+
+    def _show_legend(self):
+        if not self.legend.winfo_manager():
+            self.legend.pack(side="right", before=self.foot.pack_slaves()[0])
 
     def _hide_undo(self):
         if self.undo_link.winfo_manager():
@@ -1461,10 +1476,16 @@ class App:
         return True
 
     def _watch_file(self):
-        # 다른 PC가 공유 목록을 바꾸면 따라간다.
-        if self.store.mtime() != self.seen_mtime:
-            self.reload(quiet=True)
-        self.root.after(5000, self._watch_file)
+        """다른 PC가 공유 목록을 바꾸면 따라간다. 파일 시각은 일꾼 스레드에서 본다 -
+        서버가 끊기면 그 확인이 수십 초 걸릴 수 있는데, 그동안 화면이 멈추면 안 된다."""
+        store = self.store
+
+        def done(mtime, _error):
+            if store is self.store and mtime is not None and mtime != self.seen_mtime:
+                self.reload(quiet=True)
+            self.root.after(5000, self._watch_file)
+
+        self._bg(store.mtime, done)
 
     def _write_log(self, action: str, name: str, host: str, note: str = ""):
         if self.cfg.connection_log:
@@ -2078,6 +2099,8 @@ class App:
             return "비밀번호 저장은 Windows에서만 됩니다."
         try:
             self.passwords.set_many(passwords)
+            self._refresh_pw()
+            self.draw()
         except OSError as e:
             return f"비밀번호를 저장하지 못했습니다. 설정 폴더(더보기 > 설정 폴더 열기)의 쓰기 권한을 확인하세요.\n({os_error_text(e)})"
         text = (f"비밀번호 저장 {len(passwords)}대 - 이 PC에 암호화해 기억했으므로 "
@@ -2219,10 +2242,14 @@ class App:
     def _pin_key(self, key: str):
         key = (key or "").strip().lower()
         if len(key) != 64 or any(ch not in "0123456789abcdef" for ch in key):
-            return
+            return False
         if not UPDATE_PUBLIC_KEY and self.local.update_key != key:
+            old = self.local.update_key
             self.local.update_key = key
-            self.local.save()
+            if not self.local.save():   # 저장하지 못한 키는 믿은 것으로 치지 않는다 (다음에 켜면 다시 처음이 된다)
+                self.local.update_key = old
+                return False
+        return True
 
     def check_update(self, manual: bool):
         """업데이트 폴더의 latest.json 을 일꾼 스레드에서 읽고 서명을 확인한다 (공유 폴더가 느려도 화면이 멈추지 않게)."""
@@ -2259,8 +2286,9 @@ class App:
         if error is not None and not isinstance(error, UpdateError):
             error = UpdateError(f"업데이트 정보를 확인하지 못했습니다.\n{self.cfg.update_folder}\n({os_error_text(error)})")
         info, (verdict, key) = result if result else (None, ("unsigned", ""))
-        if info and verdict == "trust_new":
-            self._pin_key(key)   # 처음 본 서명 키를 기억한다 - 앞으로는 이 키로 서명한 것만 받는다
+        # 처음 본 서명 키(trust_new)는 여기서 기억하지 않는다. 업데이트 폴더에 쓸 수 있는 누군가가 먼저 놓은
+        # 파일의 키를 조용히 믿게 되므로, 사용자가 그 업데이트를 받겠다고 할 때 지문을 보이고 기억한다 (start_update).
+        self.update_new_key = key if info and verdict == "trust_new" else ""
         # 1.4.7 부터 관리자는 늘 서명해 올리므로 서명 없는 것은 받지 않는다 (믿는 키를 잃은 PC 라도)
         trusted_ok = verdict in ("ok", "trust_new")
         newer = bool(info) and is_newer(info["version"], APP_VERSION)
@@ -2311,16 +2339,25 @@ class App:
             messagebox.showinfo(APP_NAME, "업데이트는 EquipmentRemote.exe 로 실행했을 때만 됩니다.")
             return
         notes = f"\n\n바뀐 점:\n{info['notes']}" if info.get("notes") else ""
+        new_key = getattr(self, "update_new_key", "")
+        first = (f"\n\n이 PC가 처음 받는 서명 키입니다: {fingerprint(new_key)}\n"
+                 "관리자가 알려 준 지문과 같은지 확인하세요. [예]를 누르면 앞으로 이 키로 서명한 업데이트만 받습니다."
+                 if new_key else "")
         if not messagebox.askyesno(APP_NAME, (
-                f"v{APP_VERSION} → v{info['version']} 로 업데이트할까요?{notes}\n\n"
+                f"v{APP_VERSION} → v{info['version']} 로 업데이트할까요?{notes}{first}\n\n"
                 "프로그램이 잠깐 꺼졌다가 새 버전으로 다시 켜집니다. 설정·즐겨찾기·비밀번호는 그대로입니다."
                 + ("\n\n열려 있는 VNC 창은 그대로 둡니다." if self.sessions else ""))):
             return
+        if new_key and not self._pin_key(new_key):
+            messagebox.showwarning(APP_NAME, "서명 키를 이 PC에 기억하지 못해 업데이트를 받지 않았습니다.\n"
+                                             "설정 폴더(더보기 > 설정 폴더 열기)의 쓰기 권한을 확인하세요.")
+            return
+        self.update_new_key = ""
         self.updating = True
         self.update_btn.set_enabled(False, "받는 중…")
         self.toast(f"v{info['version']}을(를) 받는 중입니다…")
         folder = self.cfg.update_folder
-        self._bg(lambda: install(folder, info, exe, app_dir()),
+        self._bg(lambda: install(folder, info, exe, user_data_dir()),
                  lambda target, error: self._update_installed(info, exe, target, error))
 
     def _update_installed(self, info: dict, exe: str, target, error):
@@ -3411,6 +3448,12 @@ class GroupDialog(_Dialog):
             self.top.destroy()
 
 
+def user_data_dir() -> str:
+    """사람마다 따로인 폴더 (%LOCALAPPDATA%\\설비원격접속). app_dir() 과 달리 exe 옆 config.ini 를 따라가지 않는다."""
+    base = os.environ.get("LOCALAPPDATA") or os.path.join(os.path.expanduser("~"), ".local", "share")
+    return os.path.join(base, DATA_FOLDER)
+
+
 def set_window_icon(root: tk.Tk) -> None:
     """창 제목 표시줄·작업 표시줄 아이콘. 뒤에 여는 대화상자도 같은 아이콘을 쓴다."""
     from .icon_data import PNG
@@ -3431,9 +3474,13 @@ def main():
             pass
     # 두 번 켜지 않는다: 이미 켜져 있으면 그 창을 앞으로 가져오고 끝낸다.
     # 업데이트 뒤 다시 켤 때(--after-update)는 예전 것이 꺼지기를 잠깐 기다린다.
-    # 배포본 exe 는 가져올 설정이 있으므로 이미 켜져 있어도 연다.
+    # 아직 가져오지 않은 새 배포본만 예외 (가져올 설정이 있으므로 이미 켜져 있어도 연다).
+    # 한 번 가져온 배포본은 부서원이 매일 쓰는 그 파일이므로 일반 exe 처럼 막는다.
     wait = 10.0 if "--after-update" in sys.argv[1:] else 0.0
-    if read_pack(own_exe()) is None and not single.acquire(wait):
+    pack = read_pack(own_exe())
+    pending = bool(pack and pack.get("id")) and (
+        pack["id"] != LocalState(os.path.join(app_dir(), "ui_state.json")).applied_pack)
+    if not single.acquire(wait) and not pending:
         if not single.show_existing(f"{APP_NAME} v"):
             note = tk.Tk()
             note.withdraw()
