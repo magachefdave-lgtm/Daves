@@ -156,7 +156,7 @@ def sign(seed: bytes, msg: bytes) -> bytes:
 
 
 def verify(pub: bytes, msg: bytes, sig: bytes) -> bool:
-    """서명이 맞으면 True. 잘못된 입력(길이, 점이 아닌 값, S >= L 등)은 모두 False."""
+    """서명이 맞으면 True. 잘못된 입력(길이, 점이 아닌 값, 소수 차수 공개 키, S >= L 등)은 모두 False."""
     try:
         pub, msg, sig = bytes(pub), bytes(msg), bytes(sig)
         if len(pub) != 32 or len(sig) != 64:
@@ -165,6 +165,8 @@ def verify(pub: bytes, msg: bytes, sig: bytes) -> bool:
         r_point = _decompress(sig[:32])
         if a_point is None or r_point is None:
             return False
+        if _equal(_double(_double(_double(a_point))), _ZERO):
+            return False    # 소수 차수 공개 키(항등점 등)는 h*A 가 사라져 어떤 메시지에도 맞는다
         s = int.from_bytes(sig[32:], "little")
         if s >= _L:
             return False

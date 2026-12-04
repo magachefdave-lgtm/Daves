@@ -93,3 +93,18 @@ def test_matches_cryptography_library():
         assert sign.sign(seed, msg) == key.sign(msg)
         assert sign.verify(pub, msg, key.sign(msg))
         key.public_key().verify(sign.sign(seed, msg), msg)          # 반대 방향도 (틀리면 예외)
+
+
+# 소수 차수 공개 키: 항등점(y=1), 차수 2(y=-1), 차수 4(y=0, x=±sqrt(-1))
+SMALL_ORDER_KEYS = [(1).to_bytes(32, "little"), (sign._P - 1).to_bytes(32, "little"),
+                    bytes(32), (1 << 255).to_bytes(32, "little")]
+
+
+@pytest.mark.parametrize("pub", SMALL_ORDER_KEYS)
+def test_small_order_public_key_is_rejected(pub):
+    assert sign._decompress(pub) is not None                       # 곡선 위의 점이긴 하다
+    s = 12345
+    sig = sign._compress(sign._base_mul(s)) + s.to_bytes(32, "little")
+    # 항등점이면 h*A 가 사라져 어떤 메시지에도 맞는 서명이 된다 - 거부해야 한다
+    for msg in (b"", b"any message", "업데이트".encode()):
+        assert not sign.verify(pub, msg, sig)

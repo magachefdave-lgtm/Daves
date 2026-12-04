@@ -316,6 +316,12 @@ class App:
         self._show_hint()
         self.reload()
         self.root.after(60, self._reveal)
+        if self.passwords.damaged:   # (reload 가 비밀번호 파일을 읽었다) 깨져서 읽지 못했으면 조용히 넘기지 않는다
+            self.root.after(800, lambda: messagebox.showwarning(APP_NAME, (
+                "저장해 둔 VNC 비밀번호 파일이 손상되어 읽지 못했습니다. 접속할 때 뷰어가 비밀번호를 묻습니다.\n"
+                f"{self.passwords.damaged}\n\n"
+                "비밀번호를 다시 넣으려면 [더보기 > CSV 가져오기] 또는 설비 오른쪽 클릭 > VNC 비밀번호 저장.\n"
+                "손상된 파일은 지우지 않고 같은 폴더에 남겨 둡니다.")))
         if self.cfg.check_on_start:
             self.check_status()
         self.root.after(300, self._poll_results)

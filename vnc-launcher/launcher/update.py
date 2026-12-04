@@ -1,10 +1,10 @@
 """서버(공유 폴더)를 통한 업데이트.
 
-업데이트 폴더에는 두 파일만 둔다:
-  EquipmentRemote.exe   새 버전
-  latest.json           {"version", "sha256", "size", "notes", "published", "by"}
+업데이트 폴더:
+  EquipmentRemote-<버전>-<sha256 앞 8자>.exe   새 버전 (바로 전 것까지 2개만 남긴다)
+  latest.json   {"version", "file", "sha256", "size", "notes", "published", "by"} - "file" 이 위 exe 이름
 
-관리자는 새 버전을 실행한 뒤 [더보기 > 업데이트 올리기]로 두 파일을 올리고(publish),
+관리자는 새 버전을 실행한 뒤 [더보기 > 업데이트 올리기]로 올리고(publish),
 각 PC 는 켤 때 latest.json 을 읽어 지금 버전보다 새것이면 알린다. [업데이트]를 누르면 install:
   1. 새 exe 를 지금 exe 옆에 .new 로 복사하고 sha256 으로 확인
   2. 실행 중인 exe 를 .old 로 이름만 바꾼다 (Windows 는 실행 중인 exe 를 덮어쓰지 못하지만 이름은 바꿀 수 있다)
@@ -24,6 +24,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import socket
 import subprocess
 import sys
@@ -40,11 +41,17 @@ class UpdateError(Exception):
     """사용자에게 그대로 보여 줄 수 있는 문장을 담는다."""
 
 
+# "1.5.0", "v1.5", "1.4.0-beta" - 마디마다 ASCII 숫자 1~9자리, 마디는 8개까지
+_VERSION_RE = re.compile(r"[vV]?[0-9]{1,9}(\.[0-9]{1,9}){0,7}(-[0-9A-Za-z.]{1,20})?")
+
+
 def parse_version(text: str) -> tuple[int, ...]:
+    """어떤 문자열에도 예외 없이 숫자 묶음으로. 마디 앞의 ASCII 숫자(9자리까지)만 본다
+    (서명 확인 전에 부르므로, 폴더에 쓸 수 있는 누구나 넣을 수 있는 값이다)."""
     parts = []
-    for p in str(text).strip().lstrip("vV").split("."):
-        digits = "".join(ch for ch in p if ch.isdigit())
-        parts.append(int(digits) if digits else 0)
+    for p in str(text).strip()[:200].lstrip("vV").split(".")[:8]:
+        m = re.match(r"[0-9]{1,9}", p)
+        parts.append(int(m.group()) if m else 0)
     return tuple(parts) or (0,)
 
 
@@ -76,6 +83,8 @@ def read_latest(folder: str) -> dict | None:
             info = json.load(f)
         if not isinstance(info, dict) or not info.get("version") or not info.get("sha256"):
             raise ValueError("version/sha256 없음")
+        if not isinstance(info["version"], str) or not _VERSION_RE.fullmatch(info["version"]):
+            raise ValueError("version 모양이 이상함")
     except (OSError, ValueError) as e:
         raise UpdateError(f"업데이트 정보를 읽을 수 없습니다.\n{path}\n({os_error_text(e)})") from e
     return info
@@ -92,8 +101,9 @@ def verify_info(info: dict, trusted_key: str | None) -> tuple[str, str]:
 
     "ok"         서명이 맞고, 이 PC 가 믿는 키로 서명했다
     "trust_new"  서명이 맞고, 이 PC 는 아직 믿는 키가 없다 (부르는 쪽이 이 키를 기억한다)
-    "unsigned"   서명이 없고, 이 PC 도 믿는 키가 없다 (예전 방식 - 받는다)
+    "unsigned"   서명이 없고, 이 PC 도 믿는 키가 없다 (서명이 생긴 1.4.7 전의 방식)
     "bad"        그 밖의 모든 경우 (서명이 틀림, 다른 키, 믿는 키가 있는데 서명이 없음, 모양이 틀림)
+    화면(ui)은 "ok"·"trust_new" 만 받는다 - "unsigned" 도 받지 않는다.
     """
     trusted = str(trusted_key or "").strip().lower()
     if not isinstance(info, dict):
@@ -107,7 +117,11 @@ def verify_info(info: dict, trusted_key: str | None) -> tuple[str, str]:
     if not re.fullmatch(r"[0-9a-f]{64}", key_hex) or not re.fullmatch(r"[0-9a-fA-F]{128}", sig.strip()):
         return "bad", key_hex   # bytes.fromhex 는 빈칸 섞인 값도 받으므로 모양을 먼저 본다
     pub, signature = bytes.fromhex(key_hex), bytes.fromhex(sig.strip())
-    if not sign.verify(pub, signed_bytes(info), signature):
+    try:
+        body = signed_bytes(info)
+    except UnicodeEncodeError:
+        return "bad", key_hex   # 짝 없는 서로게이트 등 - 서명할 수 없는 글자
+    if not sign.verify(pub, body, signature):
         return "bad", key_hex
     if not trusted:
         return "trust_new", key_hex
@@ -116,42 +130,59 @@ def verify_info(info: dict, trusted_key: str | None) -> tuple[str, str]:
 
 def publish(src_exe: str, folder: str, version: str, notes: str,
             signing_seed: bytes | None = None) -> dict:
-    """새 버전을 업데이트 폴더에 올린다. exe 를 먼저, latest.json 을 나중에 바꾼다
-    (그 사이에 받는 PC 는 예전 정보를 보거나, 확인값이 안 맞아 "다시 시도"가 된다 - 망가진 exe 를 받지 않는다).
+    """새 버전을 업데이트 폴더에 올린다. exe 는 버전과 확인값이 든 새 이름으로 올리고(예전 exe 는 그대로),
+    latest.json 을 마지막에 바꾼다. 중간에 실패해도 latest.json 과 그것이 가리키는 exe 는 늘 맞물린다.
+    예전 exe 는 바로 전 것까지 2개만 남기고 지운다 (지우지 못하면 그냥 둔다).
     signing_seed(관리자의 서명 키)를 주면 latest.json 에 공개 키(key)와 서명(signature)을 붙인다."""
     if signing_seed is not None and (not isinstance(signing_seed, (bytes, bytearray)) or len(signing_seed) != 32):
         raise UpdateError("업데이트 서명 키가 올바르지 않아 올리지 않았습니다.")
+    try:
+        (str(version) + notes).encode("utf-8")
+    except UnicodeEncodeError as e:
+        raise UpdateError("바뀐 점에 저장할 수 없는 글자가 있어 올리지 않았습니다.") from e
     folder = clean_path(folder)
-    dst = os.path.join(folder, EXE)
-    tmp = dst + ".uploading"
+    tmp = os.path.join(folder, f"{EXE}.{os.getpid()}.uploading")
+    jtmp = os.path.join(folder, LATEST + ".tmp")
     try:
         os.makedirs(folder, exist_ok=True)
+        try:
+            prev = os.path.basename(str((read_latest(folder) or {}).get("file") or ""))
+        except UpdateError:
+            prev = ""
         strip_pack(src_exe, tmp)            # 배포본이면 붙은 설정은 떼고 올린다
         digest, size = sha256_of(tmp), os.path.getsize(tmp)
-        os.replace(tmp, dst)
+        safe = re.sub(r"[^0-9A-Za-z.-]", "_", str(version))[:32].strip(".") or "0"
+        name = f"{EXE[:-4]}-{safe}-{digest[:8]}.exe"
+        os.replace(tmp, os.path.join(folder, name))   # 같은 이름이면 내용도 같다 - 다시 올려도 된다
         try:
             user = getpass.getuser()
         except Exception:
             user = ""
-        info = {"version": version, "file": EXE, "sha256": digest, "size": size, "notes": notes.strip(),
+        info = {"version": version, "file": name, "sha256": digest, "size": size, "notes": notes.strip(),
                 "published": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"),
                 "by": f"{os.environ.get('COMPUTERNAME') or socket.gethostname()} / {user}"}
         if signing_seed is not None:
             info["key"] = sign.public_key(signing_seed).hex()
             info["signature"] = sign.sign(signing_seed, signed_bytes(info)).hex()
-        jtmp = os.path.join(folder, LATEST + ".tmp")
         with open(jtmp, "w", encoding="utf-8") as f:
             json.dump(info, f, ensure_ascii=False, indent=1)
         os.replace(jtmp, os.path.join(folder, LATEST))
-        return info
     except OSError as e:
-        for p in (tmp,):
-            try:
-                os.remove(p)
-            except OSError:
-                pass
+        _remove(tmp)
+        _remove(jtmp)
         raise UpdateError(f"업데이트 폴더에 올리지 못했습니다.\n{folder}\n\n"
                           f"폴더 쓰기 권한과, 그 폴더의 exe 를 누가 실행 중이지 않은지 확인하세요.\n({os_error_text(e)})") from e
+    try:   # 이번 것과 바로 전 것만 남긴다. 받는 중인 PC 가 있어 못 지우면 다음에 지운다
+        for old in os.listdir(folder):
+            if old not in (name, prev) and _PUBLISHED_RE.fullmatch(old):
+                _remove(os.path.join(folder, old))
+    except OSError:
+        pass
+    return info
+
+
+# publish 가 올린 exe 이름. 고정 이름 EquipmentRemote.exe(1.5.0 까지)와 다른 파일은 건드리지 않는다
+_PUBLISHED_RE = re.compile(r"EquipmentRemote-[0-9A-Za-z._-]{1,32}-[0-9a-f]{8}\.exe")
 
 
 def _writable(folder: str) -> bool:
@@ -320,6 +351,8 @@ class SigningKeyStore:
             os.makedirs(os.path.dirname(os.path.abspath(self.path)), exist_ok=True)
             with open(tmp, "w", encoding="utf-8") as f:
                 json.dump(data, f, indent=1)
+                f.flush()
+                os.fsync(f.fileno())        # 전원이 나가도 빈 키 파일로 바뀌지 않게
             os.replace(tmp, self.path)
         except OSError as e:
             _remove(tmp)
@@ -351,7 +384,8 @@ class SigningKeyStore:
 
     def import_file(self, src: str, passphrase: str, replace: bool = False) -> str:
         """키 백업 파일을 가져온다. 공개 키 hex 를 돌려준다.
-        암호가 틀리면 ValueError. 이 PC 에 다른 키가 이미 있으면 replace=True 일 때만 바꾼다."""
+        암호가 틀리면 ValueError. 이 PC 에 다른 키가 이미 있으면 replace=True 일 때만 바꾸고,
+        옛 키 파일은 <키 파일>.bak (있으면 .2.bak, .3.bak …) 으로 남긴다."""
         try:
             with open(src, "r", encoding="utf-8-sig") as f:
                 data = json.load(f)
@@ -376,6 +410,15 @@ class SigningKeyStore:
             raise UpdateError("이 PC에는 이미 다른 업데이트 서명 키가 있습니다.\n"
                               f"지금 키: {sign.fingerprint(current) or '읽을 수 없음'}\n"
                               f"가져올 키: {sign.fingerprint(pub)}")
+        if self.exists() and current != pub:   # 옛 키는 .bak 으로 남긴다 (잘못 바꿨을 때 되돌리게)
+            bak, n = self.path + ".bak", 1
+            while os.path.exists(bak):
+                n += 1
+                bak = f"{self.path}.{n}.bak"
+            try:
+                shutil.copy2(self.path, bak)
+            except OSError as e:
+                raise UpdateError(f"지금 서명 키를 백업하지 못해 바꾸지 않았습니다.\n{bak}\n({os_error_text(e)})") from e
         self._save(seed)
         return pub
 

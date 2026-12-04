@@ -1,2 +1,2 @@
 APP_NAME = "설비 원격 접속"
-APP_VERSION = "1.5.0"
+APP_VERSION = "1.5.1"

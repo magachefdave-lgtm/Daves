@@ -1078,7 +1078,7 @@ def test_update_install_failure_restores_button(env, monkeypatch):
     app.cfg.update_folder = folder
     app.check_update(manual=False)
     assert pump(app, lambda: app.update_info is not None)
-    with open(os.path.join(folder, "EquipmentRemote.exe"), "ab") as f:   # 받는 사이 파일이 바뀌었다
+    with open(os.path.join(folder, app.update_info["file"]), "ab") as f:   # 받는 사이 파일이 바뀌었다
         f.write(b"tampered")
     app.start_update()
     assert pump(app, lambda: env.dialogs.texts("showerror"), timeout=10)

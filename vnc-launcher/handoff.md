@@ -1,16 +1,16 @@
 # 설비 원격 접속 - 인수인계 (handoff)
 
-기준: **v1.5.0** (2026-12-01). 이 문서만 읽고 이어서 고치고, 빌드하고, 배포할 수 있게 쓴다.
+기준: **v1.5.1** (2026-12-04). 이 문서만 읽고 이어서 고치고, 빌드하고, 배포할 수 있게 쓴다.
 
 ## 1. 지금 상태
 
 | 항목 | 내용 |
 | --- | --- |
-| 배포 중인 버전 | v1.5.0 (`launcher/__init__.py` 의 `APP_VERSION`) |
+| 배포 중인 버전 | v1.5.1 (`launcher/__init__.py` 의 `APP_VERSION`) |
 | 배포 파일 | `EquipmentRemote.exe` 하나 (사용법·CSV 양식 포함, 약 12.8MB) |
 | 저장소 | `magachefdave-lgtm/daves`, 브랜치 `ccr-b9d67696-e8fnho`, 소스는 `vnc-launcher/` |
 | 빌드된 exe | 저장소의 `release/EquipmentRemote.exe` (CI 가 올림) |
-| 테스트 | `pytest` 223개 (그중 화면 시험 `tests/test_ui.py` 58개는 tkinter·화면이 있을 때만 - 4장) |
+| 테스트 | `pytest` 273개 (그중 화면 시험 `tests/test_ui.py` 62개는 tkinter·화면이 있을 때만 - 4장) |
 | 사용 환경 | 한글 Windows 10/11, 사내망. 사용자 PC 의 VNC 뷰어는 주로 **UltraVNC** |
 
 ## 2. 무엇을 하는 프로그램인가
@@ -134,7 +134,7 @@ TigerVNC 뷰어는 기본이 단독 접속이라 `-Shared` 를 붙인다. 창 �
 비밀번호는 DPAPI 로는 옮길 수 없어서 배포 암호(PBKDF2 → HMAC-SHA256 키스트림 + HMAC 확인값)로 다시 암호화한다.
 배포 암호 없이 만들면 고정 키라 exe 를 가진 사람은 꺼낼 수 있다. 배포본을 가져온 PC 는 `admin=False` (관리자 메뉴 숨김).
 
-**업데이트 (`update.py`).** 업데이트 폴더에 `EquipmentRemote.exe` + `latest.json`(version, sha256, notes).
+**업데이트 (`update.py`).** 업데이트 폴더에 `EquipmentRemote-<버전>-<확인값>.exe`(1.5.1 부터, 14장) + `latest.json`(version, sha256, notes).
 받는 쪽: `.new` 로 복사 → sha256 확인 → 실행 중인 exe 를 `.old` 로 이름만 바꿈 → `.new` 를 원래 이름으로 → 다시 켬.
 다시 켤 때 `PYINSTALLER_RESET_ENVIRONMENT=1` 을 줘야 한다 (안 주면 새 exe 가 지금 exe 의 임시 폴더를 빌려 쓰다 죽는다).
 exe 가 공유 폴더에 있거나 그 폴더에 쓸 수 없으면 설정 폴더에 받는다. 켤 때 + 3시간마다 확인.
@@ -213,6 +213,7 @@ publish/install 은 `bg_pool` 일꾼 스레드에서 돌고, 결과는 `App.jobs
 
 | 버전 | 날짜 | 바뀐 것 |
 | --- | --- | --- |
+| 1.5.1 | 2026-12-04 | 전체 검수 결과 수정 (14장) |
 | 1.5.0 | 2026-12-01 | 공유 폴더 경로의 역슬래시 4개 문제: 오류 창이 경로를 repr 로 두 배로 보이던 것을 고침(`paths.os_error_text`), 저장된 경로의 겹친 역슬래시를 읽을 때·저장할 때·배포본에서 바로잡음(`paths.clean_path`), 업데이트 받기 오류를 서버 읽기/PC 쓰기로 나눔 |
 | 1.4.9 | 2026-12-01 | 사용자 편의: 접속 실패 ✕ 표시와 원인 짐작, 화살표로 설비 고르기, 비밀번호 저장 여부 표시·필터, 삭제 되돌리기(Ctrl+Z)·백업에서 복원, 두 번 실행 막기, 복제해서 추가, 설정의 뷰어 명령줄 접기 |
 | 1.4.8 | 2026-11-24 | CSV 내보내기에 비밀번호 포함 선택 (편집 잠금이 있으면 PIN) |
@@ -245,3 +246,22 @@ publish/install 은 `bg_pool` 일꾼 스레드에서 돌고, 결과는 `App.jobs
 - **되돌리기**: 삭제 전에 `PasswordStore.take` (암호화된 그대로)·즐겨찾기를 챙기고 `EquipmentStore.restore_items` 로 같은 id 로 되살린다.
   링크는 삭제 알림과 함께만 보인다 (다른 알림이 뜨면 거둔다). **백업에서 복원**: `EquipmentStore.backups()`/`restore_backup` - 지금 편집 잠금은 유지.
 - **복제**: `core.next_name` (같은 앞부분의 가장 큰 번호 다음, 자릿수 유지). IP·메모·주의는 옮기지 않는다.
+
+## 14. 1.5.1 - 전체 검수에서 고친 것
+
+- **배포본 두 번 실행**: `ui.main` 이 배포본이면 잠금을 건너뛰어, 부서원이 매일 쓰는 배포본 exe 는 두 번 켜졌다. 이제 "아직 가져오지 않은 새 배포본"일 때만 예외.
+- **업데이트 폴더 구성이 바뀜**: `publish` 가 exe 를 `EquipmentRemote-<버전>-<sha256 앞 8자>.exe` 로 올리고 그 이름을 서명되는 `latest.json` 의 `file` 에 적은 뒤, latest.json 을 맨 나중에 바꾼다 (중간에 실패해도 예전 버전은 계속 받을 수 있다). 이번 것과 직전 것만 남긴다. 1.4.5 이후 모든 버전의 `install` 이 `file` 을 따라가므로 기존 PC 도 그대로 받는다. 서버에 남아 있는 옛 고정 이름 `EquipmentRemote.exe` 는 더 갱신되지 않으니 지워도 된다.
+- **처음 보는 서명 키(TOFU)**: 조용히 기억하지 않는다. 새 버전이 있고 사용자가 [업데이트]를 받겠다고 할 때 지문을 보이고 그때 기억한다 (`App.update_new_key`, `start_update`). 더 새 버전이 아닌 파일의 키는 믿지 않는다. 가장 확실한 것은 여전히 배포본으로 나눠 주거나 `site_defaults.UPDATE_PUBLIC_KEY` 를 넣고 빌드하는 것.
+- **저장 겹침**: 잠금에 더해, `load()` 가 읽은 파일의 (수정 시각, 크기)를 기억했다가 바꾸기 직전에 다시 견준다 (`_base`, `_file_sig`). 잠금 파일을 읽지 못하면 저장을 멈춘다.
+- **읽기 전용 판정**: 권한 오류일 때만 읽기 전용 (`_denied`). 네트워크 오류는 "모름"으로 두고 저장 때 구체 오류를 보인다.
+- **비밀번호 파일**: 저장 재시도·fsync, 깨져서 읽지 못하면 `PasswordStore.damaged` → 켤 때 경고 창.
+- **그 밖**: 이상한 버전 글자에도 `is_newer` 가 예외를 내지 않음, 소수 차수 서명 키 거부, 서명 키를 바꿔 가져올 때 옛 키를 `.bak` 으로, CSV 로 넣은 비밀번호가 바로 표시됨, 긴 알림이 뜨면 범례가 비켜 줌, 공유 목록 변경 감시를 일꾼 스레드로, 업데이트 대체 폴더는 늘 `%LOCALAPPDATA%`, `site_defaults.py` 예시 경로.
+
+### Wine 으로 빌드하기 (리눅스에서 Windows용 Python 3.14 로) - 한 번 해 본 절차
+CI(실제 Windows, Python 3.12)가 기준 빌드다. Wine 빌드는 스크립트로 남기지 못했고 아래 순서로 손으로 했다.
+1. `apt-get install wine64 wine64-preloader` + `dpkg --add-architecture i386 && apt-get install wine32:i386` (Python 설치 프로그램의 앞부분이 32비트).
+2. Wine 은 이 작업 환경의 긴 환경 변수에서 시작하다 멈춘다 → `env -i HOME PATH DISPLAY XAUTHORITY LANG=C.UTF-8 LC_ALL=C.UTF-8 WINEPREFIX=…` 로 필요한 것만 넘기고, `xvfb-run` 안에서 돌린다. (한국어 로캘이 없으면 한글 파일 이름이 깨지므로 UTF-8 로캘 필수)
+3. Python: python.org 는 막혀 있어 `actions/python-versions` 의 `python-3.14.x-win32-x64.zip` 안 공식 설치 파일을 `/quiet TargetDir=C:\Py314 Include_tcltk=1` 로 설치 (nuget 판에는 tkinter 가 없다).
+4. Wine 안의 pip 은 멈춘다 → 리눅스에서 `pip download --platform win_amd64 --python-version 3.14 --only-binary=:all: pyinstaller pytest pefile pywin32-ctypes colorama` 로 받아 `Lib/site-packages` 에 풀어 넣는다.
+5. Wine 9.0 에는 `CopyFile2` 가 없어 Python 3.14 의 `shutil.copy*` 가 죽는다 → 시험·빌드 때만 `PYTHONPATH` 에 `del _winapi.CopyFile2` 하는 `sitecustomize.py` 를 둔다 (`--exclude-module sitecustomize`).
+6. `wine python -m pytest tests` (Wine 은 없는 주소에도 ping 응답을 돌려줘 `test_ping_never_raises` 하나는 실패한다), `wine python -m PyInstaller … --icon assets/app.ico …` (역슬래시 대신 /), exe 를 `--version-out` 과 화면 캡처로 확인.

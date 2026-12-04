@@ -4,6 +4,7 @@ from __future__ import annotations
 import configparser
 import csv
 import datetime
+import errno
 import functools
 import hashlib
 import hmac
@@ -250,6 +251,24 @@ FORMAT_VERSION = 1   # 설비 목록 파일 형식. 이보다 큰 파일은 읽�
 LOCK_WAIT = 10.0     # 다른 PC 가 저장 중일 때 기다리는 최대 시간(초)
 LOCK_STALE = 30.0    # 이보다 오래된 저장 잠금 파일은 저장 도중 꺼진 PC 가 남긴 것으로 보고 치운다
 _SHARING_VIOLATION = (32, 33)   # Windows: 다른 프로그램이 마침 파일을 열고 있음 (권한 문제가 아니다)
+_UNSET = object()
+
+
+def _denied(e: OSError) -> bool:
+    """권한이 없어 난 오류인지. 공유 위반·네트워크 끊김·시간 초과 등은 아니다 (= 모름)."""
+    win = getattr(e, "winerror", None)
+    if win in _SHARING_VIOLATION:
+        return False
+    return isinstance(e, PermissionError) or win in (5, 19) or e.errno in (errno.EACCES, errno.EPERM, errno.EROFS)
+
+
+def _file_sig(path: str):
+    """파일이 바뀌었는지 견줄 값 (수정 시각 ns, 크기). 파일이 없으면 None."""
+    try:
+        st = os.stat(path)
+    except FileNotFoundError:
+        return None
+    return st.st_mtime_ns, st.st_size
 
 
 def _safe_name(text: str) -> str:
@@ -286,11 +305,11 @@ def _saving(method):
     @functools.wraps(method)
     def wrapper(self, *args, **kwargs):
         token = self._acquire()
-        self._token = token
+        self._token, self._base = token, _UNSET
         try:
             return method(self, *args, **kwargs)
         finally:
-            self._token = None
+            self._token, self._base = None, _UNSET
             self._release(token)
     return wrapper
 
@@ -340,6 +359,7 @@ class EquipmentStore:
         self.sleep = time.sleep
         self._skew: float | None = None
         self._token: str | None = None   # 지금 잡고 있는 저장 잠금
+        self._base = _UNSET              # 저장 잠금 안에서 load() 가 읽은 파일의 _file_sig (None = 파일 없었음)
 
     def folder(self) -> str:
         return os.path.dirname(os.path.abspath(self.path))
@@ -481,7 +501,7 @@ class EquipmentStore:
             if not os.path.exists(self.lock_path()):
                 return False
             self.sleep(0.05 * (i + 1))   # 다른 PC 가 마침 열고 있다
-        return True                       # 읽지 못했을 뿐 - 잃었다고 단정하지 않는다
+        return False                      # 끝내 읽지 못함 = 모름 - 남의 변경을 덮지 않게 저장을 멈춘다
 
     def _release(self, token: str) -> None:
         lock = self.lock_path()
@@ -512,7 +532,8 @@ class EquipmentStore:
         except FileNotFoundError:
             pass
         except OSError as e:
-            return getattr(e, "winerror", None) in _SHARING_VIOLATION   # 다른 프로그램이 열고 있을 뿐
+            # 권한 오류일 때만 읽기 전용. 공유 위반·네트워크 오류는 "쓸 수 있음(모름)" - 실제 저장 때 구체 오류가 보인다
+            return not _denied(e)
         folder = self.folder()
         if not os.path.isdir(folder):
             return True        # 폴더도 아직 없다 - 처음 저장할 때 만든다 (안 되면 그때 알린다)
@@ -520,8 +541,8 @@ class EquipmentStore:
         try:
             with open(probe, "w"):
                 pass
-        except OSError:
-            return False
+        except OSError as e:
+            return not _denied(e)
         try:
             os.remove(probe)
         except OSError:
@@ -564,11 +585,14 @@ class EquipmentStore:
                     f"설비 목록 파일이 보이지 않습니다.\n{self.path}\n\n"
                     "공유 폴더라면 네트워크 연결을 확인하세요. 목록이 지워지지 않도록 지금은 저장하지 않습니다.")
             self.groups, self.lock = [], None
+            self._base = None
             self.check_writable()
             return []
         try:
             with open(self.path, "r", encoding="utf-8-sig") as f:
+                st = os.fstat(f.fileno())
                 data = json.load(f)
+            self._base = (st.st_mtime_ns, st.st_size)   # 저장 직전에 견준다 (그사이 다른 PC 가 바꿨는지)
             items = [Equipment.from_dict(d) for d in data["equipment"]]
             known = {f.name for f in fields(Equipment)}
             self.extra = {str(d.get("id")): {k: v for k, v in d.items() if k not in known}
@@ -641,11 +665,18 @@ class EquipmentStore:
                 json.dump(data, f, ensure_ascii=False, indent=1)
                 f.flush()
                 os.fsync(f.fileno())
-            if self._token and not self._holds(self._token):
-                os.remove(tmp)
+            # 잠금을 아직 갖고 있고, 읽은 뒤로 파일이 그대로인지 (잠금을 오래 쥔 채 멈춘 사이 다른 PC 가
+            # 오래된 잠금으로 보고 치운 뒤 저장했을 수 있다). load 없이 쓰는 경로는 견줄 기준이 없어 잠금만 본다.
+            if self._token and (not self._holds(self._token)
+                                or (self._base is not _UNSET and _file_sig(self.path) != self._base)):
+                try:
+                    os.remove(tmp)
+                except OSError:
+                    pass
                 raise StoreError("다른 PC와 저장이 겹쳐 이번 변경은 저장하지 않았습니다. 다시 시도하세요.\n"
                                  f"{self.path}")
             _replace_retry(tmp, self.path)
+            self._base = _UNSET   # 읽은 내용은 이제 낡았다 - 같은 잠금 안에서 또 쓰면 잠금만 본다
             self.groups, self.lock = groups, lock
             self.seen_file = True
         except OSError as e:

@@ -13,8 +13,23 @@ import json
 import os
 import shutil
 import sys
+import time
+import uuid
 
 AVAILABLE = sys.platform == "win32"
+
+
+def _replace_retry(src: str, dst: str, sleep, tries: int = 5) -> None:
+    """os.replace. Windows 에서 백신 등이 마침 파일을 잡고 있으면 거절하므로 잠깐씩 다시 해 본다
+    (core._replace_retry 와 같은 방식 - core 를 불러오지 않으려고 따로 둔다)."""
+    for i in range(tries):
+        try:
+            os.replace(src, dst)
+            return
+        except PermissionError:
+            if i == tries - 1:
+                raise
+            sleep(0.2 * (i + 1))
 
 
 def _dpapi(data: bytes, protect: bool) -> bytes:
@@ -51,6 +66,10 @@ class PasswordStore:
         self.path = path
         self._enc = encrypt or (lambda b: _dpapi(b, True))
         self._dec = decrypt or (lambda b: _dpapi(b, False))
+        self.sleep = time.sleep
+        # 비밀번호 파일이 깨졌고 .bak 으로도 살리지 못했으면 그 경로 (덮어쓴 뒤에는 남겨 둔 .broken-* 보관본 경로).
+        # "" = 문제없음. 화면이 "비밀번호 파일이 손상되었다"고 알리는 데 쓴다. 이번 실행 동안은 지우지 않는다.
+        self.damaged = ""
 
     def _load(self, strict: bool = False) -> dict:
         """strict = 저장하기 전에 읽을 때: 파일을 읽을 수 없으면 OSError (덮어쓰지 않게)."""
@@ -62,6 +81,8 @@ class PasswordStore:
             try:
                 return _read(self.path + ".bak")
             except (OSError, ValueError):
+                if not self.damaged:
+                    self.damaged = self.path
                 return {}
         except OSError:
             if strict:
@@ -73,15 +94,20 @@ class PasswordStore:
             _read(self.path)
         except FileNotFoundError:
             pass
-        except ValueError:       # 깨진 파일은 덮기 전에 따로 남긴다
-            shutil.copyfile(self.path, f"{self.path}.broken-{datetime.datetime.now():%Y%m%d-%H%M%S}")
+        except ValueError:       # 깨진 파일은 덮기 전에 따로 남긴다 (같은 초에 또 깨져도 겹치지 않게 꼬리를 붙인다)
+            broken = f"{self.path}.broken-{datetime.datetime.now():%Y%m%d-%H%M%S}-{uuid.uuid4().hex[:6]}"
+            shutil.copyfile(self.path, broken)
+            if self.damaged == self.path:
+                self.damaged = broken
         else:
             shutil.copyfile(self.path, self.path + ".bak")
         tmp = f"{self.path}.{os.getpid()}.tmp"
         try:
             with open(tmp, "w", encoding="utf-8") as f:
                 json.dump(data, f)
-            os.replace(tmp, self.path)
+                f.flush()
+                os.fsync(f.fileno())
+            _replace_retry(tmp, self.path, self.sleep)
         except OSError:
             try:
                 os.remove(tmp)

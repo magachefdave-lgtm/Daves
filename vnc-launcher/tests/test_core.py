@@ -648,6 +648,62 @@ def test_lost_lock_is_noticed_before_writing(store, monkeypatch):
     assert not [n for n in os.listdir(os.path.dirname(store.path)) if n.endswith(".tmp")]
 
 
+def test_save_by_other_pc_after_lock_check_is_not_overwritten(store, monkeypatch):
+    # A 가 잠금을 30초 넘게 쥔 채 확인을 통과하고 멈춘 사이, B 가 잠금을 치우고 저장했다 -> A 는 덮지 않는다
+    store.add(eq("A"))
+    other = EquipmentStore(store.path)
+    real_holds = core.EquipmentStore._holds
+
+    def holds_then_other_saves(self, token):
+        ok = real_holds(self, token)
+        if self is store:
+            os.remove(self.lock_path())           # B 가 오래된 잠금으로 보고 치움
+            other.add(eq("B", "10.0.0.2"))
+        return ok
+
+    monkeypatch.setattr(core.EquipmentStore, "_holds", holds_then_other_saves)
+    with pytest.raises(StoreError) as e:
+        store.add(eq("C", "10.0.0.3"))
+    assert "겹쳐" in str(e.value)
+    monkeypatch.undo()
+    assert [x.name for x in store.load()] == ["A", "B"]
+    assert not [n for n in os.listdir(os.path.dirname(store.path)) if n.endswith(".tmp")]
+
+
+def test_first_save_refused_if_other_pc_created_the_file_meanwhile(tmp_path, monkeypatch):
+    path = str(tmp_path / "equipment.json")
+    me, other = EquipmentStore(path), EquipmentStore(path)
+    real_holds = core.EquipmentStore._holds
+
+    def holds_then_other_saves(self, token):
+        ok = real_holds(self, token)
+        if self is me:
+            os.remove(self.lock_path())
+            other.add(eq("B", "10.0.0.2"))
+        return ok
+
+    monkeypatch.setattr(core.EquipmentStore, "_holds", holds_then_other_saves)
+    with pytest.raises(StoreError) as e:
+        me.add(eq("A"))
+    assert "겹쳐" in str(e.value)
+    monkeypatch.undo()
+    assert [x.name for x in me.load()] == ["B"]
+    me.add(eq("A"))                                  # 다시 하면 된다
+    assert [x.name for x in me.load()] == ["B", "A"]
+
+
+def test_unreadable_lock_counts_as_lost(store, monkeypatch):
+    # 잠금 파일은 있는데 읽지 못하면 "모름" - 저장하지 않는 쪽으로
+    store.add(eq("A"))
+    store.sleep = lambda s: None
+    monkeypatch.setattr(core, "_read_token", lambda path: None)
+    with pytest.raises(StoreError) as e:
+        store.add(eq("B", "10.0.0.2"))
+    assert "겹쳐" in str(e.value)
+    monkeypatch.undo()
+    assert [x.name for x in store.load()] == ["A"]
+
+
 def test_release_keeps_lock_of_someone_else(store):
     token = store._acquire()
     with open(store.lock_path(), "w", encoding="utf-8") as f:
@@ -775,6 +831,37 @@ def test_sharing_violation_is_not_read_only(store, monkeypatch):
     monkeypatch.setattr("builtins.open", lambda p, mode="r", *a, **k: (_ for _ in ()).throw(PermissionError(13, "x"))
                         if mode == "r+b" else real_open(p, mode, *a, **k))
     assert store.check_writable() is False
+
+
+def _oserror(errno_=None, winerror=None, cls=OSError):
+    err = cls(errno_, "x")
+    if winerror is not None:
+        err.winerror = winerror
+    return err
+
+
+@pytest.mark.parametrize("err", [
+    _oserror(2, 53), _oserror(22, 64), _oserror(22, 121), _oserror(110),   # 네트워크 끊김·시간 초과
+])
+def test_network_error_is_not_read_only(store, monkeypatch, err):
+    store.add(eq("A"))
+    real_open = open
+    monkeypatch.setattr("builtins.open", lambda p, mode="r", *a, **k: (_ for _ in ()).throw(err)
+                        if mode == "r+b" else real_open(p, mode, *a, **k))
+    assert store.check_writable() is True
+
+
+@pytest.mark.parametrize("err,ro", [
+    (_oserror(13, 5, PermissionError), True), (_oserror(13, 19), True),
+    (_oserror(30), True), (_oserror(1, cls=PermissionError), True),
+    (_oserror(2, 53), False), (_oserror(110), False),
+])
+def test_folder_probe_uses_same_rule(tmp_path, monkeypatch, err, ro):
+    s = EquipmentStore(str(tmp_path / "equipment.json"))   # 파일 없음 -> 폴더 쓰기 시험
+    real_open = open
+    monkeypatch.setattr("builtins.open", lambda p, mode="r", *a, **k: (_ for _ in ()).throw(err)
+                        if ".write_test_" in str(p) else real_open(p, mode, *a, **k))
+    assert s.check_writable() is (not ro)
 
 
 def test_missing_folder_is_not_read_only(tmp_path):

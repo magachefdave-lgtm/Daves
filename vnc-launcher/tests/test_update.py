@@ -45,7 +45,7 @@ def test_publish_then_install(setup):
 def test_install_rejects_wrong_file_and_keeps_old(setup):
     new, app, server, local = setup
     info = update.publish(str(new), str(server), "1.4.0", "")
-    (server / "EquipmentRemote.exe").write_bytes(b"MZ half-uploaded")   # 그 사이 바뀌거나 끊긴 경우
+    (server / info["file"]).write_bytes(b"MZ half-uploaded")   # 그 사이 바뀌거나 끊긴 경우
     with pytest.raises(update.UpdateError, match="다시 시도"):
         update.install(str(server), info, str(app), str(local))
     assert app.read_bytes() == b"MZ old version" and not (app.parent / "EquipmentRemote.exe.new").exists()
@@ -63,9 +63,9 @@ def test_publish_strips_deploy_package(setup):
     new, app, server, local = setup
     packed = new.parent / "배포본.exe"
     pack.write_pack(str(new), str(packed), pack.make_payload({}, None, {"x": "secret"}, ""))
-    update.publish(str(packed), str(server), "1.4.0", "")
-    uploaded = (server / "EquipmentRemote.exe").read_bytes()
-    assert uploaded == new.read_bytes() and pack.read_pack(str(server / "EquipmentRemote.exe")) is None
+    info = update.publish(str(packed), str(server), "1.4.0", "")
+    uploaded = (server / info["file"]).read_bytes()
+    assert uploaded == new.read_bytes() and pack.read_pack(str(server / info["file"])) is None
     assert json.load(open(server / "latest.json", encoding="utf-8"))["version"] == "1.4.0"
 
 
@@ -236,7 +236,7 @@ def test_key_export_import(tmp_path):
 
 def test_key_store_seed_signs_publish(tmp_path, setup):
     ks = _store(tmp_path)
-    seed = ks.create()
+    ks.create()
     _s, info, read = _signed(setup, seed=ks.load())
     assert update.verify_info(read, ks.public_hex())[0] == "ok"
 
@@ -273,3 +273,111 @@ def test_install_reports_unreadable_server_file_with_plain_path(tmp_path):
     assert "업데이트 폴더의 새 버전을 열지 못했습니다" in text
     assert os.path.join(folder, "EquipmentRemote.exe") in text and "'" not in text   # 경로는 한 번, repr 없이
     assert exe.read_bytes() == b"old"
+
+
+# ------------------------------------------------------- 검수 결함 시험 ---
+
+def _fail_latest_replace(monkeypatch):
+    real = os.replace
+
+    def replace(src, dst):
+        if str(dst).endswith(update.LATEST):
+            raise OSError("latest.json 쓰기 실패")
+        return real(src, dst)
+    monkeypatch.setattr(update.os, "replace", replace)
+
+
+def test_publish_half_failure_keeps_old_version_installable(setup, monkeypatch):
+    new, app, server, local = setup
+    old_info = update.publish(str(new), str(server), "1.4.0", "")
+    newer = new.parent / "newer.exe"
+    newer.write_bytes(b"MZ newer " + os.urandom(4000))
+    _fail_latest_replace(monkeypatch)
+    with pytest.raises(update.UpdateError):
+        update.publish(str(newer), str(server), "1.5.0", "")
+    monkeypatch.undo()
+    assert update.read_latest(str(server)) == old_info              # 서버는 예전 그대로 맞물린다
+    update.install(str(server), old_info, str(app), str(local))
+    assert app.read_bytes() == new.read_bytes()
+
+
+def test_publish_versioned_name_republish_and_cleanup(setup):
+    new, app, server, local = setup
+    names = []
+    for i, ver in enumerate(["1.4.0", "1.5.0", "1.5.0", "1.6.0"]):
+        new.write_bytes(b"MZ v%d " % i + os.urandom(100))
+        info = update.publish(str(new), str(server), ver, "")
+        assert info["file"].startswith(f"EquipmentRemote-{ver}-") and info["file"].endswith(".exe")
+        names.append(info["file"])
+        assert (server / info["file"]).read_bytes() == new.read_bytes()
+    assert names[1] != names[2]                                     # 같은 버전 다시 올려도 된다
+    left = sorted(p.name for p in server.glob("EquipmentRemote-*.exe"))
+    assert left == sorted(names[2:])                                # 최근 2개만 남는다
+    (server / "EquipmentRemote.exe").write_bytes(b"legacy")        # 예전 방식 이름과 남의 파일은 두다
+    (server / "EquipmentRemote-backup.exe").write_bytes(b"mine")
+    info = update.publish(str(new), str(server), "1.6.0", "")
+    assert (server / "EquipmentRemote.exe").exists() and (server / "EquipmentRemote-backup.exe").exists()
+    target = update.install(str(server), update.read_latest(str(server)), str(app), str(local))
+    assert target == str(app) and app.read_bytes() == new.read_bytes()
+
+
+def test_publish_version_is_safe_in_file_name(setup):
+    new, _app, server, _local = setup
+    info = update.publish(str(new), str(server), "1.5/../..\\x:y*", "")
+    assert os.path.basename(info["file"]) == info["file"] and (server / info["file"]).exists()
+    assert all(ch.isalnum() or ch in "._-" for ch in info["file"])
+
+
+@pytest.mark.parametrize("text", ["1.\u00b2", "1." + "9" * 5000, "\u0661.2", "", "v", "..", "1" * 100000,
+                                  "\ud800", "1.2." * 1000])
+def test_parse_version_never_raises(text):
+    v = update.parse_version(text)
+    assert isinstance(v, tuple) and v and all(isinstance(x, int) and 0 <= x < 10 ** 9 for x in v)
+    update.is_newer(text, "1.5.0")
+    update.is_newer("1.5.0", text)
+
+
+@pytest.mark.parametrize("version", [None, 15, ["1"], "1.\u00b2", "1." + "9" * 5000, "abc", "1..2", " "])
+def test_read_latest_rejects_bad_version(tmp_path, version):
+    (tmp_path / "latest.json").write_text(json.dumps({"version": version, "sha256": "0" * 64}), encoding="utf-8")
+    with pytest.raises(update.UpdateError):
+        update.read_latest(str(tmp_path))
+
+
+def test_verify_info_lone_surrogate_is_bad(setup):
+    seed, _info, read = _signed(setup)
+    for bad in (dict(read, notes="\ud800"), dict(read, **{"\udcff": "x"})):
+        assert update.verify_info(bad, None)[0] == "bad"
+        assert update.verify_info(bad, read["key"])[0] == "bad"
+
+
+def test_publish_rejects_unencodable_notes_before_upload(setup):
+    new, _app, server, _local = setup
+    with pytest.raises(update.UpdateError):
+        update.publish(str(new), str(server), "1.5.0", "\ud800", signing_seed=sign.generate_seed())
+    assert not server.exists() or not any(server.iterdir())
+
+
+def test_import_replace_backs_up_old_key(tmp_path):
+    ks = _store(tmp_path)
+    seed = ks.create()
+    backup = tmp_path / "b.json"
+    ks.export(str(backup), "pw")
+    third = _store(tmp_path, "third.json")
+    third.create()
+    old_text = open(third.path, encoding="utf-8").read()
+    third.import_file(str(backup), "pw", replace=True)
+    assert third.load() == seed
+    assert open(third.path + ".bak", encoding="utf-8").read() == old_text   # 옛 키는 .bak 으로 남는다
+    third2 = _store(tmp_path, "third.json")
+    third2.import_file(str(backup), "pw", replace=True)               # 같은 키 - 백업하지 않는다
+    assert open(third.path + ".bak", encoding="utf-8").read() == old_text
+
+
+def test_key_save_fsyncs_before_replace(tmp_path, monkeypatch):
+    calls = []
+    real_fsync, real_replace = os.fsync, os.replace
+    monkeypatch.setattr(update.os, "fsync", lambda fd: (calls.append("fsync"), real_fsync(fd))[1])
+    monkeypatch.setattr(update.os, "replace", lambda a, b: (calls.append("replace"), real_replace(a, b))[1])
+    _store(tmp_path).create()
+    assert calls == ["fsync", "replace"]
