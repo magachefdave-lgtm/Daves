@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>금 간 달</title>
-<meta name="claude:search" content="가마에 장작을 톡톡 넣어 그릇을 구워 한 단계씩 키우는 확률형 강화 게임. 불길에 맞춰 두드리면 성공 확률이 오르고, 깨진 그릇은 금으로 이어 되살린다. 달항아리부터 모아이, 월요일을 거부한 머그잔까지 36가지를 도감에 모은다. 코발트빛 밤하늘과 장작가마 그림. 검 강화 게임, 키우기 게임과 비슷하다.">
+<meta name="claude:search" content="가마에 장작을 톡톡 넣어 그릇을 구워 한 단계씩 키우는 확률형 강화 게임. 불길에 맞춰 두드리면 성공 확률이 오르고, 깨진 그릇은 금으로 이어 되살린다. 달항아리부터 모아이, 월요일을 거부한 머그잔까지 36가지를 도감에 모은다. 결과물마다 평작부터 국보까지 다섯 등급이 있고, 하루 한 번 모두가 같은 운으로 겨루는 오늘의 가마와 순위가 있다. 코발트빛 밤하늘과 장작가마 그림. 검 강화 게임, 키우기 게임과 비슷하다.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1b3a94">
 <meta name="mobile-web-app-capable" content="yes">
@@ -35,6 +35,8 @@ h1{margin:0 auto 0 0;font:800 23px/1 var(--display);white-space:nowrap}
 .chip{display:flex;align-items:center;gap:6px;padding:0 12px;border-radius:19px;background:#10276d;font-weight:600;white-space:nowrap;height:38px;min-height:0;position:relative}
 button.chip::after{content:"";position:absolute;inset:-6px 0}
 .chip svg{width:18px;height:18px;flex:none}
+#chips{display:flex;gap:6px}#event{background:#f3cb5c;color:#2f2002}#event.new::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--fire)}
+.daily #scene{background:linear-gradient(#33185f,#b14f72 80%)}.daily #hills{filter:hue-rotate(52deg) saturate(.75)}.daily .chip,.daily #feel{background:#2a1150}
 #menu{width:44px;display:grid;place-items:center}
 #pop{position:absolute;z-index:2;left:50%;top:calc(env(safe-area-inset-top) + 60px);transform:translateX(-50%);padding:6px 18px 8px;border-radius:26px;font:800 30px/1.2 var(--display);white-space:nowrap;text-align:center;background:#10276d;opacity:0;pointer-events:none}
 #pop small{display:block;font:600 14px/1.4 var(--text)}#pop.k1{background:#17614e}#pop.k2{background:#7a2f9e}
@@ -71,6 +73,13 @@ button.chip::after{content:"";position:absolute;inset:-6px 0}
 #top{display:flex;align-items:baseline;gap:10px;height:30px}
 #name{margin:0;font:800 26px/1.1 var(--display);font-size:min(var(--nm,26px),var(--fit,26px));white-space:nowrap}
 #lv{font:800 26px/1.1 var(--display);color:#2349b5}
+#seal{margin-left:auto;align-self:center}
+.seal{display:inline-block;font:800 14px/1 var(--display);padding:4px 6px 5px;border-radius:4px;white-space:nowrap;background:#e4eaf3;color:#4c5b8c}
+.g1{background:#d3ebdf;color:#0f4a3a}.g2{background:#2349b5;color:#fff}.g3{background:#b3262e;color:#fff}.g4{background:var(--gold);color:#2f2002;box-shadow:0 0 0 2px #fff0b8}
+#aura{opacity:0;transform-origin:180px 215px;transition:opacity .3s}#aura circle{opacity:.5}
+[data-g="2"] #aura{opacity:.55;fill:#9fc0ff}[data-g="2"] #aura path{display:none}[data-g="3"] #aura{opacity:.6;fill:#ff9d8f}[data-g="4"] #aura{opacity:.8;fill:#ffe89a}
+[data-g="4"] #aura path{transform-origin:180px 215px;animation:turn 16s linear infinite}
+@keyframes turn{to{transform:rotate(360deg)}}
 #side{position:absolute;z-index:1;right:max(14px,env(safe-area-inset-right));top:calc(env(safe-area-inset-top) + 58px);display:grid;justify-items:end;gap:8px}
 #feel{display:flex;align-items:center;gap:5px;font-size:14px;font-weight:600;white-space:nowrap;padding:3px 10px;border-radius:14px;background:#10276d}
 #feel i{width:12px;height:12px;border-radius:50%;border:2px solid #cbd7ea}
@@ -127,6 +136,13 @@ dl{margin:0;display:grid;grid-template-columns:1fr auto;gap:8px 16px}dd{margin:0
 #cards button{border-radius:12px;padding:6px 4px 8px;background:#1b3a94;color:#fff;font-size:13px;line-height:1.3;display:grid;align-content:start;justify-items:center}
 #cards .k1{background:#17614e}#cards .k2{background:#7a2f9e}
 #cards svg{width:100%;height:auto}#cards .un{opacity:.62}#cards .un svg{filter:brightness(0)}
+#cards button{position:relative}#cards .seal{position:absolute;left:4px;top:4px;font-size:12px}
+.perk.day{background:#7a2f5e}
+#score{display:grid;justify-items:center;gap:2px;padding:8px;border-radius:14px;color:#fff;background:linear-gradient(#33185f,#b14f72)}#score>b{font:800 34px/1.2 var(--display)}#score svg{height:120px}#score small{font-size:15px}
+#trail{display:flex;flex-wrap:wrap;gap:4px;justify-content:center}#trail i{width:18px;height:18px;border-radius:4px;background:#cbd7ea}#trail .p{background:#2349b5}#trail .r{background:var(--fire)}#trail .e{background:var(--gold)}
+#raw{white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text;padding:10px;border-radius:10px;background:var(--wash);font-size:14px}
+#people{display:grid;gap:10px}#rank{display:grid}#rank>div{display:grid;grid-template-columns:28px 1fr auto;gap:8px;align-items:center;padding:7px 8px;border-bottom:1px solid var(--line)}#rank small{display:block;font-size:13px;color:var(--ink2)}#rank .me{background:#fbedc4;border-radius:8px}
+.join{display:grid;gap:8px;padding:12px 14px;border-radius:12px;background:var(--wash);font-size:14px}.join>b{font:800 22px/1.2 var(--display);text-align:center}.join .btn:not(.gold){background:#fff}
 #shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px}
 #shelf figure{margin:0;background:#1b3a94;color:#fff;border-radius:12px;padding:10px 8px 12px;text-align:center;font-size:14px}
 #shelf svg{width:100%;max-height:150px}
@@ -148,7 +164,7 @@ dl{margin:0;display:grid;grid-template-columns:1fr auto;gap:8px 16px}dd{margin:0
 <body>
 <main id="app">
   <section id="scene" aria-label="가마">
-    <div id="side"><button class="chip" id="book" type="button">도감 <b></b></button><div id="feel" role="img"></div></div>
+    <div id="side"><div id="chips"><button class="chip" id="event" type="button">오늘의 가마</button><button class="chip" id="book" type="button">도감 <b></b></button></div><div id="feel" role="img"></div></div>
     <svg id="hills" viewBox="0 0 800 600" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
       <path fill="#5f86d9" d="M0 400C60 350 90 372 140 318c30-32 50-20 80 18 40 50 70 10 110-40 34-42 60-44 96 4 34 46 60 60 104 14 40-42 70-62 110-20 40 42 80 60 160 26V600H0Z"/>
       <path fill="#3c63c0" d="M0 452c70-24 104-84 150-76 44 8 62 60 118 62 60 2 90-70 140-66 46 4 70 62 124 64 60 2 92-54 142-50 48 4 80 40 126 44V600H0Z"/>
@@ -161,6 +177,7 @@ dl{margin:0;display:grid;grid-template-columns:1fr auto;gap:8px 16px}dd{margin:0
       <h1>금 간 달</h1>
       <div class="chip" id="coins" aria-label="가진 냥"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#c9d4ea"/><rect x="6.6" y="6.6" width="6.8" height="6.8" fill="#10276d"/></svg><b></b></div>
       <button class="chip" id="gold" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><path fill="#f0c14b" d="m10 1 7 4 2 7-5 6-8 .6L1 13l1-8Z"/><path fill="#fff0b8" d="m10 1 7 4-6 3-9-3Z"/></svg><b></b></button>
+      <div class="chip" id="fires" role="img" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path fill="#ff9a3c" d="M10 1c1 5 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 2 3 4 1-2 2-4 1-8Z"/><path fill="#ffe08a" d="M10 10c1 2 3 3 3 5a3 3 0 0 1-6 0c0-2 2-3 3-5Z"/></svg><b></b></div>
       <button id="menu" type="button" aria-label="차림표 열기"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     </header>
     <div id="pop" aria-hidden="true"></div>
@@ -183,6 +200,7 @@ dl{margin:0;display:grid;grid-template-columns:1fr auto;gap:8px 16px}dd{margin:0
         <g fill="#ffd97a" opacity=".9"><path class="flame" d="M104 306c0-26 12-30 12-54 14 20 18 36 14 54Z"/><path class="flame" d="M170 306c0-32 14-40 12-70 16 26 22 48 16 70Z"/><path class="flame" d="M224 306c0-24 12-30 12-54 14 20 16 36 12 54Z"/></g>
       </g></g>
       <path d="M84 306h192v8H84Z" fill="#3a1b2b"/>
+      <g clip-path="url(#mouth)"><g id="aura"><circle cx="180" cy="215" r="112"/><path d="M180 215 160 20h40ZM180 215 312 70l28 28ZM180 215 375 195v40ZM180 215 340 332l-28 28ZM180 215 200 410h-40ZM180 215 48 360l-28-28ZM180 215-15 235v-40ZM180 215 20 98l28-28Z"/></g></g>
       <g transform="translate(64.8 97.8) scale(.96)"><g id="pot"></g></g>
       <g clip-path="url(#mouth)"><g id="door"><rect x="80" y="70" width="200" height="238" fill="url(#brick)"/><rect id="slit" x="80" y="70" width="200" height="238" fill="#ffb347" fill-opacity=".22"/></g></g>
       <ellipse id="glow" cx="180" cy="312" rx="190" ry="60" fill="url(#spill)"/>
@@ -197,11 +215,11 @@ dl{margin:0;display:grid;grid-template-columns:1fr auto;gap:8px 16px}dd{margin:0
     </svg>
   </section>
   <section id="panel" aria-label="굽기">
-    <div id="top"><h2 id="name"></h2><span id="lv"></span></div>
+    <div id="top"><h2 id="name"></h2><span id="lv"></span><span id="seal"></span></div>
     <div id="odds" role="img"><div id="oUp"></div><div id="oStay"></div><div id="oBrk"></div></div>
     <p id="say" role="status"></p>
     <div id="work">
-      <div class="row" style="margin-bottom:8px"><button class="btn" id="cover" type="button" aria-pressed="false"></button><button class="btn" id="sell" type="button"></button></div>
+      <div class="row" style="margin-bottom:8px"><button class="btn" id="cover" type="button" aria-pressed="false"></button><button class="btn" id="leave" type="button" hidden></button><button class="btn" id="sell" type="button"></button></div>
       <button class="main" id="fire" type="button"></button>
     </div>
     <div id="wreck" hidden>
@@ -234,8 +252,14 @@ const Engine = (() => {
     { name: '붉은 달', up: 12, brk: 40, cost: 0, sell: 33000, fix: 20, cover: 8, pity: 5 },
     { name: '금환', up: 0, brk: 0, cost: 0, sell: 100000, fix: 0, cover: 0, pity: 0 },
   ];
-  // 장작: 한 번 굽는 동안 넣는 개수. 하나마다 빗나감 0, 근접 1, 명중 2%p씩 성공 확률에 더한다('그대로' 몫에서 옮긴다).
-  const LOG = [0, 1, 2], logs = lv => lv < 4 ? 2 : lv < 10 ? 3 : 4;
+  // 장작: 하나마다 빗나감 0점, 근접 1점, 명중 2점. 모두 명중이면 성공 확률이 boost만큼 오른다('그대로' 몫에서 옮긴다).
+  // 넣을 개수는 불마다 다르다(LOGS: 단계별 최소와 최대). 개수가 달라도 다 맞혔을 때 오르는 몫은 같다.
+  const LOGS = lv => lv < 4 ? [2, 2] : lv < 7 ? [2, 4] : lv < 10 ? [2, 5] : [3, 6], boost = lv => lv < 4 ? 4 : lv < 10 ? 6 : 8;
+  // 불길의 성격. go: 시간(0~1)에 따라 바늘이 간 거리(0~1). 세찬 불은 짧고, 거꾸로 부는 불은 반대쪽에서 온다.
+  const WIND = [
+    { name: '고른 불', go: u => u }, { name: '세찬 불', go: u => u, ms: .7 }, { name: '타오르는 불', go: u => u ** 1.6 },
+    { name: '잦아드는 불', go: u => 1 - (1 - u) ** 1.6 }, { name: '흔들리는 불', go: u => u + .06 * Math.sin(4 * Math.PI * u) }, { name: '거꾸로 부는 불', go: u => u, back: true },
+  ];
   const GOAL = 10, MAX = LV.length - 1;
   const START = { coins: 100, gold: 5 };
   const SEAM = 10, SEAM_MAX = 5;   // 금 자국 하나마다 값 +10%, 최대 5줄까지
@@ -250,26 +274,40 @@ const Engine = (() => {
     { id: 'g60',     name: '금 한 항아리',   gold: 60, won: 9900 },
   ];
 
-  // 한 단계에 오르면 세 가지 가운데 하나가 나온다: 한국 것, 세계의 것, 말도 안 되는 것. [이름, 도감에 적는 말]
+  // 한 단계에 오르면 아홉 가지 가운데 하나가 나온다: 한국의 것, 세계의 것, 말도 안 되는 것이 세 가지씩. [이름, 도감에 적는 말]
+  // 번호를 3으로 나눈 나머지가 종류다. 저장에 번호가 들어가므로 순서를 바꾸지 않는다.
   const KIND = ['한국의 것', '세계의 것', '말도 안 되는 것'], FORM_P = [60, 28, 12];
   const FORMS = [
     [['생그릇', '아직 아무것도 아닙니다. 그래서 무엇이든 될 수 있습니다.']],
-    [['토기', '빗살로 비를 새겼습니다. 정작 비를 맞으면 안 됩니다.'], ['이탈리아 화분', '선인장이 먼저 살고 있었습니다.'], ['전생에 냄비 받침', '뜨거운 것만 보면 눈물이 난다고 합니다.']],
-    [['옹기', '숨을 쉬는 그릇입니다. 코를 골지는 않습니다.'], ['러시아 마트료시카', '열어 봤더니 또 있습니다. 또 열어 봤더니 또 있습니다.'], ['김치가 탈출한 독', '범인은 아직 냉장고 근처에 있습니다.']],
-    [['분청사기', '귀얄로 한 번에 쓱 그었습니다. 두 번은 못 합니다.'], ['그리스 암포라', '올리브기름을 담던 항아리. 달리기 선수가 상으로 받았습니다.'], ['월요일을 거부한 머그잔', '커피를 부어도 일어나지 않습니다.']],
-    [['청자', '비 갠 하늘빛입니다. 굽는 사람 속은 개지 않았습니다.'], ['일본 마네키네코', '손을 흔드는 것이 아니라 돈을 부르는 것입니다.'], ['칼퇴에 성공한 화병', '여섯 시 정각에 발이 생겼습니다.']],
-    [['상감청자', '학이 구름 사이를 납니다. 몇 마리인지 세지 마세요.'], ['이스터섬 모아이', '바다를 등지고 서 있습니다. 이유는 말해 주지 않습니다.'], ['수영 못하는 오리 주전자', '물을 담으면 몹시 불안해합니다.']],
-    [['백자', '아무것도 그리지 않은 것이 그림입니다.'], ['이집트 카노푸스 단지', '중요한 것을 담는 단지입니다. 무엇인지는 묻지 마세요.'], ['말대꾸하는 찻주전자', '차를 달라고 하면 이유를 물어봅니다.']],
-    [['청화백자', '푸른 매화가 겨울을 이겼습니다.'], ['네덜란드 튤립 화병', '한때 튤립 한 송이가 집 한 채 값이었습니다.'], ['와이파이 잡히는 항아리', '된장이 익을수록 속도가 빨라집니다.']],
-    [['철화백자', '끈 하나를 쓱 그렸습니다. 술병을 허리에 찬 모양입니다.'], ['멕시코 태양의 돌', '아즈텍의 해가 혀를 내밀고 있습니다.'], ['알고 보니 공룡알', '가마 온도가 부화하기에 딱 좋았습니다.']],
-    [['진사백자', '붉은빛은 가마가 허락해야 나옵니다.'], ['중국 병마용', '이천 년째 근무 중입니다. 교대가 오지 않습니다.'], ['분노 조절 중인 화산', '참을 인 자를 세 번 쓰고 있습니다.']],
-    [['달항아리', '둥글지만 완벽하게 둥글지는 않습니다. 그래서 달입니다.'], ['러시아 황제의 달걀', '프라이를 해 먹을 수는 없습니다.'], ['누가 두고 간 진짜 달', '분실물 센터에 맡겼지만 찾으러 온 사람이 없습니다.']],
-    [['붉은 달', '달이 그림자 속을 지나는 밤에만 구워집니다.'], ['이집트 황금 가면', '눈이 마주친 것 같다면 기분 탓입니다. 아마도요.'], ['외계인이 찾으러 온 밥그릇', '밥은 그쪽에서 먹고 있었습니다.']],
-    [['금환', '해와 달이 겹친 순간을 그대로 굳혔습니다.'], ['전설의 성배', '모두가 찾아 헤맸는데 가마에서 나왔습니다.'], ['뚜껑 열면 안 되는 우주', '열지 마세요. 저희도 그 안에 있습니다.']],
+    [['토기', '빗살로 비를 새겼습니다. 정작 비를 맞으면 안 됩니다.'], ['이탈리아 화분', '선인장이 먼저 살고 있었습니다.'], ['전생에 냄비 받침', '뜨거운 것만 보면 눈물이 난다고 합니다.'],
+      ['민무늬토기', '무늬를 안 넣은 것이 아니라 비워 둔 것입니다.'], ['모로코 타진 냄비', '고깔모자를 벗기면 저녁밥이 나옵니다.'], ['양말 한 짝만 나오는 단지', '나머지 한 짝은 세탁기가 알고 있습니다.'], ['뚝배기', '식을 줄 모릅니다. 눈치도 없습니다.'], ['일본 조몬 토기', '타오르는 불꽃을 머리에 그대로 얹었습니다.'], ['사흘째 비어 있는 작심 단지', '사흘 전까지는 꽉 차 있었습니다.']],
+    [['옹기', '숨을 쉬는 그릇입니다. 코를 골지는 않습니다.'], ['러시아 마트료시카', '열어 봤더니 또 있습니다. 또 열어 봤더니 또 있습니다.'], ['김치가 탈출한 독', '범인은 아직 냉장고 근처에 있습니다.'],
+      ['떡시루', '김이 오르면 이웃이 모입니다.'], ['독일 뚜껑 맥주잔', '뚜껑은 파리를 막으려고 달았다고 합니다.'], ['다이어트 중인 돼지 저금통', '동전 한 닢에도 죄책감을 느낍니다.'], ['제주 물허벅', '등에 지고 물을 나르던 동이입니다.'], ['멕시코 해골 인형', '망자의 날에는 이쪽이 주인공입니다.'], ['잠수 탄 문어 단지', '답장은 먹물로 옵니다.']],
+    [['분청사기', '귀얄로 한 번에 쓱 그었습니다. 두 번은 못 합니다.'], ['그리스 암포라', '올리브기름을 담던 항아리. 달리기 선수가 상으로 받았습니다.'], ['월요일을 거부한 머그잔', '커피를 부어도 일어나지 않습니다.'],
+      ['분청 물고기 편병', '물고기가 납작한 병 안에서도 잘 삽니다.'], ['튀르키예 이즈니크 물병', '튤립과 카네이션이 시들지 않는 정원입니다.'], ['헬스장에 등록만 한 덤벨', '가마에는 세 번, 헬스장에는 한 번 갔습니다.'], ['가야 오리 토기', '영혼을 실어 나른다고 믿었습니다. 지금은 쉬는 중입니다.'], ['영국 찻주전자', '오후 네 시가 되면 혼자 끓는 시늉을 합니다.'], ['회의만 하는 세쌍둥이 찻잔', '결론은 다음 회의에서 나옵니다.']],
+    [['청자', '비 갠 하늘빛입니다. 굽는 사람 속은 개지 않았습니다.'], ['일본 마네키네코', '손을 흔드는 것이 아니라 돈을 부르는 것입니다.'], ['칼퇴에 성공한 화병', '여섯 시 정각에 발이 생겼습니다.'],
+      ['청자 참외 모양 병', '참외를 닮았지만 깎아 먹으면 안 됩니다.'], ['페루 모체 얼굴 주전자', '천오백 년 전쯤 살던 누군가의 얼굴이라고 합니다.'], ['읽씹당한 우체통', '1은 사라졌는데 답장이 없습니다.'], ['청자 어룡 주전자', '머리는 용, 몸은 물고기입니다. 물은 입으로 나옵니다.'], ['영국 스톤헨지', '누가 왜 세웠는지 회의록이 남아 있지 않습니다.'], ['치킨 시킨 걸 들킨 닭 항아리', '닭의 표정이 좋지 않습니다.']],
+    [['상감청자', '학이 구름 사이를 납니다. 몇 마리인지 세지 마세요.'], ['이스터섬 모아이', '바다를 등지고 서 있습니다. 이유는 말해 주지 않습니다.'], ['수영 못하는 오리 주전자', '물을 담으면 몹시 불안해합니다.'],
+      ['세종 때의 측우기', '빗물을 재던 그릇입니다. 눈물은 재지 않습니다.'], ['이집트 스핑크스', '수수께끼를 내고 있습니다. 답은 사람입니다.'], ['알람을 다섯 번 끈 시계', '오 분만 더, 를 다섯 번 들었습니다.'], ['청자 사자 향로', '사자가 연기를 내뿜습니다. 담배는 아닙니다.'], ['로마 콜로세움', '오만 명이 앉던 자리에 지금은 비둘기가 앉습니다.'], ['고양이가 차지한 택배 상자', '물건은 바닥에 있습니다. 상자가 본품입니다.']],
+    [['백자', '아무것도 그리지 않은 것이 그림입니다.'], ['이집트 카노푸스 단지', '중요한 것을 담는 단지입니다. 무엇인지는 묻지 마세요.'], ['말대꾸하는 찻주전자', '차를 달라고 하면 이유를 물어봅니다.'],
+      ['백자 태항아리', '왕실 아기의 태를 담아 두던 항아리입니다.'], ['그리스 메두사 화병', '눈을 마주치면 굳습니다. 사진은 괜찮습니다.'], ['녹지 않는 아이스크림', '가마에서도 버텼습니다. 먹을 수는 없습니다.'], ['해시계 앙부일구', '그림자로 시간을 알려 줍니다. 밤에는 쉽니다.'], ['이탈리아 피사의 사탑', '기운 것이 아니라 고개를 갸웃하는 중입니다.'], ['전시장에 놓인 변기', '예술인지 아닌지 백 년 넘게 회의 중입니다.']],
+    [['청화백자', '푸른 매화가 겨울을 이겼습니다.'], ['네덜란드 튤립 화병', '한때 튤립 한 송이가 집 한 채 값이었습니다.'], ['와이파이 잡히는 항아리', '된장이 익을수록 속도가 빨라집니다.'],
+      ['청화 용 항아리', '발톱이 몇 개인지에 따라 대접이 달랐습니다.'], ['이집트 로제타석', '같은 글을 세 가지 글자로 적었습니다. 하나는 통하겠지요.'], ['배터리 1퍼센트 남은 등대', '충전기를 빌려주실 배를 찾습니다.'], ['까치 호랑이 항아리', '호랑이가 까치에게 지고 있습니다.'], ['이집트 파란 하마', '뉴욕의 박물관에서는 윌리엄이라고 부릅니다.'], ['비밀번호를 잊은 금고', '힌트는 \'늘 쓰던 그거\'입니다.']],
+    [['철화백자', '끈 하나를 쓱 그렸습니다. 술병을 허리에 찬 모양입니다.'], ['멕시코 태양의 돌', '아즈텍의 해가 혀를 내밀고 있습니다.'], ['알고 보니 공룡알', '가마 온도가 부화하기에 딱 좋았습니다.'],
+      ['경주 첨성대', '밤하늘을 올려다보던 자리입니다. 천사백 년 가까이 되었습니다.'], ['트로이 목마', '안에 누가 있는 것 같습니다. 두드리지 마세요.'], ['우주로 가려던 전기밥솥', '취사가 끝나면 발사됩니다.'], ['백제 금동대향로', '꼭대기의 봉황이 턱 밑에 구슬을 끼고 있습니다.'], ['안티키테라 기계', '이천 년 전쯤의 톱니바퀴 계산기입니다. 사용법은 실종됐습니다.'], ['통장을 스쳐 간 월급', '들어온 지 3초 만에 날아갔습니다.']],
+    [['진사백자', '붉은빛은 가마가 허락해야 나옵니다.'], ['중국 병마용', '이천 년째 근무 중입니다. 교대가 오지 않습니다.'], ['분노 조절 중인 화산', '참을 인 자를 세 번 쓰고 있습니다.'],
+      ['조선 거북선', '등에 뾰족한 것이 돋아 있어 앉을 수 없습니다.'], ['사모트라케의 니케', '머리와 팔은 없지만 날개는 있습니다.'], ['출근하기 싫은 로봇', '로봇도 월요일은 어쩔 수 없습니다.'], ['도깨비 기와', '무섭게 생겼지만 집을 지키는 쪽입니다.'], ['중국 사자탈', '안에 두 사람이 들어 있습니다. 뒷사람이 더 힘듭니다.'], ['은퇴한 램프의 요정', '소원은 이제 들어주지 않고 듣기만 합니다.']],
+    [['달항아리', '둥글지만 완벽하게 둥글지는 않습니다. 그래서 달입니다.'], ['러시아 황제의 달걀', '프라이를 해 먹을 수는 없습니다.'], ['누가 두고 간 진짜 달', '분실물 센터에 맡겼지만 찾으러 온 사람이 없습니다.'],
+      ['신라 금관', '쓰고 뛰면 안 됩니다. 몹시 찰랑거립니다.'], ['이집트 네페르티티 흉상', '한쪽 눈은 끝내 채워지지 않았습니다.'], ['구름을 키우는 어항', '비가 오면 물을 갈아 줄 필요가 없습니다.'], ['성덕대왕신종', '한 번 치면 옆 산이 대답합니다.'], ['다빈치의 모나리자', '웃는 것 같기도 하고 아닌 것 같기도 합니다.'], ['거꾸로 가는 모래시계', '보고 있으면 방금 들은 말을 또 듣게 됩니다.']],
+    [['붉은 달', '달이 그림자 속을 지나는 밤에만 구워집니다.'], ['이집트 황금 가면', '눈이 마주친 것 같다면 기분 탓입니다. 아마도요.'], ['외계인이 찾으러 온 밥그릇', '밥은 그쪽에서 먹고 있었습니다.'],
+      ['일월오봉 항아리', '임금님 뒤에 늘 있던 그 풍경입니다.'], ['바위에 박힌 왕의 검', '뽑히지 않습니다. 저희도 해 봤습니다.'], ['블랙홀을 담은 뚝배기', '뚜껑을 열면 숟가락부터 사라집니다.'], ['훈민정음 해례본', '글자를 만든 까닭을 적은 책입니다. 덕분에 이 글을 읽고 계십니다.'], ['대관식 왕관', '무게를 견디라고들 합니다. 정말 무겁습니다.'], ['퇴사에 성공한 태양', '내일부터는 뜨지 않겠답니다.']],
+    [['금환', '해와 달이 겹친 순간을 그대로 굳혔습니다.'], ['전설의 성배', '모두가 찾아 헤맸는데 가마에서 나왔습니다.'], ['뚜껑 열면 안 되는 우주', '열지 마세요. 저희도 그 안에 있습니다.'],
+      ['금동 반가사유상', '천사백 년째 같은 생각을 하고 있습니다.'], ['판도라의 항아리', '원래 상자가 아니라 항아리였습니다. 바닥에 희망이 남아 있습니다.'], ['모든 것의 설명서', '첫 장에 \'설명서를 읽으세요\'라고 적혀 있습니다.'], ['해와 달이 된 오누이', '동아줄은 튼튼한 쪽이었습니다.'], ['제우스의 번개 항아리', '반납 기한이 이천 년 지났습니다.'], ['이 게임이 들어 있는 가마', '안을 들여다보면 지금 이 화면이 보입니다.']],
   ];
   // 등급: 한 단계 오를 때마다 새로 뽑는다. p: 나올 확률(%), x: 파는 값에 곱하는 수.
   // 장작을 모두 금빛 칸에 넣은 불(완벽한 불)에서는 평작이 빠지고 나머지가 두 배로 나온다.
-  const GRADE = [{ name: '평작', p: 50, x: 1 }, { name: '수작', p: 30, x: 1.2 }, { name: '명작', p: 14, x: 1.5 }, { name: '보물', p: 5, x: 2 }, { name: '국보', p: 1, x: 4 }];
+  const GRADE = [{ name: '평작', p: 50, x: 1 }, { name: '수작', p: 30, x: 1.2 }, { name: '명작', p: 13.5, x: 1.5 },
+    { name: '보물', p: 4.8, x: 2 }, { name: '국보', p: 1.3, x: 3.5 }, { name: '유물', p: .3, x: 7 }, { name: '고대', p: .1, x: 15 }];
   const grades = best => GRADE.map((g, i) => !best ? g.p : i ? g.p * 2 : 0);
   const mean = best => grades(best).reduce((a, p, i) => a + p * GRADE[i].x, 0) / 100;
 
@@ -291,15 +329,15 @@ const Engine = (() => {
   const NONE = LV.map(() => 0);
   const view = s => s.at ? { ...s, ...s.daily, mod: modOf(s.daily.d), book: NONE } : s;
 
-  // 도감 능력: 종류마다 세 점을 모을 때 한 칸씩, 네 칸까지. 파는 값 +4%, 장작값 -5%, 성공 +1%p
-  const PERK = [4, 5, 1], PERK_AT = 3;
+  // 도감 능력: 종류마다 3, 8, 16, 28점을 모을 때 한 칸씩. 파는 값 +4%, 장작값 -5%, 성공 +1%p
+  const PERK = [4, 5, 1], PERK_AT = [3, 8, 16, 28];
 
-  const newRun = () => ({ ms: 0, fires: 0, breaks: 0, fixes: 0, adFixes: 0, goldUsed: 0, sold: 0, top: 0 });
+  const newRun = () => ({ ms: 0, fires: 0, breaks: 0, fixes: 0, adFixes: 0, goldUsed: 0, sold: 0, top: 0, streak: 0 });
   const newPot = (lv = 0, form = 0) => ({ lv, form, grade: 0, base: lv, broken: false, seams: [], crack: 0 });
   const create = seed => ({
     v: 1, rev: 0, coins: START.coins, gold: START.gold, rng: seed >>> 0,
     pot: newPot(), feel: LV.map(() => 0), cover: false, run: newRun(),
-    gallery: [], book: LV.map(() => 0), marks: Array(LV.length * 3).fill(0), at: false, daily: null, days: 0, dayBest: 0, nick: null, day: { d: '', ads: 0, won: 0 }, bought: {}, total: { won: 0, ads: 0, ms: 0 },
+    gallery: [], book: LV.map(() => 0), marks: Array(LV.length * 9).fill(0), at: false, daily: null, past: null, paid: '', medals: [0, 0, 0], days: 0, dayBest: 0, nick: null, day: { d: '', ads: 0, won: 0 }, bought: {}, total: { won: 0, ads: 0, ms: 0 },
   });
 
   // mulberry32. 상태를 저장에 함께 넣어, 껐다 켜도 결과를 다시 뽑을 수 없다.
@@ -312,12 +350,13 @@ const Engine = (() => {
   };
 
   const seen = (s, lv, form) => !!(s.book[lv] >> form & 1);
-  const found = (s, form) => LV.filter((_, lv) => lv && seen(s, lv, form)).length;
-  const perk = (s, form) => Math.floor(found(s, form) / PERK_AT) * PERK[form];
+  const found = (s, kind) => LV.reduce((a, _, lv) => a + [0, 3, 6].filter(v => lv && seen(s, lv, v + kind)).length, 0);
+  const perk = (s, kind) => PERK_AT.filter(x => found(s, kind) >= x).length * PERK[kind];
   // 무엇이 나올지 뽑는다. +10부터는 갈 일이 드물어, 아직 못 본 것이 남아 있으면 그중에서 나온다.
   const pick = (s, lv) => {
-    const P = s.mod?.form || FORM_P, x = rand(s) * 100, f = x < P[0] ? 0 : x < P[0] + P[1] ? 1 : 2, left = [0, 1, 2].filter(i => !seen(s, lv, i));
-    return !lv ? 0 : lv < GOAL || !left.length || left.includes(f) ? f : left[0];
+    const P = s.mod?.form || FORM_P, x = rand(s) * 100, y = rand(s), k = x < P[0] ? 0 : x < P[0] + P[1] ? 1 : 2, mine = [k, k + 3, k + 6];
+    const fresh = lv < GOAL ? [] : [0, 1, 2, 3, 4, 5, 6, 7, 8].filter(f => !seen(s, lv, f)), same = fresh.filter(f => mine.includes(f)), from = same.length ? same : fresh.length ? fresh : mine;
+    return lv ? from[Math.floor(y * from.length)] : 0;
   };
 
   // 새 그릇의 첫 단계는 공짜로 굽는다. 냥이 0이어도 판이 막히지 않는다.
@@ -326,12 +365,11 @@ const Engine = (() => {
   const price = (s, lv = s.pot.lv, x = GRADE[s.pot.grade].x) => Math.round(LV[lv].sell * x * (lv >= 7 && s.mod?.rich || 1) * (1 + (seams(s.pot) * SEAM + perk(s, 0)) / 100));
   const sure = s => LV[s.pot.lv].pity > 0 && s.feel[s.pot.lv] >= LV[s.pot.lv].pity;
   // 지금 굽기의 실제 확률. 화면 표시와 추첨이 같은 함수를 쓴다.
-  const hot = (lv, heat) => Math.max(0, Math.min(logs(lv) * LOG[2], Math.floor(heat) || 0));
-  const rate = (s, lv, heat = 0) => {
-    const L = LV[lv], brk = L.brk * (s.mod?.brk || 1), up = Math.min(100 - brk, L.up + perk(s, 2) + hot(lv, heat) * (s.mod?.heat || 1));
+  const rate = (s, lv, add = 0) => { // add: 불 조절로 더하는 몫(%p)
+    const L = LV[lv], brk = L.brk * (s.mod?.brk || 1), up = Math.min(100 - brk, L.up + perk(s, 2) + add * (s.mod?.heat || 1));
     return { up, stay: 100 - up - brk, brk };
   };
-  const odds = (s, heat = 0) => sure(s) ? { up: 100, stay: 0, brk: 0 } : rate(s, s.pot.lv, heat);
+  const odds = (s, heat = 0) => sure(s) ? { up: 100, stay: 0, brk: 0 } : rate(s, s.pot.lv, heat ? Math.floor(boost(s.pot.lv) * hot(s, heat) / full(s)) : 0);
   // 한 번 더 구울 때의 평균 이익(냥). 깨지면 0냥으로 본다.
   const edge = s => {
     if (s.pot.lv >= MAX) return 0;
@@ -345,27 +383,38 @@ const Engine = (() => {
   const skill = s => Math.min(3, Math.floor(s.run.top / 3));
   const restart = s => { const lv = s.mod ? s.mod.base || 0 : skill(s); s.pot = newPot(lv, pick(s, lv)); s.cover = false; };
 
-  // 장작을 넣을 금빛 칸의 자리. 추첨 상태에서 뽑아 새로고침해도 바뀌지 않는다(추첨과는 다른 난수열이라 결과를 짐작할 수 없다).
+  // 이번 불: 장작 개수, 불길, 금빛 칸의 자리와 넓이. 추첨 상태에서 뽑아 새로고침해도 바뀌지 않는다(추첨과는 다른 난수열이라 결과를 짐작할 수 없다).
+  // 모두 맞히기를 이어 가면 불이 사나워진다(한 번마다 6% 빨라지고 여섯 번까지). 한 번 놓치면 가라앉는다.
   const zone = s => {
-    const g = { rng: (s.rng ^ 0x9E3779B9) >>> 0 }, k = logs(s.pot.lv), gap = k > 3 ? 20 : 26;
-    return { at: Array.from({ length: k }, (_, i) => 22 + i * gap + rand(g) * (gap - 18)), hit: 6 - 0.2 * s.pot.lv, near: 9.4 - 0.1 * s.pot.lv };
+    const g = { rng: (s.rng ^ 0x9E3779B9) >>> 0 }, r = () => rand(g), lv = s.pot.lv, [lo, hi] = LOGS(lv), k = lo + Math.floor(r() * (hi - lo + 1));
+    const calm = lv < 3 ? 1 : Math.max(.2, .8 - .1 * lv), x = r(), w = WIND[x < calm ? 0 : 1 + Math.floor((x - calm) / (1 - calm) * 5)];
+    const ms = (900 + 250 * k) * (w.ms || 1) * (.9 + r() * .2) * .94 ** Math.min(6, s.run.streak);
+    const hit = Array.from({ length: k }, () => (6 - .2 * lv) * (.75 + r() * .5) * Math.min(1, 3 / k)), near = hit.map(h => h + 3 * Math.min(1, 3 / k));
+    // 첫 칸은 불을 붙이고 0.28초가 지난 뒤에 온다. 남는 자리는 칸 사이에 마구 나눈다.
+    const from = Math.max(16, w.go(280 / ms) * 100), slack = 95 - from - near.reduce((a, b) => a + 2 * b + 1, 0), cut = Array.from({ length: k + 1 }, () => r() ** 1.5), all = cut.reduce((a, b) => a + b);
+    let p = from; const at = near.map((n, i) => { p += slack * cut[i] / all + n; const c = p; p += n + 1; return c; });
+    return { at, hit, near, ms, wind: w };
   };
+  const full = s => 2 * zone(s).at.length;                                        // 이번 불에서 얻을 수 있는 가장 큰 점수
+  const hot = (s, heat) => Math.max(0, Math.min(full(s), Math.floor(heat) || 0)); // 실제로 쳐 주는 점수
+
+  const prize = rank => [5, 3, 2][rank - 1] || (rank <= 10 ? 1 : 0);
 
   // 모든 행동은 조건을 스스로 검사하고, 안 되면 null을 돌려준다(두 번 눌러도 안전).
   const acts = {
     fire(s, { heat = 0 }) {
-      const L = LV[s.pot.lv];
+      const L = LV[s.pot.lv], best = hot(s, heat) === full(s);
       if (s.pot.broken || s.pot.lv >= MAX || s.coins < cost(s)) return null;
       const cover = s.cover && L.brk > 0 && !sure(s) && s.gold >= L.cover;
       const o = odds(s, heat), lv = s.pot.lv;
       s.coins -= cost(s);
       if (cover) spend(s, L.cover);
       s.cover = false; // 갑발은 누른 한 번에만 쓴다
-      s.run.fires++;
+      s.run.fires++; s.run.streak = best ? s.run.streak + 1 : 0;
       const x = rand(s) * 100;
       if (x < o.up) {
         s.feel[lv] = 0; s.pot.lv++; s.pot.form = pick(s, s.pot.lv);
-        let g = rand(s) * 100; s.pot.grade = grades(s.mod?.best || hot(lv, heat) === logs(lv) * LOG[2]).findIndex(p => (g -= p) < 0);
+        let g = rand(s) * 100; s.pot.grade = Math.max(0, grades(s.mod?.best || best).findIndex(p => (g -= p) < 0));
         s.run.top = Math.max(s.run.top, s.pot.lv);
         return { type: 'up', lv: s.pot.lv };
       }
@@ -403,7 +452,7 @@ const Engine = (() => {
     },
     exhibit(s, { now }) {
       if (s.pot.broken || s.pot.lv < GOAL) return null;
-      const { sold, top, ...run } = s.run, piece = { lv: s.pot.lv, form: s.pot.form, grade: s.pot.grade, seams: s.pot.seams, worth: price(s), at: now, ...run };
+      const { sold, top, streak, ...run } = s.run, piece = { lv: s.pot.lv, form: s.pot.form, grade: s.pot.grade, seams: s.pot.seams, worth: price(s), at: now, ...run };
       s.gallery = [...s.gallery, piece].slice(-100); // shortcut: 최근 100점만 보관, 더 필요하면 저장을 나눈다
       s.gold += DONE_GOLD;
       s.coins = START.coins; s.feel = LV.map(() => 0); s.run = newRun(); restart(s);
@@ -429,18 +478,27 @@ const Engine = (() => {
       s.bought[id] = (s.bought[id] || 0) + 1;
       return { type: 'buy', sku: k };
     },
+    // 지난 가마의 순위 보상. 날이 바뀐 뒤 하루치에 한 번만 받는다.
+    prize(s, { d, rank, today }) {
+      if (!(d > s.paid && d < today) || ![s.daily?.done && s.daily.d, s.past?.d].includes(d) || !(rank >= 1)) return null;
+      s.paid = d; s.gold += prize(rank); if (rank <= 3) s.medals[rank - 1]++;
+      return { type: 'prize', gold: prize(rank) };
+    },
     nick(s, { nick }) { s.nick = nick; return { type: 'nick' }; },
     enter(s, { today }) {
       if (s.daily?.d === today && s.daily.done) return null;
-      if (s.daily?.d !== today) s.daily = newDay(today); // 다 쓰지 못한 어제의 불은 사라진다
+      if (s.daily?.d !== today) { // 다 쓰지 못한 어제의 불은 사라진다. 끝낸 것은 순위 보상을 받을 때까지 둔다
+        if (s.daily?.done) s.past = { d: s.daily.d, log: s.daily.log, coins: s.daily.coins };
+        s.daily = newDay(today);
+      }
       s.at = true;
       return { type: 'enter' };
     },
   };
   // 오늘의 가마에서 한 일을 적는다. 적어 둔 손놀림(log)만 있으면 누구나 같은 결과를 다시 구워 볼 수 있다.
-  const note = (s, t, name, heat, ev) => { // heat: 실제로 쳐 준 불 조절(0~8)
+  const note = (s, t, name, heat, ev) => { // heat: 실제로 쳐 준 점수(0~12)
     const e = s.daily, fire = name === 'fire';
-    e.log += fire ? heat : name[1]; e.trail += ev.type[1];
+    e.log += fire ? heat.toString(36) : name[1]; e.trail += ev.type[1];
     e.n += fire; e.rng = dice(e.d, e.n); e.pot = t.pot; e.coins = t.coins;
     if (ev.type === 'up' && price(t) > (e.best?.worth || 0)) e.best = { lv: t.pot.lv, form: t.pot.form, grade: t.pot.grade, worth: price(t) };
     if (!fire || e.n < firesOf(e.d)) return;
@@ -449,17 +507,17 @@ const Engine = (() => {
   };
   // 원본을 건드리지 않고 새 상태를 만든다. 저장이 끝난 뒤에만 화면이 새 상태로 넘어간다.
   const act = (state, name, arg = {}) => {
-    const s = structuredClone(state), dt = arg.dt || 0, event = s.at, t = view(s), was = t.pot.lv;
+    const s = structuredClone(state), dt = arg.dt || 0, event = s.at, t = view(s), heat = name === 'fire' ? hot(t, arg.heat) : 0;
     if (event && name === 'leave') { s.at = false; s.rev++; return { state: s, ev: { type: 'leave' } }; }
     if (event ? s.daily.done || !['fire', 'sell', 'sweep'].includes(name) : !acts[name]) return null;
     t.run.ms += dt; s.total.ms += dt;
     const ev = acts[name](t, arg);
     if (!ev) return null;
-    if (event) note(s, t, name, hot(was, arg.heat), ev);
+    if (event) note(s, t, name, heat, ev);
     // 손에 들어온 것은 어떻게 얻었든 도감에 담는다. 오늘의 가마에서는 구워 낸 것만 담는다.
-    const { lv, form, grade } = t.pot, i = lv * 3 + form;
+    const { lv, form, grade } = t.pot, i = lv * 9 + form, had = perk(s, form % 3);
     if (lv && (!event || ev.type === 'up')) {
-      if (!seen(s, lv, form)) { s.book[lv] |= 1 << form; ev.found = true; if (found(s, form) % PERK_AT === 0) ev.perk = form; }
+      if (!seen(s, lv, form)) { s.book[lv] |= 1 << form; ev.found = true; if (perk(s, form % 3) > had) ev.perk = form % 3; }
       if (grade > s.marks[i]) { s.marks[i] = grade; ev.mark = true; }
     }
     s.rev++;
@@ -467,11 +525,21 @@ const Engine = (() => {
   };
   // 적어 둔 손놀림대로 그날의 가마를 다시 굽는다. 저장을 되살릴 때와 순위의 점수를 확인할 때 쓴다. 규칙에 어긋나면 null.
   const replay = (d, log) => {
-    if (!/^20\d\d-\d\d-\d\d$/.test(d) || !/^[0-8ew]{0,99}$/.test(log) || !modOf(d)) return null;
+    if (!/^20\d\d-\d\d-\d\d$/.test(d) || !/^[0-9a-cew]{0,99}$/.test(log) || !modOf(d)) return null;
     let s = { ...create(0), at: true, daily: newDay(d) };
-    for (const c of log) { const r = act(s, { e: 'sell', w: 'sweep' }[c] || 'fire', { heat: +c }); if (!r) return null; s = r.state; }
+    for (const c of log) { const r = act(s, { e: 'sell', w: 'sweep' }[c] || 'fire', { heat: parseInt(c, 36) }); if (!r) return null; s = r.state; }
     return s.daily.log === log ? s.daily : null;
   };
+  // 함께 겨루는 컴퓨터 도공 넷. 언제 파는지만 다르고, 사람과 같은 날 같은 불을 받는다.
+  const BOTS = [['조심이', lv => lv >= 5], ['눈치왕', (lv, g) => lv >= 7 || (lv > 3 && g > 1)], ['배짱이', lv => lv >= 9], ['끝장이', (lv, g) => lv >= MAX || g > 3]];
+  const bots = d => BOTS.map(([bot, sell], i) => {
+    let s = { ...create(0), at: true, daily: newDay(d) }; const g = { rng: dice(d, 100 + i) };
+    while (!s.daily.done) {
+      const { broken, lv, base, grade } = s.daily.pot;
+      s = act(s, broken ? 'sweep' : lv > base && sell(lv, grade) ? 'sell' : 'fire', { heat: full(view(s)) * rand(g) }).state;
+    }
+    return { bot, day: s.daily };
+  });
   // 저장본 검사: 깨졌거나 말이 안 되는 저장은 null.
   const load = raw => {
     try {
@@ -479,7 +547,7 @@ const Engine = (() => {
       const num = n => Number.isFinite(n) && n >= 0;
       if (s.v !== 1 || ![s.rev, s.coins, s.gold, s.rng].every(num) || !Number.isInteger(s.pot.lv) || !LV[s.pot.lv]) return null;
       const seam = a => (Array.isArray(a) ? a : []).map(x => ({ g: x.g ? 1 : 0, c: x.c >>> 0 }));
-      const form = x => x === 1 || x === 2 ? x : 0, grade = x => [1, 2, 3, 4].includes(x) ? x : 0;
+      const form = x => Number.isInteger(x) && x > 0 && x < 9 ? x : 0, grade = x => Number.isInteger(x) && GRADE[x] ? x : 0;
       s.pot = { lv: s.pot.lv, form: s.pot.lv ? form(s.pot.form) : 0, grade: s.pot.lv ? grade(s.pot.grade) : 0, base: Math.min(3, s.pot.base >>> 0), broken: !!s.pot.broken, seams: seam(s.pot.seams), crack: s.pot.crack >>> 0 };
       s.gallery = (Array.isArray(s.gallery) ? s.gallery : []).filter(g => LV[g?.lv]).map(g => {
         const o = { seams: seam(g.seams), form: form(g.form), grade: grade(g.grade) };
@@ -490,17 +558,18 @@ const Engine = (() => {
       const L = LV[s.pot.lv];
       // 도감이 없던 때의 저장: 올라가 본 단계의 한국 그릇을 담아 둔다.
       const top = Math.max(s.pot.lv, +s.run?.top || 0, ...s.gallery.map(g => g.lv));
-      s.book = LV.map((_, i) => !i ? 0 : Array.isArray(s.book) ? s.book[i] & 7 : i <= top ? 1 : 0);
+      s.book = LV.map((_, i) => !i ? 0 : Array.isArray(s.book) ? s.book[i] & 511 : i <= top ? 1 : 0);
       s.book[s.pot.lv] |= s.pot.lv ? 1 << s.pot.form : 0;
       const daily = s.daily ? replay(String(s.daily.d), String(s.daily.log)) : null;
       if (daily && num(s.daily.run?.ms)) daily.run.ms = s.daily.run.ms;
-      return { ...f, ...s, daily, at: s.at === true && !!daily && !daily.done, marks: f.marks.map((_, i) => grade(s.marks?.[i])),
+      const old = s.past ? replay(String(s.past.d), String(s.past.log)) : null, past = old?.done ? { d: old.d, log: old.log, coins: old.coins } : null;
+      return { ...f, ...s, daily, past, paid: /^20\d\d-\d\d-\d\d$/.test(s.paid) ? s.paid : '', medals: f.medals.map((_, i) => num(s.medals?.[i]) ? s.medals[i] : 0), at: s.at === true && !!daily && !daily.done, marks: f.marks.map((_, i) => grade(s.marks?.[i])),
         days: num(s.days) ? s.days : 0, dayBest: num(s.dayBest) ? s.dayBest : 0, nick: Array.isArray(s.nick) && s.nick.length === 3 ? s.nick.map(x => x >>> 0) : null, cover: s.cover === true && L.cover > 0 && s.gold >= L.cover, bought: { ...s.bought },
         feel: f.feel.map((_, i) => num(s.feel?.[i]) ? s.feel[i] : 0), run: nums(f.run, s.run), total: nums(f.total, s.total),
         day: { ...nums(f.day, s.day), d: String(s.day?.d ?? '') } };
     } catch { return null; }
   };
-  return { LV, LOG, logs, KIND, FORM_P, FORMS, GRADE, grades, mean, FIRES, DAY_GOLD, modOf, firesOf, view, replay, PERK, PERK_AT, seen, found, perk, rate, GOAL, MAX, START, SEAM, SEAM_MAX, AD_FIX, AD_DROP, AD_FIX_FROM, AD_GOLD, AD_GOLD_DAY, SWEEP, DONE_GOLD, CAP, SKU, create, act, load, odds, edge, price, cost, sure, skill, zone, rand };
+  return { LV, LOGS, boost, full, KIND, FORM_P, FORMS, GRADE, grades, mean, FIRES, DAY_GOLD, prize, bots, modOf, firesOf, view, replay, PERK, PERK_AT, seen, found, perk, rate, GOAL, MAX, START, SEAM, SEAM_MAX, AD_FIX, AD_DROP, AD_FIX_FROM, AD_GOLD, AD_GOLD_DAY, SWEEP, DONE_GOLD, CAP, SKU, create, act, load, odds, edge, price, cost, sure, skill, zone, rand };
 })();
 </script>
 <script>
@@ -603,6 +672,7 @@ const Draw = (() => {
       d: '<ellipse cx="124" cy="142" rx="74" ry="34" fill="#6a3fb0" opacity=".55" transform="rotate(-18 124 142)"/><ellipse cx="124" cy="142" rx="50" ry="18" fill="#e279b8" opacity=".6" transform="rotate(-18 124 142)"/><ellipse cx="124" cy="142" rx="22" ry="9" fill="#fff3c4" transform="rotate(-18 124 142)"/><g fill="#fff"><circle cx="70" cy="120" r="2"/><circle cx="92" cy="100" r="2.6"/><circle cx="150" cy="102" r="2"/><circle cx="176" cy="128" r="2.6"/><circle cx="168" cy="172" r="2"/><circle cx="82" cy="180" r="2.4"/><circle cx="110" cy="196" r="1.8"/><circle cx="140" cy="194" r="2.4"/><circle cx="58" cy="152" r="1.8"/></g><circle cx="84" cy="112" r="9" fill="#e0913f"/><ellipse cx="84" cy="112" rx="16" ry="4" fill="none" stroke="#f3e6b4" stroke-width="2.4" transform="rotate(-20 84 112)"/><circle cx="158" cy="186" r="6" fill="#54b8e8"/>',
       o: '<ellipse cx="120" cy="64" rx="46" ry="10" fill="#8a5a12"/><path d="M76 60Q82 36 120 36T164 60Q120 74 76 60Z" fill="#e0a93b"/><circle cx="120" cy="33" r="8" fill="#f0bf45"/><g transform="rotate(-9 120 92)"><rect x="68" y="78" width="104" height="25" fill="#fff3d6"/><text x="120" y="96" text-anchor="middle" fill="#a93511" style="font:800 16px var(--display)">열지 마시오</text></g>' },
   ];
+  const N = {};
   const f = n => +n.toFixed(1);
   // 점들을 부드럽게 잇는다(Catmull-Rom).
   const curve = pts => pts.slice(1).map((p, i) => {
@@ -637,7 +707,7 @@ const Draw = (() => {
   const count = i => Math.max(5, 9 - i);
   let uid = 0;
   const pot = (lv, seams = [], crack = null, form = 0) => {
-    const k = 'k' + uid++, d = [P, W, X][form][lv], [y0, r0] = d.s[0], sil = d.p || outline(d.s), ry = Math.max(4, r0 * .2);
+    const k = 'k' + uid++, d = form < 3 ? [P, W, X][form][lv] : N[lv + ':' + form] || [P, W, X][form % 3][lv], [y0, r0] = d.s[0], sil = d.p || outline(d.s), ry = Math.max(4, r0 * .2);
     const lines = seams.map((s, i) => {
       const path = cells(s.c, count(i)).map(c => c.path).join('');
       return s.g ? `<path d="${path}" stroke="#8a5a12" stroke-width="5"/><path class="seam" d="${path}" stroke="#f0bf45" stroke-width="3.2"/><path d="${path}" stroke="#fff3c4" stroke-width="1" stroke-dasharray="14 22"/>`
@@ -659,11 +729,12 @@ const Draw = (() => {
 </script>
 <script>
 {
-  const { LV, GOAL, MAX, KIND, FORM_P, FORMS, PERK, PERK_AT, act, load, odds, rate, edge, price, cost, sure, skill, zone, logs, seen, found, perk } = Engine;
+  const { LV, GOAL, MAX, KIND, FORM_P, FORMS, GRADE, grades, mean, DAY_GOLD, modOf, firesOf, replay, PERK, PERK_AT, act, load, odds, rate, edge, price, cost, sure, skill, zone, logs, seen, found, perk } = Engine;
   const $ = id => document.getElementById(id), root = document.documentElement;
   const n = x => Math.round(x).toLocaleString('ko-KR');
   const short = x => x < 1e6 ? n(x) : `${n(Math.floor(x / 1e4))}만`;
   const day = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+  const today = () => new Date(Date.now() + 324e5).toISOString().slice(0, 10); // 오늘의 가마는 어디서나 한국 날짜로 바뀐다
   const clock = ms => { const s = Math.round(ms / 1000); return s < 60 ? `${s}초` : `${Math.floor(s / 60)}분 ${s % 60}초`; };
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -714,6 +785,8 @@ const Draw = (() => {
   let S = load(disk.read(KEY)) || load(disk.read(KEY + '.bak'));
   let had = !!S; // 이 기기에 저장이 있었는가
   S ||= Engine.create(seed());
+  let T = Engine.view(S); // S는 저장하는 전체, T는 지금 굽는 자리(내 판 또는 오늘의 가마)
+  const set = s => { S = s; T = Engine.view(s); };
 
   // 계정 저장(이 페이지가 claude.ai에서 열렸을 때만). 다른 기기에서 이어 하기용.
   const cloud = {
@@ -725,6 +798,7 @@ const Draw = (() => {
         const id = db && user && await user.id();
         if (!id) return;
         const ref = db.doc(`data/users/${id}/save`);
+        board.start(db, id);
         ref.onSnapshot(snap => {
           if (snap.metadata.hasPendingWrites || snap.metadata.fromCache) return;
           const body = snap.data(), s = body && load(body.s), first = !this.seen;
@@ -754,7 +828,7 @@ const Draw = (() => {
   const adopt = s => {
     if (busy) { pending = s; return; }
     quench(); $('dlg').close();
-    S = s; had = true; disk.write(S); render(); say('다른 기기에서 하던 판을 불러왔습니다.');
+    set(s); had = true; disk.write(S); render(); say('다른 기기에서 하던 판을 불러왔습니다.');
   };
   const ready = () => { if (waiting) { waiting = false; render(); } };
   addEventListener('storage', e => { if (e.key === KEY && (load(e.newValue)?.rev ?? 0) > S.rev) lock(); });
@@ -762,7 +836,7 @@ const Draw = (() => {
     const a = load(disk.read(KEY));
     let b = null;
     try { b = cloud.ref && load((await cloud.ref.get()).data()?.s); } catch { /* 계정 저장을 못 읽으면 기기 저장으로 */ }
-    S = [S, a, b].filter(Boolean).sort((x, y) => y.rev - x.rev)[0];
+    set([S, a, b].filter(Boolean).sort((x, y) => y.rev - x.rev)[0]);
     locked = busy = false; S.rev++; disk.write(S); cloud.push(); $('lock').hidden = true; $('dlg').close(); render();
   };
 
@@ -771,9 +845,9 @@ const Draw = (() => {
   const spent = () => { const t = performance.now(), d = Math.min(15000, t - last); last = t; return Math.max(0, d); };
   const go = (name, arg = {}) => {
     if (stale()) return null;
-    const r = act(S, name, { ...arg, day: day(), now: Date.now(), dt: spent() });
+    const r = act(S, name, { ...arg, day: day(), today: today(), now: Date.now(), dt: spent() });
     if (!r) return null;
-    S = r.state; disk.write(S); cloud.push();
+    set(r.state); disk.write(S); cloud.push();
     return r.ev;
   };
 
@@ -818,39 +892,45 @@ const Draw = (() => {
   const iga = w => w + ((w.charCodeAt(w.length - 1) - 44032) % 28 ? '이' : '가');
   const wide = w => [...w].reduce((a, c) => a + (c === ' ' ? .32 : /[+\d]/.test(c) ? .62 : 1), 0); // 글자 폭 어림(em)
   const perkText = (k, v) => [`파는 값 +${v}%`, `장작값 -${v}%`, `성공 확률 +${v}%p`][k];
+  const seal = g => `<i class="seal g${g}">${GRADE[g].name}</i>`;
   const label = (el, a, b) => { el.innerHTML = b ? `<span>${a}<small>${b}</small></span>` : `<span>${a}</span>`; };
   const drawPot = () => {
-    const p = S.pot;
+    const p = T.pot;
     $('pot').innerHTML = Draw.pot(p.lv, p.seams, p.broken ? p.crack : null, p.form);
     $('pot').classList.toggle('broken', p.broken);
+    $('kiln').dataset.g = p.broken ? 0 : p.grade;
   };
   const drawMoon = () => {
-    const k = Math.min(GOAL, S.pot.lv) / GOAL;
+    const k = Math.min(GOAL, T.pot.lv) / GOAL;
     $('phase').setAttribute('d', Draw.phase(k));
-    $('phase').setAttribute('fill', S.pot.lv === 11 ? '#e0705c' : '#fbf8ea');
-    $('moon').setAttribute('aria-label', `목표까지 ${Math.max(0, GOAL - S.pot.lv)}단계`);
+    $('phase').setAttribute('fill', T.pot.lv === 11 ? '#e0705c' : '#fbf8ea');
+    $('moon').setAttribute('aria-label', `목표까지 ${Math.max(0, GOAL - T.pot.lv)}단계`);
   };
+  const left = () => firesOf(T.d) - T.n; // 오늘의 가마에 남은 불
   // 꼭 알아야 하는 안내. 없으면 빈 글자.
   const notice = () => {
-    const lv = S.pot.lv, first = !S.gallery.length;
+    const lv = T.pot.lv, first = !S.gallery.length, fine = T.pot.grade > 2 && `${GRADE[T.pot.grade].name}입니다. 지금 팔면 ${n(price(T))}냥, 더 구우면 등급을 새로 뽑습니다.`;
     if (!kept()) return '이 브라우저가 저장을 막고 있습니다. 창을 닫으면 진행이 사라집니다.';
-    if (S.pot.broken) return sure(S) ? '확정 칸이 다 찼습니다. 금으로 이으면 다음 굽기는 반드시 성공합니다.' : `${iga(nameOf(S.pot))} 깨졌습니다. 금으로 이으면 그 자리가 금빛으로 남습니다.`;
+    if (T.mod) return T.pot.broken ? `${iga(nameOf(T.pot))} 깨졌습니다. 새 그릇으로 계속하세요.` : !T.n ? `${T.mod.say} 판 값을 모두 더해 겨룹니다.` : lv >= MAX ? '더 오를 단계가 없습니다. 팔아서 값을 챙기세요.'
+      : left() < 2 ? '마지막 불입니다. 굽고 남은 그릇은 저절로 팔립니다.' : sure(T) ? '확정 칸이 다 찼습니다. 이번 굽기는 반드시 성공합니다.' : fine || '';
+    if (T.pot.broken) return sure(T) ? '확정 칸이 다 찼습니다. 금으로 이으면 다음 굽기는 반드시 성공합니다.' : `${iga(nameOf(T.pot))} 깨졌습니다. 금으로 이으면 그 자리가 금빛으로 남습니다.`;
     if (lv >= MAX) return '더 오를 단계가 없습니다. 이 작품을 전시해 주세요.';
-    if (S.coins < cost(S)) return '냥이 모자랍니다. 팔아서 장작값을 마련하세요. 채운 확정 칸은 남습니다.';
-    if (sure(S)) return '확정 칸이 다 찼습니다. 이번 굽기는 반드시 성공합니다.';
-    if (lv >= GOAL) return `+${lv}까지 왔습니다. 전시하면 완성, 더 구우면 ${odds(S).up}%로 +${lv + 1}이 됩니다.`;
-    if (first && S.run.fires === 0) return '두드려 불을 붙이고, 바늘이 금빛 칸을 지날 때마다 또 두드려 장작을 넣으세요.';
-    if (first && S.run.fires < 3) return '구울수록 값이 오릅니다. +10까지 올려 전시하면 완성입니다.';
-    if (lv && lv === S.pot.base) return `솜씨가 늘어 +${lv}부터 빚었습니다. 첫 굽기는 공짜입니다.`;
-    if (first && lv === 4 && S.run.top === 4) return '이제부터는 깨질 수 있습니다. 깨져도 금으로 이으면 그 자리에서 이어집니다.';
-    if (first && lv === 7 && S.run.top === 7 && !S.cover) return '이제 갑발을 씌울 수 있습니다. 씌우면 이번 한 번은 깨지지 않습니다.';
-    return '';
+    if (T.coins < cost(T)) return '냥이 모자랍니다. 팔아서 장작값을 마련하세요. 채운 확정 칸은 남습니다.';
+    if (sure(T)) return '확정 칸이 다 찼습니다. 이번 굽기는 반드시 성공합니다.';
+    if (lv >= GOAL) return `+${lv}까지 왔습니다. 전시하면 완성, 더 구우면 ${odds(T).up}%로 +${lv + 1}이 됩니다.`;
+    if (first && T.run.fires === 0) return '두드려 불을 붙이고, 바늘이 금빛 칸을 지날 때마다 또 두드려 장작을 넣으세요.';
+    if (first && T.run.fires < 3) return '구울수록 값이 오릅니다. +10까지 올려 전시하면 완성입니다.';
+    if (lv && lv === T.pot.base) return `솜씨가 늘어 +${lv}부터 빚었습니다. 첫 굽기는 공짜입니다.`;
+    if (first && lv === 4 && T.run.top === 4) return '이제부터는 깨질 수 있습니다. 깨져도 금으로 이으면 그 자리에서 이어집니다.';
+    if (first && lv === 7 && T.run.top === 7 && !T.cover) return '이제 갑발을 씌울 수 있습니다. 씌우면 이번 한 번은 깨지지 않습니다.';
+    return fine || '';
   };
   const tip = () => {
     const note = notice(); if (note) return note;
-    const e = edge(S), one = S.cover ? '갑발을 씌우고 구우면' : '한 번 더 구우면';
-    return e >= 0 ? `${one} 평균 ${n(e)}냥 이득입니다${S.cover ? '(금은 따로)' : ''}.` : `${one} 평균 ${n(-e)}냥 손해입니다. 그래도 ${odds(S).up}%로 ${n(price(S, S.pot.lv + 1))}냥이 됩니다.`;
+    const e = edge(T), one = T.cover ? '갑발을 씌우고 구우면' : '한 번 더 구우면';
+    return e >= 0 ? `${one} 평균 ${n(e)}냥 이득입니다${T.cover ? '(금은 따로)' : ''}.` : `${one} 평균 ${n(-e)}냥 손해입니다. 그래도 ${odds(T).up}%로 평균 ${n(price(T, T.pot.lv + 1, mean(T.mod?.best)))}냥이 됩니다.`;
   };
+  const gain = () => T.mod?.heat || 1; // 불의 날에는 장작 효과가 두 배
   const drawOdds = (o, covered) => {
     [['oUp', o.up, '성공'], ['oStay', o.stay, '그대로'], ['oBrk', o.brk, covered ? '막음' : '깨짐']].forEach(([id, v, t]) => {
       $(id).hidden = !v; $(id).style.setProperty('--p', v); $(id).textContent = `${t} ${v}%`;
@@ -859,41 +939,48 @@ const Draw = (() => {
     $('odds').setAttribute('aria-label', `성공 ${o.up}%, 그대로 ${o.stay}%, ${covered ? '갑발이 막는 깨짐' : '깨짐'} ${o.brk}%`);
   };
   const drawPanel = () => {
-    const p = S.pot, L = LV[p.lv], o = odds(S), covered = S.cover && o.brk > 0;
-    $('coins').lastElementChild.textContent = short(S.coins);
-    $('coins').setAttribute('aria-label', `가진 냥 ${n(S.coins)}`);
+    const p = T.pot, L = LV[p.lv], o = odds(T), covered = T.cover && o.brk > 0;
+    const event = !!T.mod;
+    root.classList.toggle('daily', event); document.querySelector('h1').textContent = event ? T.mod.name : '금 간 달';
+    $('gold').hidden = $('menu').hidden = $('chips').hidden = $('cover').hidden = event; $('fires').hidden = $('leave').hidden = !event;
+    $('event').hidden = !(S.days || S.gallery.length || S.run.top > 3); $('event').classList.toggle('new', !(S.daily?.done && S.daily.d === today()));
+    $('coins').lastElementChild.textContent = short(T.coins);
+    $('coins').setAttribute('aria-label', `${event ? '오늘 판 값' : '가진 냥'} ${n(T.coins)}`);
     $('gold').lastElementChild.textContent = short(S.gold);
     $('gold').setAttribute('aria-label', `가진 금 ${n(S.gold)}, 금 얻기`);
-    $('name').textContent = nameOf(p); $('name').style.setProperty('--fit', `${Math.floor(($('panel').clientWidth - 84) / wide(nameOf(p)))}px`);
-    $('book').lastElementChild.textContent = `${total()}/${MAX * 3}`; $('lv').textContent = tag(p.lv);
+    $('name').textContent = nameOf(p); $('name').style.setProperty('--fit', `${Math.floor(($('panel').clientWidth - 134) / wide(nameOf(p)))}px`);
+    $('book').lastElementChild.textContent = `${total()}/${MAX * 3}`; $('lv').textContent = tag(p.lv); $('seal').innerHTML = seal(p.grade);
     $('feel').hidden = !L.pity;
-    $('feel').innerHTML = `확정까지 ${Array.from({ length: L.pity }, (_, i) => `<i class="${i < S.feel[p.lv] ? 'on' : ''}"></i>`).join('')}`;
-    $('feel').setAttribute('aria-label', `확정 칸 ${Math.min(L.pity, S.feel[p.lv])}/${L.pity}, 다 차면 반드시 성공`);
+    $('feel').innerHTML = `확정까지 ${Array.from({ length: L.pity }, (_, i) => `<i class="${i < T.feel[p.lv] ? 'on' : ''}"></i>`).join('')}`;
+    $('feel').setAttribute('aria-label', `확정 칸 ${Math.min(L.pity, T.feel[p.lv])}/${L.pity}, 다 차면 반드시 성공`);
     $('odds').hidden = p.broken || p.lv >= MAX;
     drawOdds(o, covered);
     $('work').hidden = p.broken; $('wreck').hidden = !p.broken;
 
-    const show = p.lv >= GOAL;
-    label($('cover'), S.cover ? '갑발 씌움' : '갑발 씌우기', L.cover ? sure(S) ? '확정이라 필요 없음' : `금 ${L.cover} · 이번에 안 깨짐` : L.brk ? `${tag(LV.findIndex(x => x.cover))}부터 씌울 수 있음` : '깨질 걱정 없는 단계');
-    $('cover').setAttribute('aria-pressed', S.cover);
+    const show = p.lv >= GOAL && !event;
+    label($('cover'), T.cover ? '갑발 씌움' : '갑발 씌우기', L.cover ? sure(T) ? '확정이라 필요 없음' : `금 ${L.cover} · 이번에 안 깨짐` : L.brk ? `${tag(LV.findIndex(x => x.cover))}부터 씌울 수 있음` : '깨질 걱정 없는 단계');
+    $('cover').setAttribute('aria-pressed', T.cover);
     $('cover').disabled = busy || !L.cover || !o.brk;
     if (armed !== 'sell') {
-      show ? label($('sell'), '전시하고 완성', `감정가 ${n(price(S))}냥`) : label($('sell'), '팔기', p.lv > p.base ? `${n(price(S))}냥 받기` : '한 번은 구워야 팔립니다');
+      show ? label($('sell'), '전시하고 완성', `감정가 ${n(price(T))}냥`) : label($('sell'), '팔기', p.lv > p.base ? `${n(price(T))}냥 받기` : '한 번은 구워야 팔립니다');
     }
     $('sell').classList.toggle('gold', show);
     $('sell').disabled = busy || (!show && p.lv <= p.base);
-    const c = cost(S), risk = show && o.brk && !covered, pay = [c ? `${n(c)}냥` : '', covered ? `금 ${L.cover}` : ''].filter(Boolean).join(' + ') || (risk ? `깨질 확률 ${o.brk}%` : '공짜');
+    if (event) { $('fires').lastElementChild.textContent = left(); $('fires').setAttribute('aria-label', `남은 불 ${left()}번`); label($('leave'), '내 가마로', '오늘 안에 이어서'); $('leave').disabled = busy; }
+    const c = cost(T), risk = show && o.brk && !covered, pay = event ? `남은 불 ${left()}번` : [c ? `${n(c)}냥` : '', covered ? `금 ${L.cover}` : ''].filter(Boolean).join(' + ') || (risk ? `깨질 확률 ${o.brk}%` : '공짜');
     waiting ? label($('fire'), '저장된 판 찾는 중', '잠시만 기다려 주세요') : p.lv >= MAX ? label($('fire'), '끝까지 올랐습니다', '전시하면 새 판을 시작합니다')
-      : label($('fire'), show ? '전시하지 않고 더 굽기' : '불 붙이기', `${pay} · ${o.up === 100 ? '이번에는 반드시 성공' : `장작 ${logs(p.lv)}개로 성공 +${logs(p.lv) * 2}%p까지`}`);
-    $('fire').disabled = waiting || p.lv >= MAX || S.coins < c;
+      : label($('fire'), show ? '전시하지 않고 더 굽기' : '불 붙이기', `${pay} · ${o.up === 100 ? '이번에는 반드시 성공' : `장작 ${logs(p.lv)}개로 성공 +${logs(p.lv) * 2 * gain()}%p까지`}`);
+    $('fire').disabled = waiting || p.lv >= MAX || T.coins < c;
 
-    if (p.broken) {
+    $('fixGold').hidden = $('fixAd').hidden = event;
+    if (p.broken && event) $('sweep').innerHTML = `<span>새 그릇으로 계속<small>${tag(T.mod.base || 0)}부터 다시</small></span><span>남은 불 ${left()}번</span>`;
+    else if (p.broken) {
       const lack = L.fix - S.gold;
       $('fixGold').innerHTML = `<span>금으로 잇기<small>${tag(p.lv)} 그대로, 값 +${Engine.SEAM}%</small></span><span>${lack > 0 ? `금 ${lack}개 모자람` : `금 ${L.fix}`}</span>`;
-      const left = Engine.AD_FIX - S.run.adFixes, can = p.lv >= Engine.AD_FIX_FROM;
+      const left = Engine.AD_FIX - T.run.adFixes, can = p.lv >= Engine.AD_FIX_FROM;
       $('fixAd').innerHTML = `<span>광고 보고 붙이기<small>${can ? `${tag(p.lv - Engine.AD_DROP)}까지 낮아짐` : `${tag(Engine.AD_FIX_FROM)}부터 쓸 수 있음`}</small></span><span>이번 판 ${left}번 남음</span>`;
       $('fixAd').disabled = !left || !can;
-      if (armed !== 'sweep') $('sweep').innerHTML = `<span>조각 줍고 새로 빚기<small>${skill(S) ? `솜씨가 늘어 ${tag(skill(S))}부터` : '처음부터 다시'}</small></span><span>금 ${Engine.SWEEP}개 받음</span>`;
+      if (armed !== 'sweep') $('sweep').innerHTML = `<span>조각 줍고 새로 빚기<small>${skill(T) ? `솜씨가 늘어 ${tag(skill(T))}부터` : '처음부터 다시'}</small></span><span>금 ${Engine.SWEEP}개 받음</span>`;
     }
   };
   const render = () => { drawPot(); drawMoon(); drawPanel(); say(tip()); };
@@ -937,20 +1024,20 @@ const Draw = (() => {
   // ── 굽기: 첫 터치로 불을 붙이고, 바늘이 금빛 칸을 지날 때마다 두드려 장작을 넣는다 ──────
   let stoke = null, rest = 0;
   const PACE = 14; // 바늘이 한 칸(전체 100칸) 가는 시간, ms
-  const canFire = () => !(busy || locked || waiting || stoke || S.pot.broken || $('fire').disabled || $('dlg').open);
+  const canFire = () => !(busy || locked || waiting || stoke || T.pot.broken || $('fire').disabled || $('dlg').open);
   const tap = () => {
     if (stoke) return feed();
     const t = performance.now();
     // 깨질 수 있는 단계에서는 앞 굽기의 연타가 다음 굽기로 이어지지 않게, 손이 한 번 멈춘 뒤에 받는다.
-    if (busy || t < rest) { if (LV[S.pot.lv].brk) rest = t + 300; return; }
+    if (busy || t < rest) { if (LV[T.pot.lv].brk) rest = t + 300; return; }
     if (!canFire()) return;
     disarm(); snd.wake(); snd.roar(true); buzz(8);
-    const z = zone(S), track = $('heat'), len = track.getTotalLength();
+    const z = zone(T), track = $('heat'), len = track.getTotalLength();
     const arc = (c, half, col, w) => `<path d="${track.getAttribute('d')}" pathLength="100" stroke="${col}" stroke-width="${w}" stroke-dasharray="0 ${c - half} ${half * 2} 200"/>`;
     $('zones').innerHTML = z.at.map(c => `<g>${arc(c, z.near, '#f5dc9a', 12)}${arc(c, z.hit, '#dfae35', 19)}</g>`).join('');
     stoke = { t0: t, z, track, len, heat: 0, count: 0, used: [], raf: 0 };
     root.classList.add('aim'); root.style.setProperty('--blaze', .15); throwLog(0);
-    $('sell').disabled = $('cover').disabled = true;
+    $('sell').disabled = $('cover').disabled = $('leave').disabled = true;
     label($('fire'), '장작 넣기', '금빛 칸마다 두드리세요. 그냥 두면 꺼집니다');
     const step = () => {
       if (!stoke) return;
@@ -968,11 +1055,11 @@ const Draw = (() => {
     const gap = s.z.at.map((c, i) => s.used.includes(i) ? 1e9 : Math.abs(h - c)), i = gap.indexOf(Math.min(...gap)), pts = gap[i] <= s.z.hit ? 2 : gap[i] <= s.z.near ? 1 : 0;
     if (pts) { s.used.push(i); $('zones').children[i].lastElementChild.classList.add(`g${pts}`); }
     s.heat += pts; s.count++;
-    const all = s.z.at.length, o = odds(S, s.heat), q = s.track.getPointAtLength(s.len * Math.min(100, h) / 100);
+    const all = s.z.at.length, o = odds(T, s.heat), q = s.track.getPointAtLength(s.len * Math.min(100, h) / 100);
     root.style.setProperty('--blaze', .15 + .85 * s.heat / (all * 2));
     throwLog(pts); snd.log(pts, s.count - 1); buzz(pts > 1 ? 18 : 8); flash($('kiln'), 'thump', 180);
-    bit(`<text>${pts ? `+${pts}%p` : '빗나감'}</text>`, [{ transform: `translate(${q.x}px, ${q.y - 16}px)`, opacity: 1 }, { transform: `translate(${q.x}px, ${q.y - 62}px)`, opacity: 0 }], 700);
-    drawOdds(o, S.cover && o.brk > 0);
+    bit(`<text>${pts ? `+${pts * gain()}%p` : '빗나감'}</text>`, [{ transform: `translate(${q.x}px, ${q.y - 16}px)`, opacity: 1 }, { transform: `translate(${q.x}px, ${q.y - 62}px)`, opacity: 0 }], 700);
+    drawOdds(o, T.cover && o.brk > 0);
     label($('fire'), '장작 넣기', `장작 ${s.count}/${all} · 성공 ${o.up}%`);
     if (s.count >= all) shut();
   };
@@ -985,18 +1072,18 @@ const Draw = (() => {
   const shut = () => { const { heat } = stoke; cancelAnimationFrame(stoke.raf); stoke = null; bake(heat); };
   const bake = async heat => {
     snd.wake();
-    const from = S.pot.lv, full = logs(from) * 2, safe = odds(S).up === 100, kb = document.activeElement === $('fire'), ev = go('fire', { heat });
+    const from = T.pot.lv, full = logs(from) * 2, safe = odds(T).up === 100, kb = document.activeElement === $('fire'), ev = go('fire', { heat });
     const clear = () => { snd.roar(false); root.classList.remove('aim', 'hot', 'shut'); root.style.setProperty('--blaze', 0); };
     if (!ev) { clear(); if (!locked) render(); return; }
     busy = true; $('fire').disabled = true;
-    label($('fire'), '굽는 중', safe ? '반드시 성공' : `불 조절로 성공 +${heat}%p`);
-    say(heat >= full ? '더할 나위 없는 불입니다.' : heat * 2 >= full ? '불길이 좋습니다.' : '불이 약합니다. 다음에는 금빛 칸을 노려 보세요.');
+    label($('fire'), '굽는 중', safe ? '반드시 성공' : `불 조절로 성공 +${heat * gain()}%p`);
+    say(heat >= full ? '완벽한 불입니다. 오르면 평작은 나오지 않습니다.' : heat * 2 >= full ? '불길이 좋습니다.' : '불이 약합니다. 다음에는 금빛 칸을 노려 보세요.');
     if (heat >= full) snd.tone(1568, .05, .6, .09);
     root.classList.add('hot', 'shut'); setTimeout(() => root.classList.remove('aim'), 160);
     await wait(calm.matches ? 250 : from < 4 ? 420 : 560 + from * 60);
     clear();
     if (ev.type === 'break') {
-      const p = S.pot;
+      const p = T.pot;
       $('pot').innerHTML = Draw.pot(p.lv, p.seams, p.crack, p.form); $('pot').classList.remove('broken');
       await wait(180);
       $('pot').classList.add('broken'); snd.crash(); buzz([40, 30, 90]); flash($('kiln'), 'jolt', 400); pop('깨졌다');
@@ -1004,20 +1091,23 @@ const Draw = (() => {
     } else {
       drawPot();
       if (ev.type === 'up') {
-        const { form } = S.pot;
+        const { form, grade } = T.pot;
         flash($('pot'), 'new', 600); snd.up(ev.lv); buzz(30);
-        sparks(180, 210, 8 + ev.lv * 3 + form * 8, [['#fff3c4', '#f0bf45'], ['#8ff0c8', '#fff3c4'], ['#ff8ad4', '#8fd0ff', '#ffe08a']][form], 110 + ev.lv * 6);
-        pop(nameOf(S.pot), `${tag(ev.lv)}${ev.found ? ', 도감에 처음 담았습니다' : ''}`, form);
+        sparks(180, 210, 8 + ev.lv * 3 + form * 8 + grade * 6, [['#fff3c4', '#f0bf45'], ['#8ff0c8', '#fff3c4'], ['#ff8ad4', '#8fd0ff', '#ffe08a']][form], 110 + ev.lv * 6);
+        pop(nameOf(T.pot), `${seal(grade)} ${tag(ev.lv)}${ev.found ? ', 도감에 처음 담았습니다' : ev.mark ? ', 도감 등급이 올랐습니다' : ''}`, form);
+        if (grade > 2) { setTimeout(() => snd.gold(), 260); buzz([30, 40, 60]); }
         if (ev.found) flash($('book'), 'thump', 180);
       } else { snd.stay(); pop(ev.type === 'saved' ? '갑발이 막았다' : '그대로'); }
       await wait(320);
     }
     idle();
     if (ev.perk !== undefined) { snd.gold(); say(`도감 능력이 올랐습니다. ${perkText(ev.perk, perk(S, ev.perk))}`); }
-    else if (ev.found && !notice()) say(FORMS[S.pot.lv][S.pot.form][1]);
-    if (S.pot.broken) hush(700);
-    if (kb) (S.pot.broken ? $('fixGold') : $('fire')).focus({ preventScroll: true });
+    else if (ev.found && !notice()) say(FORMS[T.pot.lv][T.pot.form][1]);
+    if (ev.done) return finale();
+    if (T.pot.broken) hush(700);
+    if (kb) (T.pot.broken ? $('fixGold') : $('fire')).focus({ preventScroll: true });
   };
+  const finale = async () => { busy = true; await wait(900); busy = false; if (!go('leave')) return; render(); snd.up(12); hush(700); event(S.daily); };
   const idle = () => { busy = false; if (pending) { const s = pending; pending = null; if (s.rev > S.rev) return adopt(s); } render(); };
 
   const fire = $('fire');
@@ -1029,28 +1119,29 @@ const Draw = (() => {
     e.preventDefault(); if (!e.repeat) tap();
   });
   // 화면 낭독기처럼 누름 없이 click만 보내는 도구: 박자를 맞추지 않아도 근접만큼 쳐 준다.
-  fire.addEventListener('click', e => { if (e.detail === 0 && !e.pointerType && canFire()) { disarm(); bake(logs(S.pot.lv)); } });
+  fire.addEventListener('click', e => { if (e.detail === 0 && !e.pointerType && canFire()) { disarm(); bake(logs(T.pot.lv)); } });
   addEventListener('blur', () => quench('취소했습니다. 아무것도 쓰지 않았습니다.'));
   document.addEventListener('visibilitychange', () => { if (document.hidden) { quench(); snd.ctx?.suspend?.(); } else last = performance.now(); });
 
   const guard = f => () => { if (!busy && !stoke && !locked) f(); };
-  $('cover').onclick = guard(() => { if (go('cover')) { drawPanel(); say(tip()); } else if (LV[S.pot.lv].cover > S.gold) shop(`갑발에 금 ${LV[S.pot.lv].cover}개가 필요합니다.`); });
+  $('cover').onclick = guard(() => { if (go('cover')) { drawPanel(); say(tip()); } else if (LV[T.pot.lv].cover > S.gold) shop(`갑발에 금 ${LV[T.pot.lv].cover}개가 필요합니다.`); });
   $('sell').onclick = guard(() => {
-    if (S.pot.lv >= GOAL) return exhibit();
-    if (S.pot.lv >= 7 && !confirmTap('sell', `${n(price(S))}냥에 팔까요?`)) return;
+    if (T.pot.lv >= GOAL && !T.mod) return exhibit();
+    if ((T.pot.lv >= 7 || (T.pot.lv > 3 && T.pot.grade > 2)) && !confirmTap('sell', `${n(price(T))}냥에 팔까요?`)) return;
     const ev = go('sell'); if (!ev) return render();
     snd.coin(); pop(`+${n(ev.won)}냥`); render(); flash($('pot'), 'new', 600);
   });
   $('fixGold').onclick = guard(() => {
-    const need = LV[S.pot.lv].fix;
-    if (S.gold < need) return shop(`${nameOf(S.pot)} ${tag(S.pot.lv)} 잇기에는 금 ${need}개가 필요합니다.`);
+    const need = LV[T.pot.lv].fix;
+    if (S.gold < need) return shop(`${nameOf(T.pot)} ${tag(T.pot.lv)} 잇기에는 금 ${need}개가 필요합니다.`);
     if (go('fixGold')) mend('금으로 이었다');
   });
   $('fixAd').onclick = guard(() => ad('fixAd', () => { if (go('fixAd')) mend('다시 붙였다'); }));
   $('sweep').onclick = guard(() => {
-    if (S.pot.lv >= 7 && !confirmTap('sweep', `${tag(S.pot.lv)} 조각을 버릴까요?`)) return;
+    if (T.pot.lv >= 7 && !T.mod && !confirmTap('sweep', `${tag(T.pot.lv)} 조각을 버릴까요?`)) return;
     if (go('sweep')) { disarm(); render(); flash($('pot'), 'new', 600); }
   });
+  $('leave').onclick = guard(() => { if (go('leave')) { disarm(); render(); } });
   const mend = async text => {
     busy = true; disarm();
     $('pot').classList.remove('broken'); snd.gold(); buzz([15, 40, 15]);
@@ -1102,56 +1193,141 @@ const Draw = (() => {
     const g = ev.piece, gold = g.seams.filter(s => s.g).length;
     snd.up(12); render(); hush(700);
     open(gold ? '금 간 달이 떴습니다' : '흠 없는 달이 떴습니다', `<div id="end">${view(g.lv, g.seams, g.form)}</div>
-      <p><b>${nameOf(g)} ${tag(g.lv)}</b>. ${g.worth > best && best ? '지금까지 가장 값진 작품입니다. ' : ''}${gold ? `금으로 이은 자리 ${gold}곳이 이 그릇의 이야기가 되었습니다.` : '한 번도 금으로 잇지 않고 완성했습니다.'} 완성 선물로 금 ${Engine.DONE_GOLD}개를 드립니다. 새 판은 냥 ${Engine.START.coins}으로 시작하고, 금, 도감, 작품은 남습니다.</p>
+      <p>${seal(g.grade)} <b>${nameOf(g)} ${tag(g.lv)}</b>. ${g.worth > best && best ? '지금까지 가장 값진 작품입니다. ' : ''}${gold ? `금으로 이은 자리 ${gold}곳이 이 그릇의 이야기가 되었습니다.` : '한 번도 금으로 잇지 않고 완성했습니다.'} 완성 선물로 금 ${Engine.DONE_GOLD}개를 드립니다. 새 판은 냥 ${Engine.START.coins}으로 시작하고, 금, 도감, 작품은 남습니다.</p>
       <dl><dt>감정가</dt><dd>${n(g.worth)}냥</dd><dt>걸린 시간</dt><dd>${clock(g.ms)}</dd><dt>구운 횟수</dt><dd>${n(g.fires)}번(깨짐 ${n(g.breaks)}번)</dd></dl>
       <button class="main" data-new>새 판 시작</button><button class="btn" data-shelf>전시장 보기</button>`);
-    on('[data-new]', () => dlg.close()); on('[data-shelf]', shelf);
+    on('[data-new]', () => dlg.close()); on('[data-shelf]', () => shelf()); board.post();
   };
-  const shelf = () => open('전시장', S.gallery.length ? `<div id="shelf">${[...S.gallery].sort((a, b) => b.worth - a.worth).map(g => { const d = new Date(g.at); return `<figure>${view(g.lv, g.seams, g.form)}<figcaption><b>${n(g.worth)}냥</b><br>${nameOf(g)}<br>${clock(g.ms)}, ${d.getMonth() + 1}월 ${d.getDate()}일</figcaption></figure>`; }).join('')}</div>` : `<p>아직 전시한 그릇이 없습니다. +10까지 구워 첫 작품을 남겨 보세요.</p>`);
+  const figure = (g, who) => `<figure>${view(g.lv, g.seams, g.form)}<figcaption>${seal(g.grade)} <b>${n(g.worth)}냥</b><br>${nameOf(g)}<br>${who}</figcaption></figure>`;
+  const shelf = all => {
+    open('전시장', `<div class="row"><button class="btn" data-mine aria-pressed="${!all}">내 작품</button><button class="btn" data-all aria-pressed="${!!all}">모두의 걸작</button></div>${all ? '<div id="people"></div>' : S.gallery.length ? `<div id="shelf">${[...S.gallery].sort((a, b) => b.worth - a.worth).map(g => { const d = new Date(g.at); return figure(g, `${clock(g.ms)}, ${d.getMonth() + 1}월 ${d.getDate()}일`); }).join('')}</div>` : '<p>아직 전시한 그릇이 없습니다. +10까지 구워 첫 작품을 남겨 보세요.</p>'}`);
+    on('[data-mine]', () => shelf()); on('[data-all]', () => shelf(true));
+    if (all) people(c => c.where('worth', '>', 0).orderBy('worth', 'desc').limit(30), es => es.filter(e => e.piece).map(e => figure(e.piece, `${nickOf(e.nick)}${e.me ? ' (나)' : ''}`)).join(''), 'shelf', '아직 걸린 작품이 없습니다. 첫 걸작의 주인이 되어 보세요.', () => shelf(true));
+  };
+
+  // ── 함께 즐기기: 오늘의 순위와 모두의 걸작 ─────────────────
+  // 남이 쓴 글자는 한 자도 화면에 넣지 않는다. 별명은 낱말 번호로, 점수는 손놀림 기록으로 받아 여기서 다시 만들어 보여 준다.
+  // 낱말의 순서를 바꾸면 이미 정한 별명이 바뀐다. 늘릴 때도 개수가 달라지면 바뀌므로 그대로 둔다.
+  const WHO = [['졸린', '성급한', '배고픈', '불타는', '소심한', '용감한', '엉뚱한', '느긋한', '월요일의', '새벽의', '전생의', '수상한', '우아한', '까칠한', '반짝이는', '말 많은'], ['도공', '장작', '가마', '두꺼비', '호랑이', '고양이', '감자', '붕어빵', '선인장', '달토끼', '주전자', '도깨비', '만두', '화산', '오리', '공룡']];
+  const nickOf = k => `${WHO[0][k[0] % 16]} ${WHO[1][k[1] % 16]} ${k[2] % 90 + 10}`;
+  const LINK = 'https://claude.ai/artifact/VcV8RyDmPaYET4xGuMqHvD';
+  const soon = p => Promise.race([p, wait(10000).then(() => { throw new Error('응답 없음'); })]);
+  const board = {
+    col: null, me: '', line: Promise.resolve(),
+    start(db, id) { this.col = db.collection('board'); this.me = id; this.post(); },
+    // 별명을 정한 사람만, 내용이 바뀌었을 때만 올린다. 내 자리(board/<내 id>) 하나를 덮어쓴다.
+    post() {
+      return this.line = this.line.then(async () => {
+        if (!this.col || !S.nick) return true;
+        const e = S.daily?.done ? S.daily : null, g = S.gallery.reduce((a, x) => x.worth > (a?.worth || 0) ? x : a, null);
+        const body = { nick: S.nick, d: e?.d || '', log: e?.log || '', score: e?.coins || 0, worth: g?.worth || 0, piece: g ? [g.lv, g.form, g.grade, ...g.seams.filter(s => s.g).slice(0, 5).map(s => s.c)] : [] }, j = this.me + JSON.stringify(body);
+        if (disk.read(KEY + '.post') === j) return true;
+        try { await soon(this.col.doc(this.me).set(body)); try { localStorage.setItem(KEY + '.post', j); } catch { /* 다음에 한 번 더 올릴 뿐이다 */ } return true; } catch { return false; }
+      });
+    },
+    async quit() { await soon(this.col.doc(this.me).delete()); try { localStorage.removeItem(KEY + '.post'); } catch { /* 저장 불가 */ } go('nick', { nick: null }); },
+    async list(q) { return (await soon(q(this.col).get())).docs.map(d => entry(d.id, d.data())).filter(Boolean); },
+  };
+  // 남의 기록 검사: 점수는 그대로 다시 구워 맞을 때만, 작품은 그 단계와 등급에서 나올 수 있는 값일 때만 믿는다.
+  const entry = (id, x) => {
+    try {
+      const num = v => Number.isSafeInteger(v) && v >= 0 ? v : 0, day = replay(String(x.d), String(x.log)), [lv, form, grade, ...cs] = Array.from(x.piece || [], num), worth = num(x.worth);
+      const ok = lv >= GOAL && lv <= MAX && form < 3 && grade < 5 && worth > 0 && worth <= LV[lv].sell * GRADE[grade].x * 1.66 + 1;
+      return { me: id === board.me, nick: [0, 1, 2].map(i => num(x.nick?.[i])), day: day?.done && day.coins === x.score ? day : null, piece: ok ? { lv, form, grade, worth, seams: cs.slice(0, 5).map(c => ({ g: 1, c: c >>> 0 })) } : null };
+    } catch { return null; }
+  };
+  // 순위나 걸작을 불러와 #people에 채운다. 별명이 없으면 먼저 별명을 정하게 한다.
+  const people = async (q, html, id, empty, again) => {
+    const box = $('people'), put = s => { if (box.isConnected) box.innerHTML = s; return box.isConnected; };
+    if (!board.col) return put('<p class="note">claude.ai에 로그인하고 열면 다른 사람의 기록이 여기에 보입니다. 방금 열었다면 잠시 뒤에 다시 눌러 주세요.</p>');
+    put('<p class="note">불러오는 중입니다.</p>');
+    let sent = true, list = '';
+    try { sent = await board.post(); const s = html(await board.list(q)); list = s ? `<div id="${id}">${s}</div>` : `<p>${empty}</p>`; } catch { list = '<p>기록을 불러오지 못했습니다. 연결을 확인하고 다시 눌러 주세요.</p><button class="btn" data-again>다시 불러오기</button>'; }
+    let k = [0, 1, 2].map(() => seed() >>> 8);
+    if (!put(`${list}${!sent ? '<p class="note">내 기록을 올리지 못했습니다. 보기만 할 수 있는 계정이거나 연결이 끊겼습니다.</p>' : ''}${S.nick
+      ? `<p class="note">내 별명은 ${nickOf(S.nick)}입니다.</p><button class="btn" data-quit>별명과 내 기록 내리기</button>`
+      : `<div class="join"><p>별명을 정하면 함께 겨룰 수 있습니다. 이 페이지를 여는 사람에게 별명, 오늘의 점수, 가장 값진 작품이 보입니다. 이름은 올리지 않습니다.</p><b id="nk">${nickOf(k)}</b><div class="row"><button class="btn" data-roll>다른 별명</button><button class="btn gold" data-join>이 별명으로 올리기</button></div></div>`}`)) return;
+    on('[data-again]', again);
+    on('[data-roll]', () => { k = k.map(() => seed() >>> 8); $('nk').textContent = nickOf(k); });
+    on('[data-join]', () => { if (go('nick', { nick: k })) again(); });
+    on('[data-quit]', async b => { b.disabled = true; try { await board.quit(); again(); } catch { b.disabled = false; b.textContent = '내리지 못했습니다. 다시 눌러 주세요'; } });
+  };
+  const DOT = { p: ['성공', '🟦'], t: ['그대로', '⬜'], r: ['깨짐', '🟥'], e: ['판매', '🟨'] };
+  const dayName = d => `${+d.slice(5, 7)}월 ${+d.slice(8)}일 ${modOf(d).name}`;
+  // e: 방금 끝낸 가마(자정을 넘겨 끝내면 어제 것이다). 없으면 오늘 것.
+  const event = (e = S.daily?.d === today() ? S.daily : null) => {
+    const d = e ? e.d : today(), m = modOf(d), next = modOf(new Date(Date.parse(d) + 864e5).toISOString().slice(0, 10)), trail = e ? [...e.trail].filter(c => DOT[c]) : [];
+    open('오늘의 가마', `<div class="perk day"><b>${dayName(d)}</b><b>불 ${firesOf(d)}번</b><small>${m.say}</small></div>
+      ${e?.done ? `<div id="score"><b>${n(e.coins)}냥</b>${e.best ? `<span>${view(e.best.lv, [], e.best.form)}</span><small>${seal(e.best.grade)} ${tag(e.best.lv)} ${nameOf(e.best)}</small>` : ''}</div>
+      <div id="trail" role="img" aria-label="${Object.keys(DOT).map(c => `${DOT[c][0]} ${trail.filter(x => x === c).length}번`).join(', ')}">${trail.map(c => `<i class="${c}"></i>`).join('')}</div>
+      <button class="btn gold" data-copy>결과 복사해서 자랑하기</button>${d === today() ? '' : '<button class="main" data-next>오늘의 불 보러 가기</button>'}`
+      : `<p>불 ${firesOf(d)}번으로 굽고 팔아, 판 값을 모두 더한 점수로 겨룹니다. <b>몇 번째 불이 잘되는지는 오늘 누구에게나 똑같습니다.</b> 언제 팔고 언제 버틸지가 실력입니다.</p><p class="note">깨지면 그 그릇의 값은 사라집니다. 냥과 금은 쓰지 않고, 도감 능력도 빼고 겨룹니다. 구워 낸 것은 도감에 담기고, 끝까지 하면 금 ${DAY_GOLD}개를 드립니다.</p>
+      <button class="main" data-in>${e ? '이어서 굽기' : '오늘의 불 받기'}<small>남은 불 ${firesOf(d) - (e?.n || 0)}번</small></button>`}
+      <h3>${d === today() ? '오늘의 순위' : '그날의 순위'}</h3><div id="people"></div>
+      <p class="note">${S.days ? `지금까지 ${S.days}번 끝냈고 최고 점수는 ${n(S.dayBest)}냥입니다. ` : ''}내일은 ${next.name}입니다. ${next.say} 한국 시각 자정에 바뀝니다.</p>`);
+    on('[data-in]', () => { if (go('enter')) { dlg.close(); render(); flash($('pot'), 'new', 600); } else event(); });
+    on('[data-next]', () => event());
+    on('[data-copy]', async b => {
+      const text = `금 간 달, ${dayName(d)}\n${n(e.coins)}냥${e.best ? `, 최고작 ${tag(e.best.lv)} ${GRADE[e.best.grade].name} ${nameOf(e.best)}` : ''}\n${trail.map(c => DOT[c][1]).join('')}\n${LINK}`;
+      b.textContent = await copy(text) ? '복사했습니다. 붙여 넣어 자랑하세요' : '복사하지 못했습니다. 아래 글을 길게 눌러 복사하세요';
+      if (b.textContent.startsWith('복사하지') && !$('raw')) { const p = document.createElement('p'); p.id = 'raw'; p.textContent = text; b.after(p); }
+    });
+    people(c => c.where('d', '==', d).orderBy('score', 'desc').limit(100), es => {
+      const a = es.filter(x => x.day), at = x => 1 + a.filter(y => y.day.coins > x.day.coins).length;
+      return a.filter((x, i) => i < 20 || x.me).map(x => `<div class="${x.me ? 'me' : ''}"><b>${at(x)}</b><span>${nickOf(x.nick)}${x.me ? ' (나)' : ''}<small>${x.day.best ? `${tag(x.day.best.lv)} ${GRADE[x.day.best.grade].name} ${nameOf(x.day.best)}` : ''}</small></span><b>${n(x.day.coins)}냥</b></div>`).join('');
+    }, 'rank', '아직 순위에 오른 사람이 없습니다.', () => event(e));
+  };
+  const copy = async text => {
+    try { await navigator.clipboard.writeText(text); return true; } catch { /* 막힌 곳에서는 옛 방법으로 */ }
+    const a = document.createElement('textarea'); a.value = text; a.readOnly = true; a.style.cssText = 'position:absolute;opacity:0'; $('dbody').append(a); a.select();
+    let ok = false; try { ok = document.execCommand('copy'); } catch { /* 복사 불가 */ } a.remove(); return ok;
+  };
   const total = () => KIND.reduce((a, _, k) => a + found(S, k), 0);
   const book = () => {
-    open('도감', `<p class="note">단계가 오를 때마다 세 가지 가운데 하나가 나옵니다. 종류마다 ${PERK_AT}점을 모을 때 능력이 오르고, 새 판에서도 남습니다.</p>
+    open('도감', `<p class="note">단계가 오를 때마다 세 가지 가운데 하나가 나옵니다. 종류마다 ${PERK_AT}점을 모을 때 능력이 오르고, 새 판에서도 남습니다. 도장은 지금까지 가장 좋았던 등급입니다.</p>
       <div id="perks">${KIND.map((k, i) => { const c = found(S, i), v = perk(S, i); return `<div class="perk k${i}"><b>${k}</b><b>${c}/${MAX}</b><small>${v ? perkText(i, v) : '아직 능력 없음'}</small><small>${c < MAX ? `${PERK_AT - c % PERK_AT}점 더 모으면 ${perkText(i, v + PERK[i])}` : '모두 모았습니다'}</small></div>`; }).join('')}</div>
-      <div id="cards">${LV.slice(1).map((_, i) => KIND.map((k, f) => { const lv = i + 1, ok = seen(S, lv, f); return `<button type="button" class="k${f} ${ok ? '' : 'un'}" data-card="${lv},${f}">${view(lv, [], f)}<span>${tag(lv)}<br>${ok ? FORMS[lv][f][0] : '아직 못 본 것'}</span></button>`; }).join('')).join('')}</div>`);
+      <div id="cards">${LV.slice(1).map((_, i) => KIND.map((k, f) => { const lv = i + 1, ok = seen(S, lv, f); return `<button type="button" class="k${f} ${ok ? '' : 'un'}" data-card="${lv},${f}">${ok ? seal(S.marks[lv * 3 + f]) : ''}${view(lv, [], f)}<span>${tag(lv)}<br>${ok ? FORMS[lv][f][0] : '아직 못 본 것'}</span></button>`; }).join('')).join('')}</div>`);
     on('[data-card]', e => {
       const [lv, f] = e.dataset.card.split(',').map(Number), ok = seen(S, lv, f), at = $('dbody').scrollTop;
-      open(ok ? FORMS[lv][f][0] : '아직 못 본 것', `<div id="end" ${ok ? '' : 'class="un"'}>${view(lv, [], f)}</div><p>${ok ? FORMS[lv][f][1] : lv < GOAL ? `${tag(lv)}에 오를 때 ${FORM_P[f]}%로 나옵니다.` : `${tag(lv)}에 오르면 못 본 것부터 나옵니다.`}</p><p class="note">${KIND[f]}, ${tag(lv)}</p><button class="btn" data-back>도감으로</button>`);
+      open(ok ? FORMS[lv][f][0] : '아직 못 본 것', `<div id="end" ${ok ? '' : 'class="un"'}>${view(lv, [], f)}</div><p>${ok ? FORMS[lv][f][1] : lv < GOAL ? `${tag(lv)}에 오를 때 ${FORM_P[f]}%로 나옵니다.` : `${tag(lv)}에 오르면 못 본 것부터 나옵니다.`}</p><p class="note">${KIND[f]}, ${tag(lv)}${ok ? `. 가장 좋았던 등급은 ${GRADE[S.marks[lv * 3 + f]].name}입니다.` : ''}</p><button class="btn" data-back>도감으로</button>`);
       on('[data-back]', () => { book(); $('dbody').scrollTop = at; });
     });
   };
   const table = () => {
-    const now = S.pot.lv, tr = (i, c) => `<tr${i === now ? ' class="now"' : ''}><td>${tag(i)}</td>${c.map(x => `<td>${x}</td>`).join('')}</tr>`;
-    open('확률과 값', `<h3>한 번 구울 때의 확률</h3><table><thead><tr><th>지금 단계</th><th>성공</th><th>그대로</th><th>깨짐</th><th>확정</th></tr></thead><tbody>${LV.slice(0, MAX).map((L, i) => tr(i, [0, 99].map(h => rate(S, i, h)).reduce((a, b) => a.up === b.up ? [`${a.up}%`, `${a.stay}%`] : [`${a.up}~${b.up}%`, `${b.stay}~${a.stay}%`]).concat(`${L.brk}%`, L.pity ? `${L.pity}칸` : '없음'))).join('')}</tbody></table>
+    const now = T.pot.lv, tr = (i, c) => `<tr${i === now ? ' class="now"' : ''}><td>${tag(i)}</td>${c.map(x => `<td>${x}</td>`).join('')}</tr>`;
+    open('확률과 값', `<h3>한 번 구울 때의 확률</h3><table><thead><tr><th>지금 단계</th><th>성공</th><th>그대로</th><th>깨짐</th><th>확정</th></tr></thead><tbody>${LV.slice(0, MAX).map((L, i) => tr(i, [0, 99].map(h => rate(T, i, h)).reduce((a, b) => a.up === b.up ? [`${a.up}%`, `${a.stay}%`] : [`${a.up}~${b.up}%`, `${b.stay}~${a.stay}%`]).concat(`${L.brk}%`, L.pity ? `${L.pity}칸` : '없음'))).join('')}</tbody></table>
       <p class="note">성공의 앞 숫자는 장작이 모두 빗나갔을 때, 뒤 숫자는 모두 금빛 칸에 맞았을 때입니다. 장작은 +3까지 2개, +9까지 3개, 그 위는 4개이고, 하나마다 금빛 칸은 +2%p, 옆의 연한 칸은 +1%p입니다. 오른 만큼 ‘그대로’가 줄고, 깨질 확률은 바뀌지 않습니다.</p>
       <p class="note">확정 칸은 실패하면 1칸, 깨지거나 갑발이 막으면 2칸 찹니다. 다 채우면 그 단계의 다음 굽기는 100% 성공하고, 성공하면 비워집니다. 단계마다 따로 쌓이며 그릇이 깨져도 남고, 전시하면 새로 시작합니다.</p>
       <p class="note">갑발을 씌우면 그 굽기에서 깨질 확률이 모두 ‘그대로’로 바뀝니다. 금은 결과와 상관없이 구울 때 한 번 쓰고, 확정 성공일 때는 씌울 수 없습니다.</p>
       <h3>오를 때 나오는 것</h3><p class="note">${KIND.map((k, i) => `${k} ${FORM_P[i]}%`).join(', ')}입니다. +10부터는 아직 못 본 것이 남아 있으면 그중에서 나옵니다. 무엇이 나오든 값과 확률은 같습니다.</p>
+      <h3>등급</h3><table><thead><tr><th>등급</th><th>보통 불</th><th>완벽한 불</th><th>파는 값</th></tr></thead><tbody>${GRADE.map((g, i) => `<tr><td>${seal(i)}</td><td>${g.p}%</td><td>${grades(true)[i]}%</td><td>${g.x}배</td></tr>`).join('')}</tbody></table>
+      <p class="note">오를 때마다 새로 뽑고, 앞의 등급은 이어지지 않습니다. 완벽한 불은 장작을 모두 금빛 칸에 넣은 불입니다. ‘그대로’이거나 깨졌다 이으면 등급은 그대로입니다. 새로 빚은 그릇은 평작입니다. 오늘의 가마에서는 요일 규칙이 더해집니다.</p>
       <h3>단계별 값</h3><table><thead><tr><th>단계</th><th>굽기</th><th>팔기</th><th>금수선</th><th>갑발</th></tr></thead><tbody>${LV.map((L, i) => tr(i, [i < MAX ? n(L.cost * (1 - perk(S, 1) / 100)) : '', n(L.sell * (1 + perk(S, 0) / 100)), L.fix ? `금 ${L.fix}` : '', L.cover ? `금 ${L.cover}` : ''])).join('')}</tbody></table>
-      <p class="note">${KIND.some((_, k) => perk(S, k)) ? '두 표 모두 지금의 도감 능력이 반영된 값입니다. ' : ''}굽기와 팔기는 냥입니다. 새 그릇은 이번 판의 최고 단계가 +3, +6, +9에 닿을 때마다 한 단계 위에서 시작하고, 그 첫 단계는 공짜로 굽습니다. +10부터는 굽는 값이 없습니다. 금빛 자국 하나마다 파는 값이 ${Engine.SEAM}% 오르고 ${Engine.SEAM_MAX}줄까지 쌓입니다. +10부터는 팔지 않고 전시합니다. 광고로 붙이면 ${Engine.AD_DROP}단계 낮아지고, ${tag(Engine.AD_FIX_FROM)}부터 한 판에 ${Engine.AD_FIX}번까지입니다.</p>`);
+      <p class="note">${KIND.some((_, k) => perk(S, k)) ? '두 표 모두 지금의 도감 능력이 반영된 값입니다. ' : ''}굽기와 팔기는 냥이고, 팔기는 평작의 값입니다. 새 그릇은 이번 판의 최고 단계가 +3, +6, +9에 닿을 때마다 한 단계 위에서 시작하고, 그 첫 단계는 공짜로 굽습니다. +10부터는 굽는 값이 없습니다. 금빛 자국 하나마다 파는 값이 ${Engine.SEAM}% 오르고 ${Engine.SEAM_MAX}줄까지 쌓입니다. +10부터는 팔지 않고 전시합니다. 광고로 붙이면 ${Engine.AD_DROP}단계 낮아지고, ${tag(Engine.AD_FIX_FROM)}부터 한 판에 ${Engine.AD_FIX}번까지입니다.</p>`);
     $('dbody').querySelector('.now')?.scrollIntoView({ block: 'nearest' });
   };
-  const record = () => open('내 기록', `<dl><dt>이번 판 시간</dt><dd>${clock(S.run.ms)}</dd><dt>이번 판 굽기</dt><dd>${n(S.run.fires)}번</dd><dt>이번 판 깨짐</dt><dd>${n(S.run.breaks)}번</dd><dt>금으로 이음</dt><dd>${n(S.run.fixes)}번</dd><dt>이번 판에 쓴 금</dt><dd>${n(S.run.goldUsed)}개</dd><dt>완성한 작품</dt><dd>${n(S.gallery.length)}점</dd><dt>전체 플레이 시간</dt><dd>${clock(S.total.ms)}</dd><dt>본 광고(모의)</dt><dd>${n(S.total.ads)}번</dd><dt>모의 결제 합계</dt><dd>${n(S.total.won)}원</dd></dl>`);
+  const record = () => open('내 기록', `<dl><dt>이번 판 시간</dt><dd>${clock(T.run.ms)}</dd><dt>이번 판 굽기</dt><dd>${n(T.run.fires)}번</dd><dt>이번 판 깨짐</dt><dd>${n(T.run.breaks)}번</dd><dt>금으로 이음</dt><dd>${n(T.run.fixes)}번</dd><dt>이번 판에 쓴 금</dt><dd>${n(T.run.goldUsed)}개</dd><dt>완성한 작품</dt><dd>${n(S.gallery.length)}점</dd><dt>전체 플레이 시간</dt><dd>${clock(S.total.ms)}</dd><dt>본 광고(모의)</dt><dd>${n(S.total.ads)}번</dd><dt>모의 결제 합계</dt><dd>${n(S.total.won)}원</dd></dl>`);
   const menu = () => {
     const place = cloud.saved ? '이 기기와 내 claude.ai 계정에 저장됩니다. 다른 기기에서 열어도 이어집니다.' : kept() ? '이 기기에 저장됩니다. 언제 꺼도 이어집니다.' : '이 브라우저가 저장을 막고 있습니다.';
-    open('차림표', `${[['book', '도감', `${MAX * 3}점 중 ${total()}점`], ['table', '확률과 값', '모든 단계의 확률 공개'], ['shelf', '전시장', `작품 ${S.gallery.length}점`], ['record', '내 기록', '시간, 횟수, 모의 결제 합계'], ['shop', '금 얻기', `지금 ${n(S.gold)}개`], ['mute', snd.on ? '소리 끄기' : '소리 켜기', ''], ['reset', '모두 지우고 처음부터', '되돌릴 수 없습니다']].map(([k, a, b]) => `<button class="item" data-go="${k}"><span>${a}${b ? `<small>${b}</small>` : ''}</span></button>`).join('')}<p class="note">${place}</p><claude-share></claude-share>`);
-    on('[data-go]', e => ({ book, table, shelf, record, shop: () => shop(), mute: () => { snd.on = !snd.on; try { localStorage.setItem(KEY + '.mute', snd.on ? '0' : '1'); } catch { /* 저장 불가 */ } if (snd.on) snd.coin(); menu(); }, reset }[e.dataset.go])());
+    open('차림표', `${[['event', '오늘의 가마', `${modOf(today()).name}, ${modOf(today()).say}`], ['book', '도감', `${MAX * 3}점 중 ${total()}점`], ['table', '확률과 값', '모든 단계의 확률 공개'], ['shelf', '전시장', `내 작품 ${S.gallery.length}점, 모두의 걸작`], ['record', '내 기록', '시간, 횟수, 모의 결제 합계'], ['shop', '금 얻기', `지금 ${n(S.gold)}개`], ['mute', snd.on ? '소리 끄기' : '소리 켜기', ''], ['reset', '모두 지우고 처음부터', '되돌릴 수 없습니다']].map(([k, a, b]) => `<button class="item" data-go="${k}"><span>${a}${b ? `<small>${b}</small>` : ''}</span></button>`).join('')}<p class="note">${place}</p><claude-share></claude-share>`);
+    on('[data-go]', e => ({ event: () => event(), book, table, shelf: () => shelf(), record, shop: () => shop(), mute: () => { snd.on = !snd.on; try { localStorage.setItem(KEY + '.mute', snd.on ? '0' : '1'); } catch { /* 저장 불가 */ } if (snd.on) snd.coin(); menu(); }, reset }[e.dataset.go])());
   };
   const reset = () => {
     hush(700);
-    open('처음부터 다시', `<p>냥, 금, 도감, 전시한 작품과 기록이 모두 지워집니다. 되돌릴 수 없습니다. 오늘의 광고·결제 한도와 한 번만 살 수 있는 상품은 다시 열리지 않습니다.</p><button class="btn armed" data-ok>모두 지우기</button><button class="btn" data-no>그만두기</button>`);
-    on('[data-ok]', () => { if (stale()) return; S = { ...Engine.create(seed()), rev: S.rev + 1, day: S.day, bought: S.bought }; disk.write(S); disk.write(S); cloud.push(); dlg.close(); render(); });
+    open('처음부터 다시', `<p>냥, 금, 도감, 전시한 작품과 기록이 모두 지워집니다. 되돌릴 수 없습니다. 오늘의 가마, 광고·결제 한도, 한 번만 살 수 있는 상품은 다시 열리지 않습니다. 순위에 올린 별명은 오늘의 가마에서 내릴 수 있습니다.</p><button class="btn armed" data-ok>모두 지우기</button><button class="btn" data-no>그만두기</button>`);
+    on('[data-ok]', () => { if (stale()) return; const { rev, day, bought, daily, nick } = S; set({ ...Engine.create(seed()), rev: rev + 1, day, bought, daily, nick }); disk.write(S); disk.write(S); cloud.push(); dlg.close(); render(); });
     on('[data-no]', menu);
   };
-  $('menu').onclick = guard(menu); $('book').onclick = guard(book); $('gold').onclick = guard(() => shop());
+  $('menu').onclick = guard(menu); $('book').onclick = guard(book); $('event').onclick = guard(() => event()); $('gold').onclick = guard(() => shop());
 
   // ── 시작 ─────────────────────────────────────────────
   vault.read().then(raw => {
     const v = load(raw);
-    if (v && (!had || v.rev > S.rev)) { S = v; had = true; disk.write(S); }
+    if (v && (!had || v.rev > S.rev)) { set(v); had = true; disk.write(S); }
     waiting = !had && !!window.claude?.use;
     if (waiting) setTimeout(ready, 5000);
     render();
-    if (had && S.rev) say(S.pot.broken ? tip() : `이어서 합니다. ${tip()}`);
+    if (had && S.rev) say(T.pot.broken ? tip() : `이어서 합니다. ${tip()}`);
     cloud.start();
     // 시험에서 상태를 읽을 때만 쓴다.
     window.__game = { get state() { return S; }, get busy() { return busy || !!stoke; } };

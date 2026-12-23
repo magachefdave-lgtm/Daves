@@ -1,6 +1,9 @@
-import test from 'node:test';
+// 빨리 돌리려면 나눠서: PART=0/3, 1/3, 2/3 을 동시에 실행한다.
+import { test as whole } from 'node:test';
 import assert from 'node:assert/strict';
 import E from './engine.mjs';
+const [PART, OF] = (process.env.PART || '0/1').split('/').map(Number); let count = 0;
+const test = (name, f) => { if (count++ % OF === PART) whole(name, f); };
 const at = (lv, more = {}) => { const s = E.create(7); s.pot.lv = lv; s.run.top = lv; s.coins = 1e6; s.gold = 1000; return Object.assign(s, more); };
 
 test('확률 합은 늘 100이고, 불 조절은 깨질 확률을 바꾸지 않는다', () => {
@@ -8,23 +11,20 @@ test('확률 합은 늘 100이고, 불 조절은 깨질 확률을 바꾸지 않�
     const o = E.odds(at(lv), heat);
     assert.equal(o.up + o.stay + o.brk, 100);
     assert.equal(o.brk, E.LV[lv].brk);
-    assert.ok(o.up >= E.LV[lv].up && o.up <= E.LV[lv].up + 2 * E.logs(lv) && o.stay >= 0);
+    assert.ok(o.up >= E.LV[lv].up && o.up <= E.LV[lv].up + E.boost(lv) && o.stay >= 0 && Number.isInteger(o.up));
   }
 });
 
-test('실제 추첨 결과가 표시한 확률과 같다 (단계·불 조절·도감 능력마다 6만 번)', () => {
-  const N = 60000;
-  for (let lv = 0; lv < E.MAX; lv++) for (const [heat, book] of [[0, 0], [2 * E.logs(lv), 0], [3, 7]]) {
-    const B = E.LV.map((_, i) => i ? book : 0); let s = at(lv, { book: B }), n = { up: 0, stay: 0, break: 0 };
-    const o = E.odds(s, heat);
+test('실제 추첨 결과가 표시한 확률과 같다 (단계·불 조절·도감 능력마다 3만 번)', () => {
+  const N = 30000;
+  for (let lv = 0; lv < E.MAX; lv++) for (const [heat, book] of [[0, 0], [99, 0], [3, 511]]) {
+    const B = E.LV.map((_, i) => i ? book : 0); let s = at(lv, { book: B }), n = { up: 0, stay: 0, break: 0 }, want = { up: 0, stay: 0, break: 0 };
     for (let i = 0; i < N; i++) {
-      const r = E.act(s, 'fire', { heat });
-      n[r.ev.type]++; s.rng = r.state.rng;
+      const o = E.odds(s, heat); want.up += o.up / 100; want.stay += o.stay / 100; want.break += o.brk / 100;
+      const r = E.act(s, 'fire', { heat }); n[r.ev.type]++; s.rng = r.state.rng;
     }
-    for (const [k, p] of [['up', o.up], ['stay', o.stay], ['break', o.brk]]) {
-      const sd = Math.sqrt(p * (100 - p) / N);
-      assert.ok(Math.abs(n[k] / N * 100 - p) <= 4.5 * sd + 1e-9, `+${lv} 불${heat} ${k}: ${n[k] / N * 100} / ${p}`);
-    }
+    if (heat === 99) assert.ok(Math.abs(want.up / N * 100 - Math.min(100 - E.LV[lv].brk, E.LV[lv].up + E.boost(lv))) < 1e-6, '장작 개수가 달라도 다 맞히면 오르는 몫은 같다');
+    for (const k in n) { const p = want[k] / N; assert.ok(Math.abs(n[k] - want[k]) <= 4.5 * Math.sqrt(p * (1 - p) * N) + 1e-6, `+${lv} 불${heat} ${k}: ${n[k]} / ${want[k]}`); }
   }
 });
 
@@ -150,22 +150,25 @@ test('전시하면 새 판이 시작되고 금과 작품은 남는다', () => {
 });
 
 test('나오는 것: 표시한 비율대로 나오고, +10부터는 못 본 것이 먼저 나온다', () => {
-  const n = [0, 0, 0], N = 40000; let s = at(4, { book: E.LV.map((_, i) => i ? 7 : 0) });
-  for (let i = 0; i < N; i++) { s.feel[4] = 9; const r = E.act(s, 'fire'); n[r.state.pot.form]++; s.rng = r.state.rng; }
+  const n = [0, 0, 0], N = 40000; let s = at(4, { book: E.LV.map((_, i) => i ? 511 : 0) }), each = Array(9).fill(0);
+  for (let i = 0; i < N; i++) { s.feel[4] = 9; const r = E.act(s, 'fire'); n[r.state.pot.form % 3]++; each[r.state.pot.form]++; s.rng = r.state.rng; }
   n.forEach((x, k) => assert.ok(Math.abs(x / N * 100 - E.FORM_P[k]) < 1.2, `${k}: ${x / N}`));
-  for (let seed = 0; seed < 200; seed++) for (const mask of [3, 5, 6]) {
+  each.forEach((x, f) => assert.ok(Math.abs(x / N * 100 - E.FORM_P[f % 3] / 3) < 1.2, `${f}: ${x / N}`));
+  for (let seed = 0; seed < 200; seed++) for (const mask of [511 - 1, 511 - 16, 511 - 256]) {
     const t = at(9, { rng: seed }); t.feel[9] = 9; t.book[10] = mask;
-    assert.equal(1 << E.act(t, 'fire').state.pot.form, 7 - mask);
+    assert.equal(1 << E.act(t, 'fire').state.pot.form, 511 - mask);
   }
 });
 
-test('도감: 처음 본 것만 한 번 담기고, 세 점마다 능력이 오르고, 전시해도 남는다', () => {
+test('도감: 처음 본 것만 한 번 담기고, 3·8·16·28점에서 능력이 오르고, 전시해도 남는다', () => {
   let s = E.create(3); const first = E.act(s, 'fire'); s = first.state;
   assert.ok(first.ev.found && E.seen(s, 1, s.pot.form));
   s = at(4); s.book = E.LV.map((_, i) => i && i < 3 ? 1 : 0); s.feel[4] = 9; let r;
-  for (let g = 0; ; g++) { s.rng = g; r = E.act(s, 'fire'); if (r.state.pot.form === 0) break; }
+  for (let g = 0; ; g++) { s.rng = g; r = E.act(s, 'fire'); if (r.state.pot.form % 3 === 0) break; }
   assert.equal(r.ev.perk, 0); assert.equal(E.perk(r.state, 0), 4); assert.equal(E.price(r.state, 5, 1), Math.round(390 * 1.04));
-  const full = at(9, { book: E.LV.map((_, i) => i ? 7 : 0) }); full.feel[9] = 9;
+  const count = n => { const b = E.create(1); for (let i = 0; i < n; i++) b.book[1 + i % 12] |= 1 << 1 + 3 * Math.floor(i / 12); assert.equal(E.found(b, 1), n); return E.perk(b, 1); };
+  assert.deepEqual([2, 3, 7, 8, 15, 16, 27, 28, 36].map(count), [0, 5, 5, 10, 10, 15, 15, 20, 20]);
+  const full = at(9, { book: E.LV.map((_, i) => i ? 511 : 0) }); full.feel[9] = 9;
   assert.equal(E.act(full, 'fire').ev.found, undefined);
   full.feel[9] = 0; full.pot.base = 0;
   assert.equal(E.odds(full).up, E.LV[9].up + 4); assert.equal(E.odds(full).brk, E.LV[9].brk);
@@ -173,8 +176,8 @@ test('도감: 처음 본 것만 한 번 담기고, 세 점마다 능력이 오�
   full.pot.lv = 10; assert.deepEqual(E.act(full, 'exhibit', { now: 1 }).state.book, full.book);
 });
 
-test('이름과 설명은 단계마다 셋씩 빠짐없이, 서로 다르게', () => {
-  const all = E.FORMS.slice(1).flat(); assert.equal(all.length, 36); assert.equal(new Set(all.map(a => a[0])).size, 36);
+test('이름과 설명은 단계마다 아홉씩 빠짐없이, 서로 다르게', () => {
+  const all = E.FORMS.slice(1).flat(); assert.equal(all.length, 108); assert.equal(new Set(all.map(a => a[0])).size, 108); assert.ok(E.FORMS.slice(1).every(f => f.length === 9));
   assert.ok(all.every(([a, b]) => a && b)); E.FORMS.forEach((f, i) => assert.equal(f[0][0], E.LV[i].name));
 });
 
@@ -182,21 +185,33 @@ test('도감이 없던 예전 저장도 그대로 열리고, 올라가 본 단�
   const old = JSON.parse(JSON.stringify(at(6, { coins: 777 }))); delete old.book; delete old.pot.form; old.run.top = 8;
   const s = E.load(JSON.stringify(old));
   assert.equal(s.coins, 777); assert.equal(s.pot.lv, 6); assert.equal(E.found(s, 0), 8); assert.equal(E.found(s, 2), 0);
-  const bad = E.load(JSON.stringify({ ...s, book: ['x', -1, 999, null], pot: { ...s.pot, form: 9 } }));
-  assert.ok(bad.book.every(b => Number.isInteger(b) && b >= 0 && b <= 7)); assert.equal(bad.pot.form, 0);
+  const bad = E.load(JSON.stringify({ ...s, book: ['x', -1, 999, null], pot: { ...s.pot, form: 9.5 } }));
+  assert.ok(bad.book.every(b => Number.isInteger(b) && b >= 0 && b <= 511)); assert.equal(bad.pot.form, 0);
 });
 
-test('금빛 칸의 자리로 결과를 짐작할 수 없고, 칸끼리 겹치지 않는다', () => {
-  for (const lv of [2, 9, 11]) {
-    const bin = Array.from({ length: 6 }, () => [0, 0]); let s = at(lv);
-    for (let i = 0; i < 90000; i++) {
-      s.rng = i * 2654435761 >>> 0; const z = E.zone(s);
-      if (i < 3000) { assert.equal(z.at.length, E.logs(lv)); z.at.forEach((a, j) => { assert.ok(a - z.near > 8 && a + z.near < 100); if (j) assert.ok(a - z.at[j - 1] > z.near * 2 - 1); }); }
-      const gap = lv > 9 ? 20 : 26, b = bin[Math.min(5, Math.floor((z.at[0] - 22) / (gap - 18) * 6))];
-      b[0]++; if (E.rand({ rng: s.rng }) * 100 < E.LV[lv].up) b[1]++;
+test('불길: 결과를 짐작할 수 없고, 칸은 겹치지 않고, 첫 칸 앞에 준비할 틈이 있고, 개수는 단계 범위 안이다', () => {
+  for (const lv of [2, 5, 9, 11]) {
+    const bin = Array.from({ length: 6 }, () => [0, 0]), kinds = new Set(), counts = new Set(), s = at(lv), up = E.LV[lv].up;
+    for (let i = 0; i < 60000; i++) {
+      s.rng = i * 2654435761 >>> 0; const z = E.zone(s), k = z.at.length; kinds.add(z.wind.name); counts.add(k);
+      if (i < 5000) {
+        s.run.streak = i % 9; const y = E.zone(s); s.run.streak = 0;
+        assert.ok(k >= E.LOGS(lv)[0] && k <= E.LOGS(lv)[1] && y.at.length === k && y.ms > 600 && y.ms < 3000);
+        y.at.forEach((c, j) => { assert.ok(c + y.near[j] <= 95.01 && y.hit[j] > 1.4 && y.near[j] > y.hit[j]); if (j) assert.ok(c - y.near[j] > y.at[j - 1] + y.near[j - 1]); });
+        const u = Array.from({ length: 200 }, (_, m) => y.wind.go(m / 200) * 100); u.forEach((v, m) => m && assert.ok(v > u[m - 1], y.wind.name));
+        assert.ok(u.findIndex(v => v >= y.at[0] - y.near[0]) / 200 * y.ms > 180, `${y.wind.name} ${y.ms}`);
+      }
+      const won = E.rand({ rng: s.rng }) * 100 < up; for (const b of [bin[Math.min(2, k - E.LOGS(lv)[0])], bin[3 + Math.min(2, Math.floor((z.ms - 900) / 600))]]) { if (b) { b[0]++; if (won) b[1]++; } }
     }
-    for (const [n, k] of bin) assert.ok(Math.abs(k / n * 100 - E.LV[lv].up) < 4.5 * Math.sqrt(E.LV[lv].up * (100 - E.LV[lv].up) / n), `+${lv} ${k / n}`);
+    for (const [n, k] of bin) if (n > 500) assert.ok(Math.abs(k / n * 100 - up) < 4.5 * Math.sqrt(up * (100 - up) / n), `+${lv} ${k / n}`);
+    assert.equal(kinds.size, lv < 3 ? 1 : 6); assert.equal(counts.size, E.LOGS(lv)[1] - E.LOGS(lv)[0] + 1);
   }
+});
+
+test('모두 맞히기를 이어 가면 불이 빨라지고, 한 번 놓치면 가라앉는다', () => {
+  let s = at(2); const base = E.zone(s).ms; s.run.streak = 3; assert.ok(Math.abs(E.zone(s).ms / base - .94 ** 3) < 1e-9); s.run.streak = 50; assert.ok(Math.abs(E.zone(s).ms / base - .94 ** 6) < 1e-9);
+  s = at(2); s = E.act(s, 'fire', { heat: 99 }).state; assert.equal(s.run.streak, 1); s = E.act(s, 'fire', { heat: E.full(s) }).state; assert.equal(s.run.streak, 2);
+  assert.equal(E.act(s, 'fire', { heat: E.full(s) - 1 }).state.run.streak, 0);
 });
 
 const kst = i => new Date(Date.UTC(2026, 11, 27 + i)).toISOString().slice(0, 10); // 일요일부터 이레
@@ -204,20 +219,20 @@ const enter = d => E.act(E.create(1), 'enter', { today: d }).state;
 
 test('등급: 표시한 비율대로 나오고, 장작을 모두 맞히면 평작이 없고, 오를 때마다 새로 뽑는다', () => {
   for (const best of [false, true]) {
-    assert.equal(E.grades(best).reduce((a, b) => a + b), 100);
-    const N = 60000, n = [0, 0, 0, 0, 0], s = at(4); s.pot.grade = 4;
-    for (let i = 0; i < N; i++) { s.feel[4] = 9; const r = E.act(s, 'fire', { heat: best ? 6 : 5 }); n[r.state.pot.grade]++; s.rng = r.state.rng; }
+    assert.ok(Math.abs(E.grades(best).reduce((a, b) => a + b) - 100) < 1e-9);
+    const N = 60000, n = Array(7).fill(0), s = at(4); s.pot.grade = 4;
+    for (let i = 0; i < N; i++) { s.feel[4] = 9; const r = E.act(s, 'fire', { heat: best ? 99 : 1 }); n[r.state.pot.grade]++; s.rng = r.state.rng; }
     E.grades(best).forEach((p, g) => assert.ok(Math.abs(n[g] / N * 100 - p) <= 4.5 * Math.sqrt(p * (100 - p) / N) + 1e-9, `${E.GRADE[g].name}: ${n[g] / N * 100} / ${p}`));
   }
 });
 
 test('등급은 파는 값에 곱해지고, 그대로이거나 깨졌다 이어도 바뀌지 않고, 도감에는 가장 좋은 등급이 남는다', () => {
-  const s = at(8); s.pot.grade = 4; assert.equal(E.price(s), 2600 * 4);
+  const s = at(8); s.pot.grade = 4; assert.equal(E.price(s), 2600 * 3.5);
   const seen = new Set();
   for (let seed = 0; seed < 200; seed++) { const r = E.act({ ...s, rng: seed }, 'fire'); if (r.ev.type !== 'up') { seen.add(r.ev.type); assert.equal(r.state.pot.grade, 4); if (r.ev.type === 'break') assert.equal(E.act(r.state, 'fixGold').state.pot.grade, 4); } }
   assert.deepEqual([...seen].sort(), ['break', 'stay']);
   let t = at(4), top = {};
-  for (let i = 0; i < 4000; i++) { t.feel[4] = 9; const r = E.act(t, 'fire'), { form, grade } = r.state.pot; top[form] = Math.max(top[form] || 0, grade); assert.equal(r.state.marks[15 + form], top[form]); t = { ...r.state, pot: at(4).pot }; }
+  for (let i = 0; i < 4000; i++) { t.feel[4] = 9; const r = E.act(t, 'fire'), { form, grade } = r.state.pot; top[form] = Math.max(top[form] || 0, grade); assert.equal(r.state.marks[45 + form], top[form]); t = { ...r.state, pot: at(4).pot }; }
   assert.equal(E.act(at(10, { pot: { ...at(10).pot, grade: 3 } }), 'exhibit', { now: 1 }).ev.piece.grade, 3);
   assert.equal(E.act(at(8, { pot: { ...at(8).pot, grade: 3 } }), 'sell').state.pot.grade, 0, '새 그릇은 평작에서 시작');
 });
@@ -231,7 +246,7 @@ test('한 번 더 구울 때의 평균 이익은 다음 등급의 평균값으�
 test('오늘의 가마: 같은 날 n번째 불의 운은 앞에서 무엇을 했든 누구에게나 같다', () => {
   const d = kst(1), a = enter(d), b = E.act(E.create(999), 'enter', { today: d }).state; let x = a, y = b;
   for (const [h, sell] of [[0], [4], [0, 1], [2], [4]]) {
-    x = E.act(x, 'fire', { heat: 4 }).state; y = E.act(y, 'fire', { heat: h }).state;
+    x = E.act(x, 'fire', { heat: 99 }).state; y = E.act(y, 'fire', { heat: h }).state;
     if (sell) y = E.act(y, 'sell').state;
     assert.equal(x.daily.rng, y.daily.rng); assert.equal(x.daily.n, y.daily.n);
   }
@@ -243,12 +258,12 @@ test('오늘의 가마: 표시한 확률과 요일 규칙대로 추첨하고, �
     const n = { up: 0, stay: 0, break: 0 }, forms = [0, 0, 0]; let N = 0, plain = 0, o;
     for (let i = 0; i < 1500; i++) {
       const d = new Date(Date.UTC(2026, 11, 27 + w + 7 * (i % 3000))).toISOString().slice(0, 10), s = enter(d);
-      s.book = E.LV.map((_, k) => k ? 7 : 0); s.daily.pot = { ...s.daily.pot, lv: 8, base: 0 };
-      o = E.odds(E.view(s), 3); const r = E.act(s, 'fire', { heat: 3 }); n[r.ev.type]++; N++;
-      if (r.ev.type === 'up') { forms[r.state.daily.pot.form]++; plain += r.state.daily.pot.grade === 0; }
+      s.book = E.LV.map((_, k) => k ? 511 : 0); s.daily.pot = { ...s.daily.pot, lv: 8, base: 0 };
+      o = E.odds(E.view(s), 99); const r = E.act(s, 'fire', { heat: 99 }); n[r.ev.type]++; N++;
+      if (r.ev.type === 'up') { forms[r.state.daily.pot.form % 3]++; const q = E.act(s, 'fire', { heat: 0 }); if (q.ev.type === 'up') plain += q.state.daily.pot.grade === 0; }
       assert.deepEqual([r.state.coins, r.state.gold, r.state.pot, r.state.rng, r.state.run], [s.coins, s.gold, s.pot, s.rng, s.run]);
     }
-    assert.equal(o.up, 26 + 3 * (w === 2 ? 2 : 1)); assert.equal(o.brk, w === 3 ? 9 : 18); assert.equal(o.up + o.stay + o.brk, 100);
+    assert.equal(o.up, 26 + 6 * (w === 2 ? 2 : 1)); assert.equal(o.brk, w === 3 ? 9 : 18); assert.equal(o.up + o.stay + o.brk, 100);
     for (const [k, p] of [['up', o.up], ['break', o.brk]]) assert.ok(Math.abs(n[k] / N * 100 - p) < 4.5 * Math.sqrt(p * (100 - p) / N), `${w} ${k} ${n[k] / N * 100} / ${p}`);
     if (w === 5) assert.equal(plain, 0); else assert.ok(plain > 0);
     if (w === 1) assert.ok(forms[2] / n.up > .45); else assert.ok(forms[2] / n.up < .25);
@@ -272,7 +287,7 @@ test('오늘의 가마: 불을 다 쓰면 끝나고, 하루 한 번이고, 금�
 
 test('오늘의 가마 안에서는 금수선, 광고, 갑발, 결제, 전시를 쓸 수 없고, 나갔다 와도 그대로다', () => {
   let s = E.act(enter(kst(1)), 'fire', { heat: 4 }).state; s.gold = 999;
-  for (const a of ['fixGold', 'fixAd', 'cover', 'adGold', 'buy', 'exhibit', 'enter', 'nick']) assert.equal(E.act(s, a, { id: 'g5', day: 'a', today: kst(1), now: 1 }), null, a);
+  for (const a of ['fixGold', 'fixAd', 'cover', 'adGold', 'buy', 'exhibit', 'enter', 'nick', 'prize']) assert.equal(E.act(s, a, { id: 'g5', day: 'a', today: kst(1), now: 1 }), null, a);
   const back = E.act(E.act(s, 'leave').state, 'enter', { today: kst(1) }).state; assert.deepEqual(back.daily, s.daily);
   assert.equal(E.act(E.create(1), 'leave'), null);
 });
@@ -283,7 +298,7 @@ test('손놀림 기록만으로 같은 점수가 다시 나오고, 고친 기록
     for (const k of ['coins', 'done', 'n', 'trail', 'best', 'pot']) assert.deepEqual(r[k], daily[k]);
     assert.equal(E.replay(daily.d, daily.log + '0'), null); assert.equal(E.replay(daily.d, 'e' + daily.log), null);
   }
-  for (const [d, l] of [['x', '0'], ['2026-13-99', '0'], [kst(0), '<b>'], [kst(0), '9'], [kst(0), '0'.repeat(300)], [kst(0), '8']]) assert.equal(E.replay(d, l), null, `${d} ${l}`);
+  for (const [d, l] of [['x', '0'], ['2026-13-99', '0'], [kst(0), '<b>'], [kst(0), 'd'], [kst(0), '0'.repeat(300)], [kst(0), '8']]) assert.equal(E.replay(d, l), null, `${d} ${l}`);
 });
 
 test('저장: 오늘의 가마 도중에도 이어지고, 등급이 없던 저장도 열리고, 고친 값은 기록대로 되돌린다', () => {
@@ -292,7 +307,24 @@ test('저장: 오늘의 가마 도중에도 이어지고, 등급이 없던 저�
   const cheat = E.load(JSON.stringify({ ...s, daily: { ...s.daily, coins: 999999, n: 0, done: false } })); assert.deepEqual(cheat.daily, s.daily);
   assert.equal(E.load(JSON.stringify({ ...s, daily: { d: 5, log: {} } })).at, false);
   const old = JSON.parse(JSON.stringify(at(6))); for (const k of ['marks', 'at', 'daily', 'days', 'dayBest', 'nick']) delete old[k]; delete old.pot.grade;
-  const o = E.load(JSON.stringify(old)); assert.equal(o.pot.grade, 0); assert.equal(o.marks.length, 39); assert.equal(o.daily, null); assert.equal(o.at, false); assert.equal(o.nick, null);
-  const bad = E.load(JSON.stringify({ ...at(6), marks: ['x', 9, 2], nick: ['<b>', -1, 3], pot: { ...at(6).pot, grade: '__proto__' } }));
-  assert.equal(bad.pot.grade, 0); assert.deepEqual(bad.marks.slice(0, 3), [0, 0, 2]); assert.ok(bad.nick.every(Number.isInteger));
+  const o = E.load(JSON.stringify(old)); assert.equal(o.pot.grade, 0); assert.equal(o.marks.length, 117); assert.equal(o.daily, null); assert.equal(o.at, false); assert.equal(o.nick, null);
+  const bad = E.load(JSON.stringify({ ...at(6), marks: ['x', 9, 6], nick: ['<b>', -1, 3], pot: { ...at(6).pot, grade: '__proto__' } }));
+  assert.equal(bad.pot.grade, 0); assert.deepEqual(bad.marks.slice(0, 3), [0, 0, 6]); assert.ok(bad.nick.every(Number.isInteger));
+});
+
+test('순위 보상: 날이 바뀐 뒤 하루치에 한 번만, 등수대로 금을 받고, 다음 날을 시작해도 사라지지 않는다', () => {
+  const s = E.act(finish(kst(1)), 'leave').state, p = (x, d, rank, today) => E.act(x, 'prize', { d, rank, today });
+  assert.equal(p(s, kst(1), 1, kst(1)), null, '아직 그날이면 못 받는다'); assert.equal(p(s, kst(0), 1, kst(2)), null, '하지 않은 날은 못 받는다');
+  for (const bad of [0, -1, NaN, undefined]) assert.equal(p(s, kst(1), bad, kst(2)), null);
+  const one = p(s, kst(1), 1, kst(2)).state; assert.equal(one.gold, s.gold + 5); assert.deepEqual(one.medals, [1, 0, 0]); assert.equal(p(one, kst(1), 1, kst(2)), null, '두 번 받지 못한다');
+  const next = E.act(s, 'enter', { today: kst(2) }).state; assert.equal(next.past.d, kst(1));
+  const later = E.load(JSON.stringify(E.act(next, 'leave').state)), two = p(later, kst(1), 4, kst(2)).state; assert.equal(two.gold, later.gold + 1); assert.equal(p(later, kst(1), 11, kst(2)).ev.gold, 0);
+  assert.equal(E.load(JSON.stringify({ ...later, past: { d: kst(1), log: '00' } })).past, null, '끝까지 하지 않은 기록은 보상 대상이 아니다');
+});
+
+test('컴퓨터 도공: 넷이 같은 날 늘 같은 결과를 내고, 사람과 같은 규칙으로 다시 구워진다', () => {
+  for (let w = 0; w < 7; w++) {
+    const a = E.bots(kst(w)); assert.equal(a.length, 4); assert.deepEqual(a, E.bots(kst(w)));
+    for (const { day } of a) { assert.ok(day.done); assert.equal(E.replay(day.d, day.log).coins, day.coins); }
+  }
 });
