@@ -1,4 +1,4 @@
-// 이용자 유형별로 수천 판을 돌려 플레이 시간·깨짐·광고·금 수요를 본다. 실행: node test/sim.mjs [판 수]
+// 이용자 유형별로 수천 판을 돌려 플레이 시간·깨짐·광고·금 수요를 본다. 실행: node test/sim.mjs [판 수] (ONLY=0~3 으로 한 유형만)
 // 확률표를 바꾸면 이 결과(무과금 중간값 5~10분)부터 다시 확인한다.
 import E from './engine.mjs';
 const { LV } = E, N = +process.argv[2] || 5000;
@@ -37,7 +37,7 @@ export function run(P, seed, from) {
 }
 if (process.argv[1]?.endsWith('sim.mjs')) {
   const q = (a, p) => [...a].sort((x, y) => x - y)[Math.floor(a.length * p)];
-  for (const k in TYPES) {
+  for (const k of Object.keys(TYPES).filter((_, i) => !process.env.ONLY || process.env.ONLY === String(i))) {
     let from = []; // 도감이 쌓이면서 판이 얼마나 짧아지는지 보려고 여덟 판을 이어 한다
     for (let g = 1; g <= 8; g++) {
       const r = Array.from({ length: N }, (_, i) => run(TYPES[k], (i + 1 + g * N) * 2654435761 % 4294967296, from[i])), t = r.map(x => x.t / 60), m = f => r.reduce((a, x) => a + f(x), 0) / N;
