@@ -102,6 +102,31 @@ const bake = async (p, aim = true) => {
   await bake(p); ok((await S(p)).pot.lv === 1 && (await p.locator('#say').textContent()).includes('저장을 막고'), '저장이 막혀도 놀 수 있고 그 사실을 알림');
   await ctx.close();
 }
+{ // 계정 저장(claude.ai의 저장 기능을 흉내 낸 가짜 저장소): 다른 기기에서 이어 하기
+  const store = { v: null }, device = async (delay = 0) => {
+    const ctx = await browser.newContext(devices['Pixel 7']);
+    await ctx.exposeFunction('__get', () => store.v); await ctx.exposeFunction('__set', v => { store.v = v; });
+    await ctx.addInitScript(delay => {
+      const snap = v => ({ exists: !!v, data: () => v || undefined, metadata: { fromCache: false, hasPendingWrites: false } });
+      const ref = { get: async () => snap(await __get()), set: async v => { await __set(v); }, onSnapshot(f) { let old; const t = async () => { const v = await __get(), j = JSON.stringify(v); if (j !== old) { old = j; f(snap(v)); } setTimeout(t, 60); }; setTimeout(t, delay); } };
+      window.claude = { use: async n => n === 'db' ? { doc: () => ref } : { id: async () => 'u1' } };
+    }, delay);
+    const page = await ctx.newPage(); page.on('pageerror', e => errors.push(e.message));
+    await page.goto(url); await page.waitForFunction(() => window.__game); return { ctx, page };
+  };
+  const a = await device(); await a.page.waitForTimeout(200); await bake(a.page); await bake(a.page); await a.page.waitForTimeout(200);
+  const sa = await S(a.page);
+  ok(store.v?.rev === sa.rev, '행동할 때마다 계정에도 저장');
+  const b = await device(900);
+  ok(await b.page.locator('#fire').isDisabled(), '저장이 없는 새 기기는 계정 저장을 찾는 동안 굽기를 막음');
+  await b.page.waitForTimeout(1300);
+  ok(JSON.stringify(await S(b.page)) === JSON.stringify(sa), '다른 기기에서 열면 하던 판을 그대로 받음');
+  await bake(b.page); await a.page.waitForTimeout(250);
+  ok(await a.page.locator('#lock').isVisible(), '한 기기에서 이어 하면 다른 기기는 잠김');
+  await a.page.click('#take'); await a.page.waitForTimeout(250);
+  ok((await S(a.page)).run.fires === (await S(b.page)).run.fires && await b.page.locator('#lock').isVisible(), '잠긴 기기에서 이어하기를 누르면 최신 진행을 받고 반대쪽이 잠김');
+  await a.ctx.close(); await b.ctx.close();
+}
 for (const [name, opt] of [['iPhone SE', devices['iPhone SE (3rd gen)']], ['iPhone 15', devices['iPhone 15']], ['Pixel 7', devices['Pixel 7']], ['Galaxy S9+', devices['Galaxy S9+']], ['작은 화면 320×568', { viewport: { width: 320, height: 568 } }], ['가로 740×360', { viewport: { width: 740, height: 360 } }], ['태블릿', { viewport: { width: 820, height: 1180 } }], ['PC', { viewport: { width: 1440, height: 900 } }]]) {
   const { defaultBrowserType, ...o } = opt, { ctx, page: p } = await open(o);
   for (const st of ['s.pot.lv=8;s.run.top=8;s.coins=999999;s.gold=999;s.feel[8]=1', 's.pot.broken=true;s.pot.crack=3;s.gold=0', 's.pot.broken=false;s.pot.lv=11']) {
