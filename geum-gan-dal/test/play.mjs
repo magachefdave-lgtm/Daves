@@ -132,6 +132,33 @@ part('깨짐, 복구, 광고, 모의 결제', async () => {
   ok(s.gold === 0 && !s.cover && (await p.locator('#oBrk').textContent()).startsWith('깨짐') && !(await p.locator('#fire').textContent()).includes('금 3'), '갑발은 한 번 쓰면 벗겨지고 화면도 바로 깨짐으로 돌아옴');
   await ctx.close();
 });
+part('되묻기, 숨은 단추, 날짜 되돌리기', async () => {
+  const { ctx, page: p } = await open(), at = (lv, more = '') => put(p, `s.pot={...s.pot,lv:${lv},form:1,grade:0,base:0,broken:false};s.run.top=${lv};s.coins=9000;s.gold=40;s.gallery=[];${more}`);
+  await at(10); await p.click('#sell');
+  ok((await S(p)).gallery.length === 0 && (await p.locator('#say').textContent()).includes('100부터') && (await p.locator('#sell').textContent()).includes('전시할까요'), '전시는 한 번 되묻고, 냥이 100부터 다시 시작됨을 먼저 알림');
+  await p.waitForTimeout(600); await p.click('#sell'); await p.waitForTimeout(100);
+  ok((await S(p)).gallery.length === 1 && (await S(p)).coins === 100 && (await S(p)).gold >= 40, '한 번 더 누르면 전시되고 금은 남음');
+  await at(4, 's.rng=1'); const side = await middle(p, '#book'), fires = async () => (await S(p)).run.fires;
+  await bake(p); await stoke(p); await p.waitForFunction(() => document.documentElement.classList.contains('cry')); await idle(p);
+  const n0 = await fires(), hidden = await p.evaluate(() => getComputedStyle(document.querySelector('#side')).visibility);
+  if (await p.evaluate(() => document.documentElement.classList.contains('cry'))) { await p.touchscreen.tap(...side); await p.waitForTimeout(60); }
+  ok(hidden === 'hidden' && !(await p.evaluate(() => !!__game.stage.gauge)) && await fires() === n0, '큰 글자가 떠 있는 동안 숨은 도감 자리를 눌러도 불이 붙지 않음', hidden);
+  await p.waitForTimeout(1700); await put(p, 's.pot.lv=5;s.pot.broken=false'); await p.locator('#feel').click({ force: true }); await p.waitForTimeout(60);
+  ok(!(await p.evaluate(() => !!__game.stage.gauge)), '확정까지 칸을 눌러도 불이 붙지 않음');
+  // 어제의 가마 안에서 자정을 넘긴 경우
+  await p.evaluate(() => document.querySelector('#event').click()); await p.waitForTimeout(100); await p.evaluate(() => document.querySelector('[data-in]').click()); await p.waitForTimeout(300);
+  ok((await p.locator('#leave').textContent()).includes('오늘 안에'), '오늘의 가마에서는 나갔다 와도 이어짐을 알림');
+  await p.evaluate(() => { const D = Date, day = 864e5; window.Date = class extends D { constructor(...a) { a.length ? super(...a) : super(D.now() + day); } static now() { return D.now() + day; } }; dispatchEvent(new Event('resize')); });
+  await p.click('#leave', { force: true }); await p.waitForTimeout(60);
+  ok((await S(p)).at && (await p.locator('#leave').textContent()).includes('접을까요'), '자정을 넘긴 어제의 가마는 나가기 전에 되묻기');
+  await p.waitForTimeout(600); await p.click('#leave'); ok(!(await S(p)).at, '한 번 더 누르면 나감');
+  await p.evaluate(() => document.querySelector('#event').click()); await p.waitForTimeout(100); await p.evaluate(() => document.querySelector('[data-in]').click()); await p.waitForTimeout(100); // 내일의 가마까지 받고
+  await p.reload(); await p.waitForFunction(() => window.__game); await p.evaluate(() => { __game.state.at = false; document.querySelector('#event').click(); }); await p.waitForTimeout(200); // 날짜를 되돌리면
+  ok(!(await p.locator('[data-in]').count()) && (await p.locator('#dlg').textContent()).includes('이미 구웠습니다'), '기기 날짜를 되돌려도 같은 날의 가마를 다시 구울 수 없음');
+  await p.evaluate(k => { localStorage.setItem(k, '{"v":2,"새 판":1}'); localStorage.removeItem(k + '.bak'); indexedDB.deleteDatabase(k); }, KEY); await p.reload(); await p.waitForFunction(() => window.__game);
+  ok(await p.evaluate(k => localStorage.getItem(k + '.broken'), KEY) === '{"v":2,"새 판":1}', '읽지 못한 저장은 지우지 않고 따로 남김');
+  await ctx.close();
+});
 part('도감', async () => {
   const { ctx, page: p } = await open();
   await bake(p); let s = await S(p);
@@ -299,7 +326,7 @@ for (let g = 0; g < games; g++) {
   for (; steps < 900; steps++) {
     const s = await S(p);
     if (s.pot.broken) { const f = await p.evaluate(() => Engine.LV[__game.state.pot.lv].fix); s.pot.lv >= 6 && s.gold >= f ? await p.waitForTimeout(800).then(() => p.click('#fixGold')) : await (async () => { await p.waitForTimeout(800); await p.click('#sweep'); if (s.pot.lv >= 7) { await p.waitForTimeout(600); await p.click('#sweep'); } })(); await p.waitForTimeout(700); await idle(p); continue; }
-    if (s.pot.lv >= 10) { await p.click('#sell'); break; }
+    if (s.pot.lv >= 10) { await p.click('#sell'); await p.waitForTimeout(600); await p.click('#sell'); break; }
     const c = await p.evaluate(() => Engine.cost(__game.state));
     if (s.coins < c || (s.pot.lv >= 7 && s.coins < 2500)) { await p.click('#sell'); if (s.pot.lv >= 7) { await p.waitForTimeout(600); await p.click('#sell'); } await p.waitForTimeout(500); continue; }
     await bake(p, Math.random() < .6); await p.waitForTimeout(300);

@@ -49,7 +49,7 @@ try {
   await press('#book', 30); await sleep(300); ok(await run('return document.querySelectorAll("#cards img").length') === 108, '도감 108칸'); await shot('8'); await run('document.querySelector("#dx").click()');
   await put('s.pot.lv=6;s.pot.form=2;s.run.top=6;s.pot.broken=false'); await press('#fire', 20); await sleep(260); await press('#fire', 20); await sleep(60); await shot('9'); await sleep(1700); await idle();
   ok(await run('return new Promise(d=>{const q=indexedDB.open("geumgandal.v1",1);q.onsuccess=()=>{const g=q.result.transaction("save").objectStore("save").get(1);g.onsuccess=()=>d(JSON.parse(g.result).rev===__game.state.rev)}})'), '강제 종료 대비 저장이 같은 진행을 담음');
-  await put('s.pot.lv=10;s.run.top=10;s.pot.broken=false'); await press('#sell', 30); await sleep(400); ok((await S()).gallery.length === 1, '전시하고 완성'); await shot('7');
+  await put('s.pot.lv=10;s.run.top=10;s.pot.broken=false'); await press('#sell', 30); await sleep(600); await press('#sell', 30); await sleep(400); ok((await S()).gallery.length === 1, '전시하고 완성'); await shot('7');
   ok(await run('return document.documentElement.scrollWidth<=innerWidth'), '가로로 넘치지 않음');
   ok(!(await run('return (window.__err||[]).join()')), '화면 오류 없음');
 } catch (e) { fail++; console.log('FAIL', e.message); }

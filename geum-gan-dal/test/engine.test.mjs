@@ -292,6 +292,16 @@ test('오늘의 가마 안에서는 금수선, 광고, 갑발, 결제, 전시를
   assert.equal(E.act(E.create(1), 'leave'), null);
 });
 
+test('이미 들어간 날의 가마는 기기 날짜를 되돌려도 다시 굽지 못한다', () => {
+  let s = enter(kst(1)); s = E.act(s, 'fire', { heat: 2 }).state; s = E.act(s, 'leave').state;
+  s = E.act(s, 'enter', { today: kst(2) }).state; s = E.act(s, 'leave').state;
+  assert.equal(E.act(s, 'enter', { today: kst(1) }), null); assert.ok(E.act(s, 'enter', { today: kst(2) })); assert.ok(E.act(s, 'enter', { today: kst(3) }));
+  assert.deepEqual(E.load(JSON.stringify(s)).did, [kst(1), kst(2)]);
+  const old = JSON.parse(JSON.stringify(s)); delete old.did; assert.deepEqual(E.load(old).did, [kst(2)], '이 기능이 없던 때의 저장');
+  for (const bad of ['x', 7, [null, 'a', {}]]) assert.deepEqual(E.load({ ...s, did: bad }).did, [kst(2)]);
+  let t = E.create(1); for (let i = 0; i < 80; i++) { t = E.act(t, 'enter', { today: kst(i) }).state; t = E.act(t, 'leave').state; } assert.equal(t.did.length, 60);
+});
+
 test('손놀림 기록만으로 같은 점수가 다시 나오고, 고친 기록은 걸러진다', () => {
   for (let w = 0; w < 7; w++) {
     const { daily } = finish(kst(w), s => s.daily.pot.lv >= 6 ? 'sell' : 'fire', w), r = E.replay(daily.d, daily.log);
