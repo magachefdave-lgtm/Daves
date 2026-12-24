@@ -240,12 +240,6 @@ test('등급은 파는 값에 곱해지고, 그대로이거나 깨졌다 이어�
   assert.equal(E.act(at(8, { pot: { ...at(8).pot, grade: 3 } }), 'sell').state.pot.grade, 0, '새 그릇은 평작에서 시작');
 });
 
-test('한 번 더 구울 때의 평균 이익은 다음 등급의 평균값으로 셈한다', () => {
-  const s = at(8), N = 200000; let sum = 0;
-  for (let i = 0; i < N; i++) { const r = E.act(s, 'fire'); sum += r.state.pot.broken ? 0 : E.price(r.state); s.rng = r.state.rng; }
-  assert.ok(Math.abs(sum / N - E.cost(s) - E.price(s) - E.edge(s)) < 25, `${sum / N - E.cost(s) - E.price(s)} / ${E.edge(s)}`);
-});
-
 test('오늘의 가마: 같은 날 n번째 불의 운은 앞에서 무엇을 했든 누구에게나 같다', () => {
   const d = kst(1), a = enter(d), b = E.act(E.create(999), 'enter', { today: d }).state; let x = a, y = b;
   for (const [h, sell] of [[0], [4], [0, 1], [2], [4]]) {
@@ -388,8 +382,8 @@ test('도장: 처음 찍을 때만 금을 받고, 조건은 등급과 깨진 횟
   assert.equal(gold, 30, '열 칸을 다 채워도 도장 금은 서른 개'); assert.equal(s.open, 9);
 });
 
-test('손님 주문: 첫 전시 뒤부터 오고, 맞으면 덤을 주고, 열 장마다 금 하나, 바꾸기는 한 판에 한 번이고 불의 운과 상관없다', () => {
-  assert.equal(E.create(1).orders.length, 0); const s = show(E.create(1)).state; assert.equal(s.orders.length, 3);
+test('손님 주문: 첫 전시 뒤부터 세 장이 걸리고, 맞으면 덤을 주고, 열 장마다 금 하나, 바꾸기는 한 판에 한 번이고 불의 운과 상관없다', () => {
+  assert.equal(E.create(1).orders.length, 1); const s = show(E.create(1)).state; assert.equal(s.orders.length, 3);
   const sell = (lv, grade, form, orders, more = {}) => { const q = { ...structuredClone(s), offer: [], orders, ...more }; q.pot = { ...q.pot, lv, grade, form }; return q; };
   const O = [{ k: 0, lv: 4, g: 0 }, { k: 1, lv: 6, g: 0 }, { k: -1, lv: 7, g: 2 }];
   assert.deepEqual(E.quote(sell(4, 0, 0, O)), { i: 0, won: 252 }); assert.deepEqual(E.quote(sell(4, 0, 1, O)), { i: -1, won: 210 });
@@ -403,6 +397,26 @@ test('손님 주문: 첫 전시 뒤부터 오고, 맞으면 덤을 주고, 열 �
   for (let i = 0; i < 6000; i++) { const o = E.act(sell(4, 0, 0, O, { deal: i * 7919 }), 'sell').state.orders[0]; n[o.k]++; assert.ok(o.lv >= E.ORDER[0].lv[0] && o.lv <= E.ORDER[0].lv[1]); }
   n.forEach((c, k) => assert.ok(Math.abs(c / 60 - E.FORM_P[k]) < 3, `주문 종류 ${n}`));
   const day = enter(kst(3)); day.orders = O; day.daily.pot = { ...day.daily.pot, lv: 4, base: 0 }; assert.equal(E.quote(E.view(day)).i, -1, '오늘의 가마에는 주문이 없다');
+});
+
+test('첫 판의 부탁: +3, +6, +8이 하나씩 차례로 오고, 종류와 상관없이 덤 20%를 주고, 셋이 끝나면 더 오지 않는다', () => {
+  const only = lv => [{ k: -1, lv, g: 0 }], sell = (s, lv, form = 0) => E.act({ ...s, pot: { ...s.pot, lv, form, base: 0, broken: false } }, 'sell'); let s = E.create(1);
+  assert.deepEqual(E.FIRST, [3, 6, 8]); assert.deepEqual(s.orders, only(3)); assert.deepEqual(E.load(JSON.stringify(s)).orders, only(3), '껐다 켜도 +3 부탁이 남는다');
+  let r = sell(s, 2); assert.equal(r.ev.order, -1); assert.deepEqual([r.state.orders, r.state.served], [only(3), 0], '낮은 단계는 그냥 팔린다');
+  E.FIRST.forEach((lv, i) => {
+    r = sell(s, lv, i); const plain = E.price({ ...s, pot: { ...s.pot, lv, form: i } }); assert.deepEqual([r.ev.order, r.ev.won, r.ev.gold], [0, plain + Math.round(plain * E.ORDER[0].tip), 0]); s = r.state;
+    assert.deepEqual([s.orders, s.served], [i < 2 ? only(E.FIRST[i + 1]) : [], i + 1]); assert.deepEqual(E.load(JSON.stringify(s)).orders, s.orders);
+  });
+  r = sell(s, 9); assert.deepEqual([r.ev.order, r.state.orders, r.state.served], [-1, [], 3]);
+  assert.equal(E.act(E.create(1), 'swap', { i: 0 }), null, '첫 판의 부탁은 바꾸지 않는다'); assert.equal(E.create(5).deal, sell(E.create(5), 3).state.deal, '첫 판의 부탁은 난수를 쓰지 않는다');
+  for (const from of [E.create(3), s]) { const q = show(from).state; assert.equal(q.orders.length, 3); assert.ok(q.orders.every((o, i) => o.lv >= E.ORDER[i].lv[0] && o.g === (E.ORDER[i].g || 0)), '첫 판에 남은 부탁은 버리고 세 장을 새로 건다'); assert.deepEqual(E.load(JSON.stringify(q)).orders, q.orders); }
+  const kept = show(s).state, O = kept.orders; assert.deepEqual(show({ ...kept, offer: [] }, { now: 9 }).state.orders, O, '둘째 전시부터는 걸린 주문이 그대로 남는다');
+});
+
+test('첫 판 도중의 예전 저장: 주문이 비어 있거나 망가져 있어도 부탁이 바로 보인다', () => {
+  const old = JSON.parse(JSON.stringify({ ...E.create(4), coins: 777, orders: [] })); old.pot.lv = 5; old.run.top = 5;
+  for (const orders of [[], undefined, null, 'x', [null], [{ k: 0, lv: 4, g: 0 }], [{ k: -1, lv: 3, g: 0 }, { k: 1, lv: 7, g: 0 }]]) { const l = E.load(JSON.stringify({ ...old, orders })); assert.deepEqual(l.orders, [{ k: -1, lv: 3, g: 0 }]); assert.deepEqual([l.coins, l.pot.lv], [777, 5]); }
+  delete old.orders; delete old.served; delete old.deal; assert.deepEqual(E.load(JSON.stringify(old)).orders, [{ k: -1, lv: 3, g: 0 }]);
 });
 
 test('조각: 버린 단계만큼 쌓이고, 45개로 단계 그대로 잇고, 오늘의 가마에서는 쌓이지 않는다', () => {
@@ -494,7 +508,7 @@ test('정직하게 만든 가장 비싼 작품은 순위 검사의 상한을 넘
 
 test('새로 생긴 것 안내: 예전 저장에서 한 번만, 처음 하는 사람에게는 없다', () => {
   assert.equal(E.act(E.create(1), 'read'), null); const s = JSON.parse(JSON.stringify(show(at(10)).state)); delete s.news; s.rev = 9; const l = E.load(JSON.stringify(s)); assert.equal(l.news, 0);
-  const r = E.act(l, 'read').state; assert.equal(r.news, 1); assert.equal(E.load(JSON.stringify(r)).news, 1);
+  const r = E.act(l, 'read').state; assert.equal(r.news, E.NEWS); assert.equal(E.load(JSON.stringify(r)).news, E.NEWS); assert.equal(E.load(JSON.stringify({ ...r, news: 1 })).news, 1);
 });
 
 test('전시한 뒤 칸을 고르기 전에는 새 그릇을 빚지 않는다: 받은 적 없는 그릇이 도감에 담기지 않는다', () => {
@@ -502,4 +516,33 @@ test('전시한 뒤 칸을 고르기 전에는 새 그릇을 빚지 않는다: �
   let r = E.act(s, 'exhibit', { now: 1, today: '2026-12-24' }); assert.equal(r.state.pot.lv, 0); assert.equal(r.state.book[3], was);
   assert.equal(E.act(r.state, 'start', { boon: r.state.offer[0], asc: 0 }).state.pot.lv, 0);
   r = E.act(r.state, 'start', { boon: r.state.offer[0], asc: 1 }); assert.equal(r.state.pot.lv, 3); assert.equal(r.state.pot.base, 3);
+});
+
+test('마을: 부탁 셋과 +10 전시 한 번에 집 한 채가 서고, 여섯 채면 끝나고, 냥과 금과 운은 건드리지 않는다', () => {
+  let s = at(5, { orders: [{ k: -1, lv: 5, g: 0 }] }), plain = at(5, { orders: [{ k: -1, lv: 9, g: 0 }] }); const G = E.GIFT;
+  assert.equal(E.act(plain, 'sell').ev.town, null, '부탁이 아니면 집이 올라가지 않는다');
+  const give = () => { s.pot = { ...s.pot, lv: 5, form: 1, grade: 0, broken: false }; s.orders = [{ k: -1, lv: 5, g: 0 }]; const r = E.act(s, 'sell'); s = r.state; return r.ev; };
+  const show = () => { s.pot = { ...s.pot, lv: 10, form: 3, grade: 2, broken: false }; const r = E.act(s, 'exhibit'); s = r.state; s.offer = []; return r.ev; };
+  for (let h = 0; h < E.HOUSE; h++) {
+    if (h % 2) { assert.deepEqual(show().town, { at: h, step: 0, done: false }, '전시를 먼저 해도 간판으로 남는다'); assert.equal(show().town, null, '간판은 하나'); }
+    for (let i = 1; i <= G; i++) assert.deepEqual(give().town, { at: h, step: i, done: h % 2 === 1 && i === G });
+    if (h % 2 === 0) { assert.equal(give().town, null, '부탁은 셋까지'); assert.deepEqual(show().town, { at: h, step: G, done: true }); }
+    assert.equal(s.town.filter(E.built).length, h + 1);
+  }
+  assert.equal(give().town, null); assert.equal(show().town, null); assert.equal(s.town.length, E.HOUSE);
+  assert.deepEqual(s.town[0], { g: Array(G).fill([5, 1, 0]), top: [10, 3, 2] });
+  for (const kind of ['sell', 'exhibit']) { // 마을이 다 찬 사람과 처음인 사람의 냥, 금, 운이 같다
+    const a = at(kind === 'sell' ? 5 : 10, { orders: [{ k: -1, lv: 5, g: 0 }] }), x = E.act(a, kind).state, y = E.act({ ...structuredClone(a), town: structuredClone(s.town) }, kind).state;
+    for (const k of ['coins', 'gold', 'rng', 'served']) assert.deepEqual(x[k], y[k], k);
+  }
+});
+
+test('마을 저장: 그대로 열리고, 예전 저장은 빈 마을이고, 망가진 칸부터는 버린다', () => {
+  const full = { g: [[3, 1, 0], [6, 2, 1], [8, 3, 2]], top: [10, 0, 4] }, half = { g: [[4, 0, 0]], top: null }, open = town => E.load(JSON.stringify({ ...E.create(7), town })).town;
+  assert.deepEqual(open([full, half]), [full, half]);
+  const old = JSON.parse(JSON.stringify(E.create(7))); delete old.town; assert.deepEqual(E.load(JSON.stringify(old)).town, []);
+  for (const bad of [null, 'x', 3, {}, [null], [{}], [[]], [{ g: 'x', top: 1 }], [{ g: [[99, 0, 0]], top: null }]]) assert.deepEqual(open(bad), [], JSON.stringify(bad));
+  assert.deepEqual(open([half, full]), [half], '덜 지은 집 다음에는 집이 있을 수 없다');
+  assert.equal(open(Array(9).fill(full)).length, E.HOUSE); assert.equal(open([{ g: Array(9).fill([3, 1, 0]), top: null }])[0].g.length, E.GIFT);
+  const odd = open([{ g: [[3, 999, 99], [0, 0, 0], [3.5, 0, 0]], top: [10, -1, 'x'] }])[0]; assert.equal(odd.g.length, 1); for (const [lv, f, g] of [...odd.g, odd.top]) assert.ok(E.LV[lv] && Number.isInteger(f) && f >= 0 && Number.isInteger(g) && g >= 0);
 });

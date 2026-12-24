@@ -18,7 +18,7 @@ const run = (script, ...args) => wd('POST', '/execute/sync', { script, args });
 const ok = (c, n, m = '') => { c ? pass++ : fail++; console.log(`${c ? 'ok  ' : 'FAIL'} ${n}${c ? '' : ' ' + m}`); };
 const S = () => run('return JSON.parse(JSON.stringify(__game.state))');
 const idle = async () => { while (await run('return __game.busy')) await sleep(60); };
-const load = async () => { await wd('POST', '/url', { url: 'http://127.0.0.1:8391/' }); while (!await run('return !!window.__game')) await sleep(50); };
+const load = async town => { await wd('POST', '/url', { url: 'http://127.0.0.1:8391/' }); while (!await run('return !!window.__game')) await sleep(50); if (!town) await run('__game.skip()'); };
 const put = async f => { await run(`const s=JSON.parse(JSON.stringify(__game.state));${f};s.rev++;localStorage.setItem('geumgandal.v1',JSON.stringify(s))`); await load(); };
 const shot = async n => shots && writeFileSync(`${shots}/webkit-${n}.png`, Buffer.from(await wd('GET', '/screenshot'), 'base64'));
 const center = id => run('const r=document.querySelector(arguments[0]).getBoundingClientRect();return [Math.round(r.x+r.width/2),Math.round(r.y+r.height/2)]', id);
@@ -31,7 +31,8 @@ try {
   for (let i = 0; ; i++) { try { await fetch('http://127.0.0.1:8390/status'); break; } catch (e) { if (i > 50) throw e; await sleep(100); } }
   sid = (await wd('POST', '/session', { capabilities: { alwaysMatch: { 'webkitgtk:browserOptions': { binary: '/usr/lib/x86_64-linux-gnu/webkit2gtk-4.1/MiniBrowser', args: ['--automation'] } } } })).sessionId;
   await wd('POST', '/window/rect', { width: 393, height: 800 });
-  await load();
+  await load(true); ok(await run('return !document.querySelector("#town").hidden&&document.querySelector("#walk").getBoundingClientRect().bottom<=innerHeight&&document.querySelector("#land").getContext("2d").getImageData(9,9,1,1).data[3]===255'), '켜면 마을이 그려짐'); await sleep(300); await shot('town');
+  await press('#walk', 30); await sleep(650); ok(await run('return document.querySelector("#town").hidden'), '가마로 가기'); await load();
   console.log(await run('return navigator.userAgent'), await run('return innerWidth+"x"+innerHeight'));
   await run('window.__err=[];addEventListener("error",e=>__err.push(e.message))');
   await bake();
@@ -46,7 +47,7 @@ try {
   await press('#menu', 30); await sleep(200); ok(await run('return document.querySelector("#dlg").open'), '차림표 창 열림'); await shot('5');
   await run('document.querySelector("[data-go=table]").click()'); await sleep(200); await shot('6');
   await run('document.querySelector("#dx").click()');
-  await press('#book', 30); await sleep(300); ok(await run('return document.querySelectorAll("#cards img").length') === 108, '도감 108칸'); await shot('8'); await run('document.querySelector("#dx").click()');
+  await press('#menu', 30); await sleep(200); await run('document.querySelector("[data-go=book]").click()'); await sleep(300); ok(await run('return document.querySelectorAll("#cards img").length') === 108, '도감 108칸'); await shot('8'); await run('document.querySelector("#dx").click()');
   await put('s.pot.lv=6;s.pot.form=2;s.run.top=6;s.pot.broken=false'); await press('#fire', 20); await sleep(260); await press('#fire', 20); await sleep(60); await shot('9'); await sleep(1700); await idle();
   ok(await run('return new Promise(d=>{const q=indexedDB.open("geumgandal.v1",1);q.onsuccess=()=>{const g=q.result.transaction("save").objectStore("save").get(1);g.onsuccess=()=>d(JSON.parse(g.result).rev===__game.state.rev)}})'), '강제 종료 대비 저장이 같은 진행을 담음');
   await put('s.pot.lv=10;s.run.top=10;s.pot.broken=false'); await press('#sell', 30); await sleep(600); await press('#sell', 30); await sleep(400); ok((await S()).gallery.length === 1, '전시하고 완성'); await shot('7');

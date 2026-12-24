@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 import { readFileSync as read, writeFileSync, existsSync } from 'node:fs';
 import { deflateSync, crc32 } from 'node:zlib';
 const require = createRequire(import.meta.url), at = f => new URL(f, import.meta.url), { chromium } = require('playwright');
-const { P, W, X, h } = require('./base.cjs'), more = Object.assign({}, ...[1, 2, 3, 4, 5, 6].map(i => require(`./more${i}.cjs`)(h))), { BITS, SKIN, ICON, INK } = require('./scene.cjs'), FIX = JSON.parse(read(at('fix.json'), 'utf8'));
+const { P, W, X, h } = require('./base.cjs'), more = Object.assign({}, ...[1, 2, 3, 4, 5, 6].map(i => require(`./more${i}.cjs`)(h))), { BITS, SKIN, ICON, INK } = require('./scene.cjs'), TOWN = require('./village.cjs'), FIX = JSON.parse(read(at('fix.json'), 'utf8'));
 const N = 80, b = await chromium.launch(), p = await b.newPage(); p.on('pageerror', e => { throw e; });
 await p.setContent(`<style>@font-face{font-family:G7;src:url(data:font/woff2;base64,${read(at('Galmuri7.woff2')).toString('base64')})}</style><script>${read(at('convert.js'), 'utf8')}</script>`);
 await p.evaluate(() => document.fonts.load('8px G7', '가'));
@@ -15,9 +15,9 @@ const run = (fn, list) => p.evaluate(([fn, list]) => Promise.all(list.map(a => w
 await p.evaluate(() => { window.sprite = sprite; window.piece = piece; });
 for (let i = 0; i < items.length; i += 12) (await run('sprite', items.slice(i, i + 12).map(([, , d, fix]) => [d, fix]))).forEach((px, j) => stamp(px, N, N, items[i + j][1] * N, items[i + j][0] * N));
 const spots = {}; let y = 0;
-const words = s => s.split('|'), glyph = s => { const r = words(s), w = r[0].length; if (r.some(q => q.length !== w)) throw new Error('줄 길이가 다름 ' + s); return { w, h: r.length, px: [...r.join('')].map(c => c === '.' ? -1 : pal.findIndex(q => q.map(v => v.toString(16).padStart(2, '0')).join('') === INK[c])) }; };
-for (const [k, v] of Object.entries(BITS)) { const [px] = await run('piece', [[v.body, v.w, v.h, v]]); stamp(px, v.w, v.h, 9 * N, y); spots[k] = [9 * N, y, v.w, v.h]; y += v.h; }
-for (const k of ['round', 'stick']) { const g = glyph(ICON[k]); stamp(g.px, g.w, g.h, 9 * N, y); spots[k] = [9 * N, y, g.w, g.h]; y += g.h; }
+const words = s => s.split('|'), glyph = (s, ink = INK) => { const r = words(s), w = r[0].length; if (r.some(q => q.length !== w)) throw new Error('줄 길이가 다름 ' + s); return { w, h: r.length, px: [...r.join('')].map(c => c === '.' ? -1 : pal.findIndex(q => q.map(v => v.toString(16).padStart(2, '0')).join('') === ink[c])) }; };
+for (const [k, v] of Object.entries({ ...BITS, ...TOWN.BITS })) { const [px] = await run('piece', [[v.body, v.w, v.h, v]]); stamp(px, v.w, v.h, 9 * N, y); spots[k] = [9 * N, y, v.w, v.h]; y += v.h; }
+for (const [k, g] of [...['round', 'stick'].map(k => [k, glyph(ICON[k])]), ...Object.entries(TOWN.FOLK).map(([k, v]) => [k, glyph(v, TOWN.INK)])]) { stamp(g.px, g.w, g.h, 9 * N, y); spots[k] = [9 * N, y, g.w, g.h]; y += g.h; }
 // 색 번호로 된 PNG
 const chunk = (t, d) => { const o = Buffer.alloc(12 + d.length); o.writeUInt32BE(d.length); o.write(t, 4, 'latin1'); d.copy(o, 8); o.writeUInt32BE(crc32(o.subarray(4, 8 + d.length)), 8 + d.length); return o; };
 const raw = Buffer.alloc((PW + 1) * PH); for (let r = 0; r < PH; r++) raw.set(sheet.subarray(r * PW, r * PW + PW), r * (PW + 1) + 1);
