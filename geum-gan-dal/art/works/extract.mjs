@@ -1,8 +1,8 @@
 // 밑그림(src/*.cjs)을 조각마다 576×576으로 크게 그려 cache/에 둔다. 실행: node extract.mjs [7:3 7:4 …]
 import { createRequire } from 'node:module';
-import { writeFileSync } from 'node:fs';
+import { readdirSync, writeFileSync } from 'node:fs';
 const require = createRequire(import.meta.url), { chromium } = createRequire('/usr/lib/node_modules/')('playwright');
-const { P, W, X, h } = require('./src/base.cjs'), more = Object.assign({}, ...[1, 2, 3, 4, 5, 6].map(i => require(`./src/more${i}.cjs`)(h)));
+const { P, W, X, h } = require('./src/base.cjs'), more = Object.assign({}, ...readdirSync(new URL('src', import.meta.url)).filter(f => /^more\d+\.cjs$/.test(f)).map(f => require(`./src/${f}`)(h)));
 const only = process.argv.slice(2), b = await chromium.launch(), p = await b.newPage(); p.on('pageerror', e => { throw e; });
 await p.setContent('<body></body>');
 await p.evaluate(() => {
@@ -38,9 +38,9 @@ await p.evaluate(() => {
   };
 });
 let total = 0;
-for (let lv = 0; lv < 13; lv++) for (let q = 0; q < 9; q++) {
+for (let lv = 0; lv < 31; lv++) for (let q = 0; q < 9; q++) {
   const key = `${lv}:${q}`; if (only.length && !only.includes(key)) continue;
-  const d = q < 3 ? [P, W, X][q][lv] : more[key]; if (!d) continue;
+  const d = more[key] || (q < 3 ? [P, W, X][q][lv] : null); if (!d) continue;
   const { out, texts } = await p.evaluate(d => window.item(d), d), bin = []; let off = 0;
   for (const o of out) { const u = Buffer.from(o.px, 'base64'); delete o.px; o.off = off; off += u.length; bin.push(u); }
   writeFileSync(new URL(`cache/${lv}-${q}.bin`, import.meta.url), Buffer.concat(bin));

@@ -1,5 +1,6 @@
 # 밑그림 조각(cache/) → 색 번호 그림. 실행: node extract.mjs && python build.py
-# 내놓는 것: works.png(144칸×9×13), mini.png(32칸), data.js(WORKS 상수), sheet.png(6배 아님, 확인용은 view.py)
+# 내놓는 것: works.png(144칸×9×31), mini.png(32칸), data.js(WORKS 상수). 눈으로 볼 때는 view.py
+# 색은 255가지다. 앞의 199색은 +12까지의 작품이 쓰고 바꾸지 않는다(pal199.txt). 뒤의 56색은 +13부터의 작품에 맞춰 더한 것이다.
 import os
 os.environ['OPENBLAS_NUM_THREADS']='1'
 import json, re, pickle, hashlib, sys, base64, zlib, struct, numpy as np
@@ -14,7 +15,7 @@ ART = (HERE/'artpal.txt').read_text().strip() # 본디 ART.pal 66색
 OLD = np.array([[int(ART[i+j:i+j+2],16) for j in (0,2,4)] for i in range(0,len(ART),6)]); hx = lambda s: [int(s[i:i+2],16) for i in (0,2,4)]
 # 모습(눈, 불, 얼음, 밤하늘, 먹, 보자기 …)에 쓰는 색
 WEAR = 'f4f8ff dfe9f8 b9cdea 8fa9d6 0f1233 1a1f52 2a2c78 463c9c 6d55bd 9b7bd8 c9a8ee ffe9a8 fff6d6 c8f0ff 9fdcf5 6bbbe4 3f8fc8 2a6399 ffd23c ffa21e ff6a1c d93a1a 8a1f1c ffc2dc ff8fbe d65f9a 3f6f3a 5f9440 8cbf54 24472c efe6d2 cfc4ae 9c9384 6a6560 3c3a40 1f1e28 f0a08c c85a72 7a3a7a'.split()
-MAX = 199; FIX = json.loads((HERE/'fix.json').read_text())
+MAX, OLDN, ROWS, LAST = 255, 199, 31, 13; FIX = json.loads((HERE/'fix.json').read_text())
 TALK = {} # 말풍선 자리(모습을 입힐 때 건드리지 않는다)
 KEYS = sorted(tuple(map(int,p.stem.split('-'))) for p in (HERE/'cache').glob('*.json') if re.match(r'\d+-\d$',p.stem))
 def work(k): # 밑그림과 셈이 그대로면 지난 결과를 쓴다
@@ -106,15 +107,16 @@ def png(ix, pal):
     H,W = ix.shape; raw = np.zeros((H,W+1),np.uint8); raw[:,1:] = ix; ch = lambda t,d: struct.pack('>I',len(d))+t+d+struct.pack('>I',zlib.crc32(t+d))
     return b'\x89PNG\r\n\x1a\n'+ch(b'IHDR',struct.pack('>IIBBBBB',W,H,8,3,0,0,0))+ch(b'PLTE',bytes([0,0,0])+pal.astype(np.uint8).tobytes())+ch(b'tRNS',b'\0')+ch(b'IDAT',zlib.compress(raw.tobytes(),9))+ch(b'IEND',b'')
 if __name__=='__main__':
-    only = [tuple(map(int,a.split(':'))) for a in sys.argv[1:]]; palf = HERE/'pal.npy'; big = np.zeros((13*144,9*144),int); mini = np.zeros((13*32,9*32),int)
+    only = [tuple(map(int,a.split(':'))) for a in sys.argv[1:]]; palf = HERE/'pal.npy'; big = np.zeros((ROWS*144,9*144),int); mini = np.zeros((ROWS*32,9*32),int)
     ks = only or KEYS
     with Pool(3) as p: got = p.map(work, ks, chunksize=2)
     CS = [g[2:] for g in got]; got = [g[:2] for g in got]
-    if only and palf.exists():
+    if only:
         pal = np.load(palf); big[:] = np.array(Image.open(HERE/'works.png')); mini[:] = np.array(Image.open(HERE/'mini.png'))
     else:
-        wear = np.array([hx(c) for c in WEAR]); far = ((oklab(wear)[:,None]-oklab(OLD)[None])**2*[1,2,2]).sum(2).min(1)>.0011; base = np.vstack([OLD,wear[far]]); print('모습 색',far.sum()); al = np.vstack([a for a,_ in CS]).astype(float); wt = np.concatenate([np.sqrt(np.bincount(near(oklab(g[0][0][g[0][1]]*255),oklab(a)),minlength=len(a))+1.) for g,(a,_) in zip(got,CS)]); L = oklab(al); K = [oklab(base)[i] for i in range(len(base))]; w = np.array([1,CW,CW])**.5
-        need = MAX-len(base); K = np.array(K)*w; Lw = L*w; d2 = ((Lw[:,None]-K[None])**2).sum(2).min(1); ext=[]
+        old = (HERE/'pal199.txt').read_text().split(); base = np.array([hx(c) for c in old]); more = [i for i,k in enumerate(ks) if k[0]>=LAST]
+        al = np.vstack([CS[i][0] for i in more]).astype(float); wt = np.concatenate([np.sqrt(np.bincount(near(oklab(got[i][0][0][got[i][0][1]]*255),oklab(CS[i][0])),minlength=len(CS[i][0]))+1.) for i in more]); L = oklab(al); w = np.array([1,CW,CW])**.5
+        need = MAX-len(base); K = oklab(base)*w; Lw = L*w; d2 = ((Lw[:,None]-K[None])**2).sum(2).min(1); ext=[]
         for _ in range(need): j = np.argmax(d2*wt); ext.append(Lw[j]); d2 = np.minimum(d2,((Lw-Lw[j])**2).sum(1))
         ext = np.array(ext)
         for _ in range(40):
@@ -125,7 +127,7 @@ if __name__=='__main__':
         pal = np.vstack([base,lab2rgb(ext/w).round()]).round().astype(int); np.save(palf,pal)
     plab = oklab(pal)
     for k,(a,b),(ca,cb) in zip(ks,got,CS):
-        y,x = k; big[y*144:y*144+144,x*144:x*144+144] = finish(k,a,pal,plab,ca); mini[y*32:y*32+32,x*32:x*32+32] = finish(k,b,pal,plab,cb)
+        n = OLDN if k[0]<LAST else MAX; P,Q = pal[:n],plab[:n]; y,x = k; big[y*144:y*144+144,x*144:x*144+144] = finish(k,a,P,Q,ca); mini[y*32:y*32+32,x*32:x*32+32] = finish(k,b,P,Q,cb)
     for n,im in (('works',big),('mini',mini)): (HERE/f'{n}.png').write_bytes(png(im,pal))
     hexs = ''.join('%02x%02x%02x'%tuple(c) for c in pal); b64 = lambda n: 'data:image/png;base64,'+base64.b64encode((HERE/n).read_bytes()).decode()
     (HERE/'data.js').write_text(f"// build.py가 만든다. 직접 고치지 않는다.\nconst WORKS = {json.dumps({'pal':hexs})};\nWORKS.src = '{b64('works.png')}';\nWORKS.mini = '{b64('mini.png')}';\n")

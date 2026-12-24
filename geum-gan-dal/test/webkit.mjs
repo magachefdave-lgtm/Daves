@@ -4,6 +4,7 @@ import { spawn } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
+import E from './engine.mjs';
 const html = readFileSync(new URL('../index.html', import.meta.url)), shots = process.argv[2];
 const web = createServer((q, r) => { r.setHeader('content-type', 'text/html; charset=utf-8'); r.end(html); }).listen(8391);
 const drv = spawn('WebKitWebDriver', ['--port=8390'], { stdio: 'ignore' });
@@ -24,8 +25,12 @@ const shot = async n => shots && writeFileSync(`${shots}/webkit-${n}.png`, Buffe
 const center = id => run('const r=document.querySelector(arguments[0]).getBoundingClientRect();return [Math.round(r.x+r.width/2),Math.round(r.y+r.height/2)]', id);
 const press = async (id, ms) => { const [x, y] = await center(id); await wd('POST', '/actions', { actions: [{ type: 'pointer', id: 'm', parameters: { pointerType: 'mouse' }, actions: [{ type: 'pointerMove', duration: 0, x, y }, { type: 'pointerDown', button: 0 }, { type: 'pause', duration: ms }, { type: 'pointerUp', button: 0 }] }] }); };
 
-// 실제 누름(WebDriver)을 되풀이한다: 불 붙이기 + 장작(많으면 6개). 바늘이 끝에 닿거나 장작을 다 넣으면 굽는다.
-const bake = async () => { const n = (await S()).run.fires; for (let i = 0; i < 8; i++) { await press('#fire', 20); if (!await run('return __game.busy') || (await S()).run.fires !== n) break; await sleep(130); } await sleep(1500); await idle(); };
+// 실제 누름(WebDriver) 한 번에 한 번 뽑는다. 되묻는 단추가 뜨면 한 번 더 누른다.
+const armed = () => run('return document.querySelector("#fire").classList.contains("armed")');
+const bake = async () => { await press('#fire', 20); if (await armed()) { await sleep(600); await press('#fire', 20); } await idle(); await sleep(900); };
+// 원하는 결과(up, stay, break)가 나오는 추첨값을 규칙에서 찾아 저장에 넣는다.
+const aim = async want => { const s = await S(); for (s.rng = 1; E.act(s, 'fire', {})?.ev.type !== want; s.rng++) if (s.rng > 9999) throw new Error('나오지 않는 결과: ' + want); await put(`s.rng=${s.rng}`); };
+const tapOn = async (id, ms = 600) => { await sleep(ms); await press(id, 30); }; // 창이 막 열린 뒤의 누름은 받지 않으므로 잠깐 기다렸다 누른다
 
 try {
   for (let i = 0; ; i++) { try { await fetch('http://127.0.0.1:8390/status'); break; } catch (e) { if (i > 50) throw e; await sleep(100); } }
@@ -36,21 +41,32 @@ try {
   console.log(await run('return navigator.userAgent'), await run('return innerWidth+"x"+innerHeight'));
   await run('window.__err=[];addEventListener("error",e=>__err.push(e.message))');
   await bake();
-  ok((await S()).pot.lv === 1 && (await S()).run.fires === 1, '두드려 굽기 동작'); await shot('1');
+  ok((await S()).pot.lv === 1 && (await S()).run.fires === 1, '한 번 누르면 한 번 뽑음'); await shot('1');
   const s = await S(); await load(); ok(JSON.stringify(await S()) === JSON.stringify(s), '다시 열어도 그대로 이어짐');
-  await put('s.pot.lv=9;s.run.top=9;s.coins=99999;s.gold=60;s.pot.seams=[{g:1,c:55}]'); await shot('2');
-  await press('#cover', 30); ok((await S()).cover, '갑발 씌우기'); await press('#cover', 30);
-  let n = 0; for (; n < 60; n++) { const t = await S(); if (t.pot.broken) break; if (t.pot.lv > 9) await put('s.pot.lv=9'); await bake(); }
-  ok((await S()).pot.broken, `깨질 때까지 굽기 (${n}번)`); await sleep(700); await shot('3');
-  await press('#fixGold', 30); await sleep(600); await press('#fixGold', 30); await sleep(700); await idle();
+  await put('s.pot.lv=6;s.pot.form=2;s.coins=99999'); await aim('stay'); const a = await S(); await bake(); const b = await S();
+  ok(b.pot.lv === 6 && b.pot.form !== a.pot.form && b.pot.grade === a.pot.grade && b.feel[6] === a.feel[6] + 1, '제자리면 다른 작품으로 바뀌고 확정 칸이 참', JSON.stringify([a.pot, b.pot, b.feel[6]]));
+  await aim('up'); await press('#fire', 20); if (await armed()) await tapOn('#fire'); await sleep(120); await shot('9'); await idle(); ok((await S()).pot.lv === 7, '성공하면 한 단계 오름'); await sleep(900);
+  await put('s.pot.lv=9;s.gold=60;s.pot.seams=[{g:1,c:55}]'); await shot('2');
+  await press('#cover', 30); ok((await S()).cover, '갑발 씌우기'); await tapOn('#cover'); ok(!(await S()).cover, '갑발 벗기기');
+  await aim('break'); const n = (await S()).run.fires; await press('#fire', 20);
+  ok(await armed() && (await S()).run.fires === n, '부탁한 단계의 그릇은 깨질 수 있는 굽기 앞에서 되물음');
+  await tapOn('#fire'); await idle(); ok((await S()).pot.broken && (await S()).run.fires === n + 1, '한 번 더 누르면 굽고 깨짐'); await sleep(900); await shot('3');
+  await press('#fixGold', 30); await tapOn('#fixGold'); await sleep(700); await idle();
   const f = await S(); ok(!f.pot.broken && f.pot.seams.length === 2, '금으로 잇기'); await sleep(900); await shot('4');
   await press('#menu', 30); await sleep(200); ok(await run('return document.querySelector("#dlg").open'), '차림표 창 열림'); await shot('5');
-  await run('document.querySelector("[data-go=table]").click()'); await sleep(200); await shot('6');
+  await tapOn('[data-go=table]'); await sleep(200); ok(await run('return document.querySelector("#dbody").textContent.includes("+30")'), '확률표가 +30까지'); await shot('6');
   await run('document.querySelector("#dx").click()');
-  await press('#menu', 30); await sleep(200); await run('document.querySelector("[data-go=book]").click()'); await sleep(300); ok(await run('return document.querySelectorAll("#cards img").length') === 108, '도감 108칸'); await shot('8'); await run('document.querySelector("#dx").click()');
-  await put('s.pot.lv=6;s.pot.form=2;s.run.top=6;s.pot.broken=false'); await press('#fire', 20); await sleep(260); await press('#fire', 20); await sleep(60); await shot('9'); await sleep(1700); await idle();
+  await press('#menu', 30); await tapOn('[data-go=book]'); await sleep(300);
+  const pages = []; for (let i = 0; i < 3; i++) { await run(`document.querySelector('[data-page="${i}"]').click()`); pages.push(await run('return document.querySelectorAll("#cards img").length')); }
+  ok(pages.join() === '90,90,90', '도감은 난이도마다 90칸', pages.join()); await shot('8'); await run('document.querySelector("#dx").click()');
   ok(await run('return new Promise(d=>{const q=indexedDB.open("geumgandal.v1",1);q.onsuccess=()=>{const g=q.result.transaction("save").objectStore("save").get(1);g.onsuccess=()=>d(JSON.parse(g.result).rev===__game.state.rev)}})'), '강제 종료 대비 저장이 같은 진행을 담음');
-  await put('s.pot.lv=10;s.run.top=10;s.pot.broken=false'); await press('#sell', 30); await sleep(600); await press('#sell', 30); await sleep(400); ok((await S()).gallery.length === 1, '전시하고 완성'); await shot('7');
+  await put('s.pot.lv=5;s.pot.grade=0;s.pot.broken=false;s.coins=1000'); await press('#sell', 30); if (await run('return document.querySelector("#sell").classList.contains("armed")')) await tapOn('#sell'); await sleep(400);
+  ok((await S()).pot.lv < 5 && (await S()).coins > 1000, '+10 아래는 바로 팔거나 건넴');
+  await put('s.pot.lv=10;s.pot.broken=false'); const c = (await S()).coins; await press('#sell', 30); await sleep(200);
+  ok(await run('return document.querySelector("#dlg").open&&["sell","show","no"].every(k=>document.querySelector(`[data-do=${k}]`))'), '+10부터는 내놓기 창');
+  await tapOn('[data-do=show]'); await sleep(400); ok((await S()).gallery.length === 1 && (await S()).coins === c, '전시하고 냥은 남음'); await shot('7');
+  await tapOn('[data-new]', 900); await tapOn('[data-boon]'); const boon = await run('return +document.querySelector("[data-boon][aria-pressed=true]").dataset.boon'); await tapOn('[data-start]');
+  await sleep(400); ok((await S()).boon === boon && !(await S()).offer.length && !await run('return document.querySelector("#dlg").open'), '비법을 고르고 새 그릇을 빚음');
   ok(await run('return document.documentElement.scrollWidth<=innerWidth'), '가로로 넘치지 않음');
   ok(!(await run('return (window.__err||[]).join()')), '화면 오류 없음');
 } catch (e) { fail++; console.log('FAIL', e.message); }
