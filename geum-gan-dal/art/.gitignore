@@ -1,0 +1,7 @@
+*.exr
+*.npy
+*.pkl
+__pycache__/
+vr/
+tmp/
+cache/

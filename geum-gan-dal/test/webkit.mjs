@@ -25,14 +25,14 @@ const center = id => run('const r=document.querySelector(arguments[0]).getBoundi
 const press = async (id, ms) => { const [x, y] = await center(id); await wd('POST', '/actions', { actions: [{ type: 'pointer', id: 'm', parameters: { pointerType: 'mouse' }, actions: [{ type: 'pointerMove', duration: 0, x, y }, { type: 'pointerDown', button: 0 }, { type: 'pause', duration: ms }, { type: 'pointerUp', button: 0 }] }] }); };
 
 // 실제 누름(WebDriver)을 되풀이한다: 불 붙이기 + 장작(많으면 6개). 바늘이 끝에 닿거나 장작을 다 넣으면 굽는다.
-const bake = async () => { const n = (await S()).fires; for (let i = 0; i < 8; i++) { await press('#fire', 20); if (!await run('return __game.busy') || (await S()).fires !== n) break; await sleep(130); } await sleep(1500); await idle(); };
+const bake = async () => { const n = (await S()).run.fires; for (let i = 0; i < 8; i++) { await press('#fire', 20); if (!await run('return __game.busy') || (await S()).run.fires !== n) break; await sleep(130); } await sleep(1500); await idle(); };
 
 try {
   for (let i = 0; ; i++) { try { await fetch('http://127.0.0.1:8390/status'); break; } catch (e) { if (i > 50) throw e; await sleep(100); } }
   sid = (await wd('POST', '/session', { capabilities: { alwaysMatch: { 'webkitgtk:browserOptions': { binary: '/usr/lib/x86_64-linux-gnu/webkit2gtk-4.1/MiniBrowser', args: ['--automation'] } } } })).sessionId;
   await wd('POST', '/window/rect', { width: 393, height: 800 });
   await load(true); ok(await run('return !document.querySelector("#town").hidden&&document.querySelector("#walk").getBoundingClientRect().bottom<=innerHeight&&document.querySelector("#land").getContext("2d").getImageData(9,9,1,1).data[3]===255'), '켜면 마을이 그려짐'); await sleep(300); await shot('town');
-  await press('#walk', 30); await sleep(650); ok(await run('return document.querySelector("#town").hidden'), '가마로 가기'); await load();
+  for (let i = 0; i < 4; i++) { await press('#walk', 30); await sleep(750); if (i === 2) { ok(await run('return document.querySelectorAll("#tags button").length===6&&document.querySelector("#plot").textContent.includes("지금 짓는 집")'), '이야기 세 쪽 다음에 마을'); await shot('home'); } } ok(await run('return document.querySelector("#town").hidden'), '가마로 가기'); await load();
   console.log(await run('return navigator.userAgent'), await run('return innerWidth+"x"+innerHeight'));
   await run('window.__err=[];addEventListener("error",e=>__err.push(e.message))');
   await bake();
