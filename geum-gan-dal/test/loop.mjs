@@ -2,7 +2,7 @@
 // 실행: node test/loop.mjs            지금 게임의 지표
 // 실제 유저가 아니라 가정으로 만든 유저다. 절대값이 아니라 '바꾸기 전과 뒤의 차이'만 믿는다.
 import { readFileSync } from 'node:fs';
-import { T } from './sim.mjs'; // 행동마다 걸리는 시간(초)
+import { T, wants } from './sim.mjs'; // 행동마다 걸리는 시간(초), 부탁을 들어주는가
 // GAME=다른 판의 index.html 을 주면 그 판을 잰다(바꾸기 전과 비교할 때)
 const read = file => readFileSync(file, 'utf8').match(/<script id="engine">([\s\S]*?)<\/script>/)[1], SRC = read(process.env.GAME || new URL('../index.html', import.meta.url));
 // 규칙 블록을 그대로 쓰되, 상태를 복사하지 않게 해서 빠르게 돌린다. patch: [찾을 글, 바꿀 글] 묶음
@@ -64,7 +64,7 @@ export function life(E, K, seed, days = 90, hook = {}) {
         if (r() < K.ads * CLICK && go('fixAd')) { D.ads++; spend(T.ad); return; }
         D.lost += E.price({ ...t, pot: { ...t.pot, broken: false } }) / 12500; if (D.won && lv > 5) trust = Math.max(.2, trust * .8); hook.sweep?.(ctx, lv); return go('sweep');
       }
-      if (event ? lv >= 7 : lv < E.GOAL && (t.coins < E.cost(t) || (lv >= 7 && t.coins < 2500) || (E.quote && lv < 8 && E.quote(t).i >= 0 && r() < .5))) { const pot = t.pot, ev = go('sell'); if (ev) { spend(T.sell, event); if (ev.gold) D.goal++; if (!event) hook.sold?.(ctx, pot, ev.won); return; } }
+      if (event ? lv >= 7 : lv < E.GOAL && (t.coins < E.cost(t) || (lv >= 7 && t.coins < 2500) || wants(E, t, r))) { const pot = t.pot, ev = go('sell'); if (ev) { spend(T.sell, event); if (ev.gold) D.goal++; if (!event) hook.sold?.(ctx, pot, ev.won); return; } }
       if (!event && L.cover && !E.sure(s) && s.gold >= L.cover * (K.wallet ? 2 : 4) && lv >= 8) { go('cover'); if (s.cover) D.used += L.cover; }
       const z = E.zone(t); let heat = 0; for (const _ of z.at) { const x = r(); heat += x < K.aim[0] ? 2 : x < K.aim[1] ? 1 : 0; }
       spend(T.fire(lv, z), event);

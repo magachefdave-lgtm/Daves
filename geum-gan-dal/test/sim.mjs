@@ -12,6 +12,9 @@ export const TYPES = {
   '적극 결제':          { fix: l => l >= 5, cover: l => l >= 8, budget: 30000 },
   '늘 다 맞힘, 무과금': { fix: (l, s) => l >= 6 || s.gold > 12, aim: [1, 1] },
 };
+// 부탁한 단계에 닿은 그릇을 건네는가: 부탁이 이루어지면 대개 바로 건네고, 열에 한둘은 더 굽는다(가정). 주문이 세 장이던 예전 판을 잴 때는 덤이 작아 절반만 건넨다고 본다.
+const GIVE = +process.env.GIVE || .85;
+export const wants = (E, t, r) => E.ask ? E.quote(t).hit && r() < GIVE : !!E.quote && t.pot.lv < 8 && E.quote(t).i >= 0 && r() < .5;
 const SELL_AT = 7, RESERVE = 2500; // +7부터 팔고, 2,500냥을 모으면 끝까지 도전
 const AIM = [.45, .7];             // 장작 하나마다 명중 45%, 근접 25%, 빗나감 30%
 
@@ -29,7 +32,7 @@ export function run(P, seed, from) {
       if (P.ads && go('fixAd')) { t += T.ad + T.mend; ads++; continue; }
       go('sweep'); continue;
     }
-    if ((s.coins < E.cost(s) || (lv >= SELL_AT && s.coins < RESERVE)) && go('sell')) { t += T.sell; continue; }
+    if ((s.coins < E.cost(s) || (lv >= SELL_AT && s.coins < RESERVE) || wants(E, s, () => E.rand(R))) && go('sell')) { t += T.sell; continue; }
     if (P.cover?.(lv) && !E.sure(s) && !s.cover && need(L.cover)) go('cover');
     const z = E.zone(s), aim = P.aim || AIM; let heat = 0; for (const _ of z.at) { const x = E.rand(R); heat += x < aim[0] ? 2 : x < aim[1] ? 1 : 0; } t += T.fire(lv, z);
     if (!go('fire', { heat })) throw new Error('막힘');

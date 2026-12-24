@@ -34,9 +34,10 @@ def moon(n, R, kind=''):
         for (px, py) in line([(round(a*s), round(b*s)) for a, b in P]):
             if math.hypot(px, py) > R+.3: continue
             a, b = py+R, px+R; im[a, b, :3] = H('ffd75a') if i < n else H('20214a')
-            for dx, dy in ((1, 0), (0, 1)):
+            for dx, dy in ((1, 0), (0, 1), (1, 1)):
                 if a+dy >= S or b+dx >= S or not im[a+dy, b+dx, 3]: continue
-                if i < n and (px+py) % 2 == 0: im[a+dy, b+dx, :3] = H('fff4b0')
+                if i < n: im[a+dy, b+dx, :3] = H('ffb52e' if dx and dy else 'fff4b0') # 이은 금은 두 칸 굵기라 멀리서도 보인다
+                elif dx and dy: continue
                 elif i >= n and s > .9 and (dx or (px*3+py) % 4 == 0): im[a+dy, b+dx, :3] = H('4b4a78')
     return im
 def halo(R, c): # 달무리: 바둑판으로 풀리는 고리 셋
@@ -61,7 +62,7 @@ for i in range(6):
         if s == 4: body = nd.binary_opening(m & (z < zb-.35), iterations=1); r = np.nonzero(body.sum(1) > 6)[0]; top.append(int(r.min()))
     u = np.any([a for _, a in cut.values()], 0); r, c_ = np.nonzero(u.any(1))[0], np.nonzero(u.any(0))[0]; y0, y1, x0, x1 = r.min(), r.max()+1, c_.min(), c_.max()+1; patch.append([int(x0), int(y0)])
     for s, (c, a) in cut.items(): homes[f'h{i}{s}'] = rgba(quant(c, Q), a)[y0:y1, x0:x1]
-    b = body[y0:y1, x0:x1]; e = b & ~nd.binary_erosion(b); yy, xx = np.mgrid[0:b.shape[0], 0:b.shape[1]]; g = np.zeros((*b.shape, 4), np.uint8); g[b] = (*H('7fa8f0').astype(int), 92); g[b & ((xx+yy) % 3 == 0)] = (*H('a9ccff').astype(int), 132); g[e] = (*H('cfe6ff').astype(int), 255); homes[f'g{i}'] = g
+    b = body[y0:y1, x0:x1]; lab = nd.label(b)[0]; b = b & (np.bincount(lab.ravel())[lab] > 120); e = b & ~nd.binary_erosion(b); g = np.zeros((*b.shape, 4), np.uint8); lum = cut[4][0][y0:y1, x0:x1].astype(float) @ [.3, .59, .11]; lv = np.digitize(lum, np.percentile(lum[b], [30, 60, 85])); g[..., :3] = np.array([H(h) for h in ('2f4a94', '5478c8', '86abf0', 'c4dcff')])[lv]; g[..., 3] = np.where(b, 150, 0); g[e] = (*H('dcecff').astype(int), 255); homes[f'g{i}'] = g
 sheet('homes', homes, 760)
 # ── 가마 ──
 k0, z0 = load('k0'); k1, z1 = load('k1'); kd, zd = load('kd'); on = k0[..., 3] > 127; kt = int(np.nonzero(on.any(1))[0].min())

@@ -161,8 +161,8 @@ def house(i, st, seed=0):
                 n=30 if st>2 else 11; 
                 for q in range(n): a=(-1.25+q*(math.pi+2.5)/29) if st>2 else (-1.25+(q//2)*(math.pi+2.5)/29 if q%2 else math.pi+1.25-(q//2)*(math.pi+2.5)/29); k.box((1.35*math.cos(a),.35,2.1+1.35*math.sin(a)),(.36,.32,.3),mat('b9bdd6',noise=.6,scale=4,c2='9a9fbe'),ry=math.pi/2-a,bevel=.04)
             if st>2:
-                k.lathe((0,-.1,.82),[(0,.24),(.1,.36),(.36,.55),(.6,.58),(.86,.46),(1.02,.28),(1.1,.27),(1.12,.22)],mat('fff3d6',rough=.3,glow=1.1 if on else 0),24); 
-                if on: k.light((0,-.9,1.6),'ffe2a0',26,.4)
+                k.lathe((0,-.1,.82),[(0,.24),(.1,.36),(.36,.55),(.6,.58),(.86,.46),(1.02,.28),(1.1,.27),(1.12,.22)],mat('fff3d6',rough=.3,glow=.16 if on else 0),24); 
+                if on: k.light((-.9,-1.0,1.9),'ffe2a0',22,.3)
                 for sx in(-1,1): k.box((sx*1.7,-.95,.75),(.24,.24,.9),STONE(),bevel=.04); L((sx*1.7,-.95,1.4),r=.16); 
 def kiln(k): # 마을 어귀의 가마
     B=mat('b5573a',noise=.6,scale=5,c2='8a3f33'); 

@@ -147,7 +147,7 @@ part('깨짐, 복구, 광고, 모의 결제', async () => {
 part('되묻기, 숨은 단추, 날짜 되돌리기', async () => {
   const { ctx, page: p } = await open(), at = (lv, more = '') => put(p, `s.pot={...s.pot,lv:${lv},form:1,grade:0,base:0,broken:false};s.run.top=${lv};s.coins=9000;s.gold=40;s.gallery=[];s.offer=[];s.night=null;${more}`);
   await at(10); await p.click('#sell');
-  ok((await S(p)).gallery.length === 0 && (await p.locator('#say').textContent()).includes('100부터') && (await p.locator('#sell').textContent()).includes('전시할까요'), '전시는 한 번 되묻고, 냥이 100부터 다시 시작됨을 먼저 알림');
+  ok((await S(p)).gallery.length === 0 && (await p.locator('#say').textContent()).includes('냥은 처음부터 다시') && (await p.locator('#sell').textContent()).includes('전시할까요'), '전시는 한 번 되묻고, 냥은 처음부터 다시 모은다고 먼저 알림');
   await p.waitForTimeout(600); await p.click('#sell'); await p.waitForTimeout(100);
   ok((await S(p)).gallery.length === 1 && (await S(p)).coins === 100 && (await S(p)).gold >= 40, '한 번 더 누르면 전시되고 금은 남음');
   await at(4, 's.rng=1'); const side = await middle(p, '#goal'), fires = async () => (await S(p)).run.fires;
@@ -361,27 +361,27 @@ part('손님의 부탁', async () => {
   const road = () => p.evaluate(() => [...document.querySelectorAll('#road i')].map(e => (e.className === 'goal' ? '!' : e.className === 'on' ? '+' : '') + e.textContent).join(' ')), pot = (lv, more = '') => `s.pot={...s.pot,lv:${lv},form:1,grade:0,base:0,broken:false};s.run.top=Math.max(s.run.top,${lv});s.coins=9000;${more}`;
   const bar = (lv, goal) => [1, 2, 3, 4, 5, 6, 7, 8, 9, lv > 10 ? `+${lv}` : '완성'].map((t, i) => (i < lv ? '+' : i + 1 === goal ? '!' : '') + t).join(' ');
   // 첫 판: 촌장이 우물을 한 걸음씩 부탁한다
-  ok((await who()).startsWith('촌장') && (await ask()).includes('우물에 기둥을 세웁시다') && (await ask()).includes(`+${A[0][0]}까지 구워 주시오`) && await road() === bar(0, A[0][0]), '처음 열면 촌장의 우물 부탁과 열 칸 막대가 보임', `${await ask()} / ${await road()}`);
+  ok((await who()).startsWith('촌장') && (await ask()).includes('우물 1/4 기둥을 세웁시다') && (await ask()).includes(`+${A[0][0]}까지 구워 주시오`) && await road() === bar(0, A[0][0]), '처음 열면 촌장의 우물 부탁과 열 칸 막대가 보임', `${await ask()} / ${await road()}`);
   ok(!(await p.locator('#gold').isVisible()) && (await p.locator('#coins').textContent()) === '100냥' && await p.evaluate(() => document.querySelector('h1').offsetWidth <= 1), '첫 판 +4 전에는 머리줄에 냥과 집, 차림표만 있음');
   // 오르거나 깨지거나 그냥 팔아도, 건넬 때까지 같은 부탁이 그대로 있다
   const same = []; for (let lv = 1; lv < 10; lv++) { await put(p, pot(lv)); same.push(await p.evaluate(() => Engine.ask(__game.state)?.lv)); } ok(same.every(l => l === A[0][0]), '성공해서 단계가 올라도 부탁이 더 높은 것으로 바뀌지 않음', same.join());
-  await put(p, pot(A[0][0] - 1)); await p.click('#sell'); await p.waitForTimeout(60); ok((await ask()).includes('우물에 기둥을 세웁시다') && !(await S(p)).town.length, '모자란 것을 팔아도 같은 부탁이 기다림', await ask());
+  await put(p, pot(A[0][0] - 1)); await p.click('#sell'); await p.waitForTimeout(60); ok((await ask()).includes('우물 1/4 기둥을 세웁시다') && !(await S(p)).town.length, '모자란 것을 팔아도 같은 부탁이 기다림', await ask());
   await put(p, pot(9, 's.town=[];s.pot.broken=true;s.pot.crack=5;')); ok((await ask()).includes('깨졌구려') && await road() === bar(9, A[0][0]), '깨져도 부탁은 그대로 기다림', `${await ask()} ${await road()}`);
   const NEXT = ['지붕을 올립시다', '벽을 두릅시다', '불만 켜면 되오'];
   for (const [i, lv] of A[0].entries()) {
     await put(p, pot(lv)); const q = await p.evaluate(() => Engine.quote(__game.state)), pay = `${n(q.won)}냥${q.gold ? `과 금 ${q.gold}개` : ''}`, gold = (await S(p)).gold;
-    ok((await ask()).includes('바로 이것이오!') && (await ask()).includes(`사례 ${n(q.tip)}냥`) && (await p.locator('#sell').textContent()) === `손님께 건네기${pay}`, `+${lv}에 닿으면 손님이 알아보고, 단추에 받을 것을 모두 적음`, `${await ask()} / ${await p.locator('#sell').textContent()}`);
+    ok((await ask()).includes('바로 이것이오!') && (await ask()).includes(`제값에 ${n(q.tip)}냥 더`) && (await p.locator('#sell').textContent()) === `손님께 건네기${pay}`, `+${lv}에 닿으면 손님이 알아보고, 단추에 받을 것을 모두 적음`, `${await ask()} / ${await p.locator('#sell').textContent()}`);
     ok((await p.locator('#say').textContent()).includes('지금 건네도 되고'), `+${lv}: 더 구워서 건네도 됨을 알려 줌`, await p.locator('#say').textContent());
     await p.click('#sell'); await p.waitForTimeout(80); const s = await S(p); ok(s.coins === 9000 + q.won && s.gold === gold + q.gold && s.town[0].g.length === i + 1 && (await ask()).includes(NEXT[i]), `건네면 적힌 대로 받고 우물의 다음 부탁이 옴: ${NEXT[i]}`, `${JSON.stringify([s.coins, s.gold, s.town])} ${await ask()}`);
   }
   ok(await p.locator('#gold').isVisible(), '+4에 닿은 뒤로는 금이 보임');
   // 상태마다 보여 줄 말
   const L = `s.gallery=${WORK};s.night=null;s.offer=[];s.run.fires=9;`, g = k => `s.town=[{g:[[3,1,0,0],[6,1,0,0],[8,1,1,0]].slice(0,${k}),top:null}];`;
-  for (const [st, name, words, want] of [[g(1) + pot(3), '촌장', `+${A[0][1]}까지 구워 주시오`, bar(3, A[0][1])], [`s.town=[${H}];` + pot(2), '장터 아주머니', '장터에 기둥을 세웁시다', bar(2, A[1][0])], [`s.town=[${H},${H},${H}];` + pot(2), '선비', '서당에 기둥', bar(2, A[3][0])], [`s.town=[${Array(5).fill(H)}];` + pot(2), '촌장', '달맞이대에 돌단', bar(2, A[5][0])], [g(3) + pot(9), '촌장', '+10까지 올려 전시', bar(9, 10)], [g(3) + pot(10), '촌장', '우물에 불이 켜지오', bar(10, 10)], [g(1) + pot(10), '촌장', '전시해 주시오', bar(10, 10)], [g(3) + pot(11), '촌장', '우물에 불이 켜지오', bar(11, 10)], [g(1) + pot(6, 's.pot.broken=true;s.pot.crack=5;'), '촌장', '깨졌구려', bar(6, A[0][1])], [`s.town=[${Array(6).fill(H)}];` + pot(2), '', '마을에 새 손님이 왔소', ''], [g(1) + 's.offer=[1,2,3];s.run={...s.run,fires:0,top:0};s.pot={...s.pot,lv:0,form:0,base:0,broken:false}', '촌장', '다음 판을 준비', bar(0, 0)]]) {
+  for (const [st, name, words, want] of [[g(1) + pot(3), '촌장', `+${A[0][1]}까지 구워 주시오`, bar(3, A[0][1])], [`s.town=[${H}];` + pot(2), '장터 아주머니', '장터 1/4 기둥을 세웁시다', bar(2, A[1][0])], [`s.town=[${H},${H},${H}];` + pot(2), '선비', '서당 1/4 기둥', bar(2, A[3][0])], [`s.town=[${Array(5).fill(H)}];` + pot(2), '촌장', '달맞이대 1/4 돌단', bar(2, A[5][0])], [g(3) + pot(9), '촌장', '+10까지 올려 전시', bar(9, 10)], [g(3) + pot(10), '촌장', '우물에 불이 켜지오', bar(10, 10)], [g(1) + pot(10), '촌장', '전시해 주시오', bar(10, 10)], [g(3) + pot(11), '촌장', '우물에 불이 켜지오', bar(11, 10)], [g(1) + pot(6, 's.pot.broken=true;s.pot.crack=5;'), '촌장', '깨졌구려', bar(6, A[0][1])], [`s.town=[${Array(6).fill(H)}];` + pot(2), '', '마을에 새 손님이 왔소', ''], [g(1) + 's.offer=[1,2,3];s.run={...s.run,fires:0,top:0};s.pot={...s.pot,lv:0,form:0,base:0,broken:false}', '촌장', '다음 판을 준비', bar(0, 0)]]) {
     await put(p, L + st); const got = [await who(), await ask(), await road()]; ok(got[0].startsWith(name) && got[1].includes(words) && (!want || got[2] === want), `보여 줄 부탁: ${words}`, got.join(' / '));
   }
   await p.click('#goal'); await p.waitForTimeout(100); ok(await p.locator('#dt').textContent() === '다음 판 준비', '다음 판을 준비할 때 손님 칸을 누르면 준비 창이 열림'); await p.waitForTimeout(400); await p.click('#dx');
-  await put(p, L + g(1) + pot(3)); const tip = await p.evaluate(lv => { const s = structuredClone(__game.state); s.pot.lv = lv; return Engine.quote(s).tip; }, A[0][1]); ok((await ask()).includes(`사례 ${n(tip)}냥`), '알려 준 사례가 실제로 받을 값과 같음', `${await ask()} / ${tip}`);
+  await put(p, L + g(1) + pot(3)); const tip = await p.evaluate(lv => { const s = structuredClone(__game.state); s.pot.lv = lv; return Engine.quote(s).tip; }, A[0][1]); ok((await ask()).includes(`제값에 ${n(tip)}냥 더`), '알려 준 사례가 실제로 받을 값과 같음', `${await ask()} / ${tip}`);
   // 불을 때는 동안에는 손님 칸도 가마로 친다
   await p.locator('#fire').dispatchEvent('pointerdown', { button: 0 }); await p.waitForTimeout(350); const logs = await p.evaluate(() => __game.stage.logs); await p.touchscreen.tap(...await middle(p, '#goal')); await p.waitForTimeout(60); ok(await p.evaluate(() => __game.stage.logs) === logs - 1 && !(await p.locator('#dlg').isVisible()), '불을 때다 손님 칸을 두드려도 장작이 들어감'); await out(p);
   // 예전 저장: 첫 판 도중이고 지금은 없는 주문이 들어 있던 것
@@ -426,9 +426,44 @@ part('마을', async () => {
   }
   await ctx.close();
 });
+// 12-24 점검에서 찾아 고친 것
+part('점검에서 고친 것', async () => {
+  const { ctx, page: p } = await open({ reducedMotion: 'reduce', hasTouch: true }), text = s => p.locator(s).innerText(), seen = s => p.locator(s).isVisible(), wait = ms => p.waitForTimeout(ms), A = await p.evaluate(() => Engine.ASK), js = (f, a) => p.evaluate(f, a);
+  const base = (town, pot, more = '') => `s.at=false;s.told=true;s.gallery=${WORK};s.night=null;s.run.fires=9;s.offer=[];s.coins=5000;s.town=${town};s.pot={...s.pot,base:0,broken:false,${pot}};${more}`, enter = patch => put(p, patch, true), kiln = async () => { await p.click('#walk'); await wait(650); };
+  // 어느 화면에서나 가마 위의 달이 보이고, 손님의 말에 어느 집의 무엇인지와 받을 것이 잘리지 않고 다 들어간다
+  for (const [width, height] of [[320, 568], [360, 640], [375, 667], [390, 844], [844, 390], [820, 1180], [1280, 720]]) {
+    await p.setViewportSize({ width, height }); const bad = [];
+    for (const [town, lv] of [['[]', 2], [`[${Array(5).fill(H)},{g:[[7,1,0,0],[8,1,0,0]],top:null}]`, 3], [`[${Array(5).fill(H)},{g:[[7,1,0,0],[8,1,0,0]],top:null}]`, 9], [`[${H}]`, A[1][0]]]) {
+      await enter(base(town, `lv:${lv},form:1,grade:0`)); await kiln();
+      const o = await js(() => { const R = e => e.getBoundingClientRect(), a = document.querySelector('#ask'), r = R(a), l = document.querySelector('#road i:last-child'); return { say: a.innerText.replace(/\s+/g, ' '), cut: [...a.children].some(e => e.offsetWidth && (R(e).right > r.right + 1 || R(e).bottom > r.bottom + 1 || R(e).top < r.top - 1)), road: l.scrollHeight > l.clientHeight || R(l).bottom > R(document.querySelector('#road')).bottom + 1 }; });
+      if (o.cut || o.road || !/냥 더/.test(o.say) || !/장터|우물|달맞이대|건네면/.test(o.say)) bad.push(JSON.stringify(o));
+    }
+    ok(!bad.length, `손님의 말이 ${width}×${height}에서 집 이름과 받을 것까지 다 보임`, bad.join(' '));
+    const moon = await js(() => { const c = document.querySelector('#stage'), s = __game.stage, d = c.getContext('2d').getImageData(s.mx - 25, s.my - 25, 51, 51).data; let a = 0, b = 0; for (let y = -25; y <= 25; y++) for (let x = -25; x <= 25; x++) if (x * x + y * y <= 600) { const i = ((y + 25) * 51 + x + 25) * 4; a++; if (d[i] > 140 && d[i + 1] > 130 && d[i + 2] > 110) b++; } return b / a; });
+    ok(moon > .5, `${width}×${height}: 가마 위의 달이 가려지지 않음`, `${moon.toFixed(2)}`);
+  }
+  await p.setViewportSize({ width: 390, height: 844 });
+  // 다 구운 것을 든 채 켜면 전시하러 가자고 하고, 냥이 모자라면 무엇을 하면 되는지 알린다
+  await enter(base(`[{g:[[3,1,0,0],[6,1,0,0],[8,1,0,0]],top:null}]`, 'lv:10,form:1,grade:0')); ok((await text('#walk')).includes('다 구운 +10 전시하기'), '+10을 든 채 켜면 전시하러 가자고 알림', await text('#walk'));
+  await enter(base('[]', 'lv:2,form:1,grade:0', 's.coins=0;')); await kiln(); const won = await js(() => Engine.quote(Engine.view(__game.state)).won); ok((await text('#say')).includes(`팔면 ${won.toLocaleString('ko-KR')}냥`) && (await text('#say')).includes('부탁은 그대로 기다리니'), '냥이 모자라면 팔 값과 부탁이 남는다는 것을 알림', await text('#say'));
+  // 자판: 집 이름표를 고르거나 도감을 드나들어도 자리를 잃지 않는다
+  await enter(base(`[${H}]`, 'lv:2,form:1,grade:0', 's.book[3]=511;s.skins[28]=7;s.marks[28]=1;')); await p.locator('#tags button').nth(3).focus(); await p.keyboard.press('Enter'); await wait(300); ok(await js(() => document.activeElement.dataset.h) === '3' && (await text('#plot h3')).includes('서당'), '자판으로 집을 골라도 초점이 그 집에 남음', await js(() => document.activeElement.outerHTML.slice(0, 80)));
+  await kiln(); await menu(p, 'book'); await wait(200); await p.locator('[data-card="3,1"]').focus(); await p.keyboard.press('Enter'); await wait(300); ok(await js(() => document.activeElement.id) === 'dt', '도감에서 하나를 열면 제목부터 읽음');
+  const wear = await js(() => [...document.querySelectorAll('#wear .fr')].filter(f => { const a = f.getBoundingClientRect(), i = f.querySelector('img').getBoundingClientRect(), t = f.querySelector('span:not(.vh)')?.getBoundingClientRect(); return Math.abs((a.left + a.right - i.left - i.right) / 2) > 1.5 || i.width > a.width + 16 || t && t.top < i.bottom - 4; }).length); ok(await p.locator('#wear .fr').count() === 16 && !wear, '모습 열여섯 칸의 그림이 가운데에 다 보임', `${wear}칸`);
+  await p.locator('[data-back]').focus(); await p.keyboard.press('Enter'); await wait(200); ok(await js(() => document.activeElement.dataset.card) === '3,1', '돌아오면 보던 칸으로 감'); ok(await js(() => [...document.querySelectorAll('#cards button:not(.un)')].every(b => b.querySelector('small').getBoundingClientRect().top >= b.querySelector('span').getBoundingClientRect().bottom - 1)), '도감 칸의 등급과 숫자가 그림을 가리지 않음'); await p.click('#dx');
+  // 다음 판 준비: 장터를 지으면 비법이 넷이고, 끝까지 내리면 마지막 글이 단추에 가리지 않는다
+  for (const [width, height] of [[320, 568], [390, 844]]) { await p.setViewportSize({ width, height }); await enter(base(`[${H},${H}]`, 'lv:0,form:0,grade:0', 's.offer=[1,2,3,4];s.run={...s.run,fires:0,top:0,sold:0};')); await kiln(); const low = await js(() => { const d = document.querySelector('#dbody'); d.scrollTop = 1e5; const f = document.querySelector('.foot'), q = f.previousElementSibling.getBoundingClientRect(); return [q.bottom, f.getBoundingClientRect().top]; }); ok(await p.locator('[data-boon]').count() === 4 && low[0] <= low[1] + 1 && (await text('#dbody')).includes('냥과 그릇만 새로 시작'), `${width}×${height}: 비법 넷과 마지막 글이 다 보임`, low.join()); await p.click('#dx'); }
+  // 이야기: 집이 있던 사람에게는 그대로 있다고 알리고, 밤가마는 이야기 뒤에 연다
+  await enter(base(`[${H}]`, 'lv:2,form:1,grade:0', "s.told=false;s.night={at:1,d:'2026-01-01'};")); ok(!(await seen('#dlg')) && (await text('#plot')).includes('집집에 불이'), '이야기를 듣기 전에는 밤가마 창이 끼어들지 않음', await text('#town')); await kiln(); await kiln(); ok((await text('#plot')).includes('지금까지 지은 집은 그대로') && (await text('#walk')).includes('내 마을 보기'), '집이 있던 사람에게는 그대로 있다고 알림', await text('#town')); await kiln(); ok(await seen('#dlg') && (await text('#dt')).includes('밤가마') && (await S(p)).told, '이야기가 끝나면 밤가마를 엶', await text('#town')); await p.click('#dx');
+  await enter(base(`[${H}]`, 'lv:2,form:1,grade:0')); await kiln(); await menu(p, 'reset'); ok((await text('#dbody')).includes('마을의 집'), '모두 지우기 전에 마을의 집도 사라진다고 알림', await text('#dbody')); await wait(800); await p.click('[data-ok]'); await wait(200); ok(await seen('#town') && (await text('#plot')).includes('집집에 불이'), '가마에서 모두 지워도 바로 이야기부터 시작함');
+  // 자랑 그림: 금 없이 붙인 자국만 있는 그릇을 흠 없다고 적지 않는다
+  await js(() => { window.__said = []; const f = CanvasRenderingContext2D.prototype.fillText; CanvasRenderingContext2D.prototype.fillText = function (t, ...a) { __said.push(t); return f.call(this, t, ...a); }; });
+  await js(k => { const s = JSON.parse(JSON.stringify(__game.state)); s.told = true; s.rev += 9; s.gallery = [{ lv: 10, form: 0, grade: 0, worth: 12500, seams: [{ g: 0, c: 9 }], at: 1, ms: 1, fires: 8, breaks: 1, fixes: 0, adFixes: 1, goldUsed: 0, asc: 0 }]; localStorage.setItem(k, JSON.stringify(s)); }, KEY); await ctx.addInitScript(() => { window.__said = []; const f = CanvasRenderingContext2D.prototype.fillText; CanvasRenderingContext2D.prototype.fillText = function (t, ...a) { __said.push(t); return f.call(this, t, ...a); }; }); await p.reload(); await ready(p, true); await kiln(); await menu(p, 'shelf'); await wait(200); await p.click('[data-g]'); await wait(200); await p.click('[data-show]'); await p.waitForSelector('#card'); const said = await js(() => __said.join(' ')); ok(said.includes('1곳을 붙인 그릇') && !said.includes('흠 없이'), '붙인 자국이 있는 그릇을 흠 없다고 적지 않음', said.slice(0, 200));
+  await ctx.close();
+});
 part('마을 오사용', async () => {
   const { ctx, page: p } = await open({ reducedMotion: 'reduce', hasTouch: true }), text = s => p.locator(s).innerText(), seen = s => p.locator(s).isVisible(), wait = ms => p.waitForTimeout(ms), A = await p.evaluate(() => Engine.ASK), NEWS = await p.evaluate(() => Engine.NEWS);
-  const base = (town, pot) => `s.at=false;s.gallery=${WORK};s.night=null;s.run.fires=9;s.offer=[];s.coins=5000;s.town=${town};s.pot={...s.pot,base:0,broken:false,${pot}}`;
+  const base = (town, pot) => `s.at=false;s.told=true;s.gallery=${WORK};s.night=null;s.run.fires=9;s.offer=[];s.coins=5000;s.town=${town};s.pot={...s.pot,base:0,broken:false,${pot}}`;
   const G2 = '{g:[[3,1,0,0],[6,1,0,0]],top:[10,1,1,0]}', G3 = '{g:[[3,1,0,0],[6,1,0,0],[8,1,1,0]],top:null}', enter = patch => put(p, patch, true), kiln = async () => { await p.tap('#walk'); await wait(650); };
   const show = async () => { await enter(base(`[${G3}]`, 'lv:10,form:3,grade:2')); await kiln(); await p.tap('#sell'); await wait(500); await p.tap('#sell'); await wait(800); };
   // 이야기를 연타하거나 도중에 끄기
@@ -458,7 +493,7 @@ part('마을 오사용', async () => {
   await enter(base('[]', 'lv:6,form:1,grade:0,broken:true,crack:9')); await p.locator('#walk').focus(); await p.keyboard.press('Enter'); await wait(200); ok(await p.evaluate(() => document.activeElement !== document.body && !document.activeElement.disabled), '깨진 채 자판으로 가마에 가도 초점이 단추에 남음', await p.evaluate(() => document.activeElement.id));
   // 부탁보다 +10을 먼저 전시하면 등불 자리에 놓이고 기록에 남는다
   await enter(base('[]', 'lv:10,form:3,grade:2')); await kiln(); await p.tap('#sell'); await wait(500); await p.tap('#sell'); await wait(800); ok((await text('#dbody dl')).includes('우물') && !!(await S(p)).town[0].top && !(await S(p)).town[0].g.length, '부탁보다 먼저 전시한 +10은 우물 등불로 적힘', await text('#dbody dl'));
-  await put(p, `s.news=${NEWS - 1}`, true); await wait(200); ok((await text('#dlg')).includes('새로 생긴 것') && (await text('#dlg')).includes('바뀌지 않는 부탁') && !(await text('#dlg')).includes('밤가마'), '지난 판을 하던 사람에게는 이번에 바뀐 것만 알림', await text('#dlg'));
+  await put(p, `s.news=${NEWS - 1};s.told=false`, true); await wait(200); ok((await text('#dlg')).includes('새로 생긴 것') && (await text('#dlg')).includes('바뀌지 않는 부탁') && !(await text('#dlg')).includes('밤가마'), '지난 판을 하던 사람에게는 이번에 바뀐 것만 알림', await text('#dlg'));
   await p.tap('[data-ok]'); await wait(600); ok(await seen('#town') && (await S(p)).news === NEWS && (await text('#plot')).includes('집집에 불이 켜지는 마을'), '닫으면 마을을 짓는 까닭부터 한 번 보여 줌', await text('#town'));
   for (let i = 0; i < 3; i++) await kiln(); ok((await text('#plot')).includes('지금 짓는 집'), '이야기가 끝나면 하던 마을이 보임', await text('#town')); await p.reload(); await ready(p, true); await wait(200); ok(!(await seen('#dlg')) && (await text('#plot')).includes('지금 짓는 집'), '다시 켜면 안내도 이야기도 나오지 않음');
   // 오늘의 가마 안에 둔 채 껐다가 새 판을 받은 사람: 안내가 한 번에 닫히고 그 가마에 남는다

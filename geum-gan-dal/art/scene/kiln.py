@@ -18,6 +18,13 @@ def DOOR(k): # 불문: 아치 꼴 진흙판에 쇠띠와 불구멍
     k.cyl((0,.06,2.3),.3,.12,I,n=20,M=Matrix.Rotation(math.pi/2,4,'X')); k.cyl((0,-.05,2.3),.19,.04,mat('ffb040',glow=4),n=16,M=Matrix.Rotation(math.pi/2,4,'X')); k.light((0,-.5,2.3),'ff9a3a',18,.1)
     for q in range(5): k.box((-1.2+.6*q,.1,.12),(.4,.1,.12),mat('ff8a3a',glow=1.6))
 def tree(at,s,seed): pine(at,s,seed)
+def lamp(k,c,r): # 한지 등: 바깥은 주황, 가운데는 밝게, 세로 살과 위아래 테
+    O=[(-1.2,.5),(-.8,.92),(0,1.04),(.8,.92),(1.2,.5)]; k.lathe(c,[(z*r,q*r) for z,q in O],mat('f0802c',glow=.75),20); D=mat('6b3426')
+    for z,q,g,col in ((0,.74,1.0,'ffb84a'),(0,.42,2.2,'ffe9a0')): k.ball((c[0],c[1]-r*(1.04-.22*q),c[2]+z),r*q,mat(col,glow=g),3,(1,.42,1.22))
+    for a in (-68,-34,0,34,68):
+        a=math.radians(a); P=[Vector((c[0]+math.sin(a)*q*r*1.03,c[1]-math.cos(a)*q*r*1.03-(.09*r if abs(z)<1 else 0),c[2]+z*r)) for z,q in O]; [k.beam(p,q,.013,D,4) for p,q in zip(P,P[1:])]
+    for z in (-1.28,1.24): k.cyl((c[0],c[1],c[2]+z*r),.56*r,.06,mat('2e222f'),n=14)
+    k.beam((c[0],c[1],c[2]-1.3*r),(c[0],c[1],c[2]-1.9*r),.03,mat('d8433a'),5); k.light((c[0],c[1]-.4,c[2]-.2),'ff9a3c',60,.2)
 def scene(fire=1.0, spp=96, out='k', door=False):
     reset(); r=random.Random(4); k=Kit(); CL=mat('b2553a',noise=.55,scale=2.2,c2='7c3a34',rough=.9); BR=['c9673f','b65738','d97f4d','a94c38']
     A=arch(R0+.02); O=dome(len(A)); n=len(A)
@@ -71,7 +78,7 @@ def scene(fire=1.0, spp=96, out='k', door=False):
     on=[(0,.3),(.15,.46),(.55,.6),(.95,.56),(1.2,.4),(1.28,.34),(1.34,.42),(1.42,.42)]
     for x,y,s,c in [(-2.95,-1.3,.92,'6b3a34'),(-3.9,-1.0,1.2,'53303a'),(-2.35,-2.1,.55,'8a5040')]:
         k.lathe((x,y,0),[(z*s,q*s) for z,q in on],mat(c,rough=.22),28); k.lathe((x,y,1.42*s),[(0,.46*s),(.08*s,.44*s),(.16*s,.2*s),(.24*s,.1*s),(.3*s,.02)],mat(c,rough=.3),24)
-    k.cyl((-3.2,-1.9,0),.07,4.3,mat('7a4a38',noise=.5,scale=8,c2='96634a')); k.box((-2.85,-1.9,4.2),(.95,.09,.09),mat('7a4a38')); k.beam((-2.46,-1.9,4.2),(-2.46,-1.9,3.9),.02,mat('2e222f'),4); k.lantern((-2.46,-1.9,3.62),.24,True,60)
+    k.cyl((-3.2,-1.9,0),.07,4.3,mat('7a4a38',noise=.5,scale=8,c2='96634a')); k.box((-2.85,-1.9,4.2),(.95,.09,.09),mat('7a4a38')); k.beam((-2.46,-1.9,4.2),(-2.46,-1.9,3.9),.02,mat('2e222f'),4); lamp(k,(-2.46,-1.9,3.62),.27)
     # 땅
     def gz(x,y): return .10*noise.noise(Vector((x*.5,y*.5,5)))+.04*noise.noise(Vector((x*2,y*2,5)))+(.42*max(0,y-3) if y>3 else 0)*.32+max(0,abs(x)-6)*.08
     me=k.grid(lambda u,v:(-16+32*u,-13+43*v,gz(-16+32*u,-13+43*v)-(.1 if -13+43*v>-3 else 0)),220,260,mat('7a5a50',noise=.5,scale=1.3,c2='4f4a55'))
@@ -85,7 +92,7 @@ def scene(fire=1.0, spp=96, out='k', door=False):
         c=r.choice(['3a7f62','4f9a6b','2c6655']); z=gz(x,y)-.1
         for q in range(4): k.beam((x+q*.06,y,z),(x+(q-1.5)*.16,y,z+r.uniform(.22,.5)),.028,mat(c),4)
         if r.random()<.1: k.ball((x,y,z+.5),.07,mat(r.choice(['ffd36b','ffe9f0','ff9db0'])),1)
-    for i,(x,y,s) in enumerate([(-6.6,3.6,2.2),(-9.6,6.5,2.6),(7.9,2.6,2.3),(10.6,7,2.7),(-12.5,12,3),(-5.0,14,2.6),(1.4,17,2.6),(13.5,13,3),(-9,19,3),(6,21,3)]): tree((x,y,gz(x,y)),s,i+3)
+    for i,(x,y,s) in enumerate([(-6.6,3.6,2.2),(-9.6,6.5,2.6),(7.9,2.6,2.3),(10.6,7,2.7),(-12.5,12,3),(-5.0,14,2.6),(13.5,13,3),(-9,19,3)]): tree((x,y,gz(x,y)),s,i+3)
     for x,y in [(-5.9,1.0),(5.6,.4),(-7.2,-1.5),(7.0,-1.2),(6.2,-4.2),(-6.4,-4.6)]: bush((x,y,gz(x,y)),1.9,x,flower='ffb3c7')
     world('2f4390',.55); sun((.62,.62,-.75),'cfdcff',2.5,.05); sun((.75,-.75,-.5),'9db8ff',3.2,.05); sun((-.8,.2,-.5),'8a6ad0',.35)
     if fire: k.light((0,-1.5,1.0),'ff8038',250*fire,.7); k.light((0,1.2,.35),'ff6a2a',26*fire,.5); k.light((0,-3.4,.7),'ff8a4a',60*fire,.8)
