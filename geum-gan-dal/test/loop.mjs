@@ -3,26 +3,29 @@
 // 실제 유저가 아니라 가정으로 만든 유저다. 절대값이 아니라 '바꾸기 전과 뒤의 차이'만 믿는다.
 import { readFileSync } from 'node:fs';
 import { T } from './sim.mjs'; // 행동마다 걸리는 시간(초)
-const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8'), SRC = html.match(/<script id="engine">([\s\S]*?)<\/script>/)[1];
+// GAME=다른 판의 index.html 을 주면 그 판을 잰다(바꾸기 전과 비교할 때)
+const read = file => readFileSync(file, 'utf8').match(/<script id="engine">([\s\S]*?)<\/script>/)[1], SRC = read(process.env.GAME || new URL('../index.html', import.meta.url));
 // 규칙 블록을 그대로 쓰되, 상태를 복사하지 않게 해서 빠르게 돌린다. patch: [찾을 글, 바꿀 글] 묶음
 const FAST = [ // 같은 불과 도감을 여러 번 다시 셈하지 않게 적어 둔다(결과는 같다)
-  ['const zone = s => {', 'const zq = {}, zone = s => s.rng === zq.r && s.pot.lv === zq.l && s.run.streak === zq.s && s.mod === zq.m ? zq.v : (Object.assign(zq, { r: s.rng, l: s.pot.lv, s: s.run.streak, m: s.mod }), zq.v = zone0(s)), zone0 = s => {'],
+  ['const zone = s => {', 'const zq = {}, zone = s => s.rng === zq.r && s.pot.lv === zq.l && s.run.streak === zq.s && s.mod === zq.m && s.boon === zq.b && s.asc === zq.a ? zq.v : (Object.assign(zq, { r: s.rng, l: s.pot.lv, s: s.run.streak, m: s.mod, b: s.boon, a: s.asc }), zq.v = zone0(s)), zone0 = s => {'],
   ['const found = (s, kind) =>', 'const fq = [], found = (s, kind) => { const k = s.book.reduce((a, b) => a + b, 0), q = fq[kind]; if (q && q.k === k && q.b === s.book) return q.v; return (fq[kind] = { k, b: s.book, v: found0(s, kind) }).v; }, found0 = (s, kind) =>'],
 ];
-export const engine = (patch = []) => {
-  let src = SRC; patch = [...FAST, ...patch];
+export const engine = (patch = [], file) => {
+  let src = file ? read(file) : SRC; patch = [...FAST, ...patch];
   for (const [a, b] of patch) { if (src.split(a).length !== 2) throw new Error('바꿀 자리를 찾지 못함: ' + a); src = src.replace(a, () => b); }
   return new Function('structuredClone', src + ';return Engine')(x => x);
 };
-// 유저 유형. share: 비율, runs: 하루 평균 판 수, wallet: 한 달에 쓸 수 있는 돈, ads: 광고를 보는가, dare: +10에서 더 도전할 확률
+// asc: 오름가마를 몇 째 칸까지 오르는가. 유저 유형. share: 비율, runs: 하루 평균 판 수, wallet: 한 달에 쓸 수 있는 돈, ads: 광고를 보는가, dare: +10에서 더 도전할 확률
 export const KINDS = [
-  { name: '무과금, 광고 안 봄', share: .62, runs: .9, wallet: 0, ads: 0, dare: .15, aim: [.45, .7] },
-  { name: '무과금, 광고 봄', share: .3578, runs: 1.2, wallet: 0, ads: 1, dare: .2, aim: [.5, .75] },
-  { name: '소액 결제', share: .016, runs: 1.5, wallet: 6000, ads: 1, dare: .3, aim: [.5, .75] },
-  { name: '단골 결제', share: .005, runs: 2, wallet: 20000, ads: .5, dare: .5, aim: [.55, .8] },
-  { name: '큰손', share: .0012, runs: 2.5, wallet: 60000, ads: 0, dare: .7, aim: [.6, .85] },
+  { name: '무과금, 광고 안 봄', share: .62, runs: .9, wallet: 0, ads: 0, dare: .15, asc: 9, aim: [.45, .7] },
+  { name: '무과금, 광고 봄', share: .3578, runs: 1.2, wallet: 0, ads: 1, dare: .2, asc: 9, aim: [.5, .75] },
+  { name: '소액 결제', share: .016, runs: 1.5, wallet: 6000, ads: 1, dare: .3, asc: 9, aim: [.5, .75] },
+  { name: '단골 결제', share: .005, runs: 2, wallet: 20000, ads: .5, dare: .5, asc: 9, aim: [.55, .8] },
+  { name: '큰손', share: .0012, runs: 2.5, wallet: 60000, ads: 0, dare: .7, asc: 9, aim: [.6, .85] },
 ];
 const AD_WON = 17 * 1.3393, FEE = .85; // 광고 한 번(1,000회당 $17), 스토어 수수료 15%
+const CLICK = +process.env.CLICK || 1; // 광고 보는 사람이 광고 단추를 실제로 누르는 비율. 낮게 잡은 셈도 함께 본다
+const PRICE = +process.env.PRICE || 0; // 값이 싸면 더 사는 정도(0: 값에 상관없이 같은 확률로 산다, 1: 반값이면 두 배로 산다)
 const WANT = [0, 0, 0, 0, .03, .08, .16, .3, .45, .6, .6, .7, 0]; // 깨진 단계마다, 금이 모자랄 때 살 마음이 드는 확률(가정)
 const date = d => new Date(Date.UTC(2027, 0, 1 + d)).toISOString().slice(0, 10);
 
@@ -37,9 +40,10 @@ export function life(E, K, seed, days = 90, hook = {}) {
     const note = ev => { if (ev?.found) D.fresh++; else if (ev?.mark && ev.type === 'up') D.marks++; return ev; };
     const wallet = () => month, pay = won => { month -= won; D.won += won; D.buys++; };
     const buy = n => { while (s.gold < n) { const ks = E.SKU.filter(k => !(k.once && s.bought[k.id]) && k.won <= wallet() && s.day.won + k.won <= E.CAP), k = ks.find(k => k.once) || ks.filter(k => k.gold + s.gold >= n).sort((a, b) => a.won - b.won)[0] || ks.at(-1); if (!k || !go('buy', { id: k.id, day })) return false; pay(k.won); } return true; };
-    const ad = n => { while (s.gold < n && r() < K.ads * .8 && go('adGold', { day })) { D.ads++; spend(T.ad); } return s.gold >= n; };
+    const ad = n => { while (!E.canGift && s.gold < n && r() < K.ads * CLICK * .8 && go('adGold', { day })) { D.ads++; spend(T.ad); } return s.gold >= n; };
     const spend = (sec, event) => { D.min += sec / 60; if (!event) t0 += sec / 60; };
     const ctx = { E, K, r, go, note, D, d, day, get s() { return s; }, wallet, pay, buy, ad, m: memo };
+    if (E.BOON && go('morning', { today: day })) D.goal++;
     hook.day?.(ctx);
     const play = event => { // 한 번 굽거나, 깨진 것을 처리하거나, 판다
       const t = E.view(s), lv = t.pot.lv, L = E.LV[lv];
@@ -47,15 +51,16 @@ export function life(E, K, seed, days = 90, hook = {}) {
         D.breaks++; spend(T.broke, event);
         if (event) return go('sweep');
         if (hook.broke?.(ctx, lv)) return;
+        if (lv >= 6 && go('fixShard')) { D.goal++; spend(T.mend); return; }
         const need = L.fix, stake = t.pot.grade > 2 ? 1.3 : 1;
         if (lv >= 6 || s.gold > 12) {
-          if (s.gold < need) { D.short++; hook.short?.(ctx, need, lv); if (s.gold >= need) { /* 후보 규칙이 채워 줌 */ } else if (r() < WANT[lv] * trust * stake * (E.SKU.some(k => k.once && !s.bought[k.id]) ? 1.5 : 1)) buy(need); else ad(need); }
+          if (s.gold < need) { D.short++; hook.short?.(ctx, need, lv); if (s.gold >= need) { /* 후보 규칙이 채워 줌 */ } else if (r() < WANT[lv] * (4900 / (E.SKU.filter(k => !k.once && k.gold + s.gold >= need)[0]?.won || 9900)) ** PRICE * trust * stake * (E.SKU.some(k => k.once && !s.bought[k.id]) ? 1.5 : 1)) buy(need); else ad(need); }
           if (go('fixGold')) { D.used += need; spend(T.mend); return; }
         }
-        if (r() < K.ads && go('fixAd')) { D.ads++; spend(T.ad); return; }
+        if (r() < K.ads * CLICK && go('fixAd')) { D.ads++; spend(T.ad); return; }
         D.lost += E.price({ ...t, pot: { ...t.pot, broken: false } }) / 12500; if (D.won && lv > 5) trust = Math.max(.2, trust * .8); hook.sweep?.(ctx, lv); return go('sweep');
       }
-      if (event ? lv >= 7 : lv < E.GOAL && (t.coins < E.cost(t) || (lv >= 7 && t.coins < 2500))) { const pot = t.pot, ev = go('sell'); if (ev) { spend(T.sell, event); if (!event) hook.sold?.(ctx, pot, ev.won); return; } }
+      if (event ? lv >= 7 : lv < E.GOAL && (t.coins < E.cost(t) || (lv >= 7 && t.coins < 2500) || (E.quote && lv < 8 && E.quote(t).i >= 0 && r() < .5))) { const pot = t.pot, ev = go('sell'); if (ev) { spend(T.sell, event); if (ev.order >= 0) D.goal++; if (!event) hook.sold?.(ctx, pot, ev.won); return; } }
       if (!event && L.cover && !E.sure(s) && s.gold >= L.cover * (K.wallet ? 2 : 4) && lv >= 8) { go('cover'); if (s.cover) D.used += L.cover; }
       const z = E.zone(t); let heat = 0; for (const _ of z.at) { const x = r(); heat += x < K.aim[0] ? 2 : x < K.aim[1] ? 1 : 0; }
       spend(T.fire(lv, z), event);
@@ -63,8 +68,9 @@ export function life(E, K, seed, days = 90, hook = {}) {
     };
     if (r() < .6 && go('enter', { today: day })) { while (!s.daily.done) play(true); go('leave'); if (d) go('prize', { d: day, rank: 1 + Math.floor(r() * 6), today: date(d + 1) }); }
     for (let left = Math.floor(K.runs + r()), g = 0; left > 0 && g < 4000; g++) {
-      if (s.pot.lv >= E.GOAL && !s.pot.broken && (s.pot.lv >= E.MAX || (s.gold < E.LV[s.pot.lv].fix && r() > .1) || r() >= K.dare)) { const ev = go('exhibit', { now: d }); D.done.push(ev.piece); D.times.push(t0); t0 = 0; D.runs++; left--; trust = Math.min(1, trust + .03); s.gallery = s.gallery.slice(-3); hook.run?.(ctx, ev.piece); } else play(false);
+      if (s.pot.lv >= E.GOAL && !s.pot.broken && (s.pot.lv >= E.MAX || (s.gold < E.LV[s.pot.lv].fix && r() > .1) || r() >= K.dare)) { const ev = go('exhibit', { now: d * 1e6 + g, today: day }); D.done.push(ev.piece); if (E.canGift?.(s, day) && r() < K.ads * CLICK && go('adGold', { day })) { D.ads++; spend(T.ad); } if (E.BOON) { D.goal += 1 + [0, 1, 2].filter(i => ev.star >> i & 1).length; go('start', { boon: s.offer[Math.floor(r() * 3)], asc: Math.min(s.open, K.asc) }); } D.times.push(t0); t0 = 0; D.runs++; left--; trust = Math.min(1, trust + .03); s.gallery = s.gallery.slice(-9); hook.run?.(ctx, ev.piece); } else play(false);
     }
+    if (E.THREAD && s.day.d) for (const [i, c] of E.THREAD.entries()) if (c.gold && !(s.threads >> i & 1) && s.gold >= c.gold + 5 && r() < .25) { if (go('thread', { i })) { D.used += c.gold; D.goal++; } break; }
     hook.night?.(ctx);
     D.gold = s.gold; D.book = [0, 1, 2].reduce((a, k) => a + E.found(s, k), 0);
   }

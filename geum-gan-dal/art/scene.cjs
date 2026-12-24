@@ -40,6 +40,8 @@ const ICON = {
   brush: '...........KKK|..........KCcK|.........KCcK.|........KCcK..|.......KCcK...|......KMmK....|.....KMmK.....|....KYOK......|...KLYOK......|..KLYYK.......|.KLYYK........|KYYYK.........|KYKK..........|.K............',
   glue: '.....KKKK.....|.....KRrK.....|....KRRrrK....|....KKKKKK....|...KWWWWWMK...|..KWWWWWWWMK..|..KWSSSSSSMK..|..KWSUUUUSMK..|..KWSSSSSSMK..|..KWSUUUUSMK..|..KWSSSSSSMK..|..KWWWWWWWMK..|..KMMMMMMMMK..|...KKKKKKKK...',
   broom: '............KK|...........KoK|..........KoK.|.........KoK..|........KoK...|....KKKKoK....|...KRRRRRK....|..KyYyYyRK....|.KyYyYyYRK....|KyYyYyYyK.....|KYyYyYyK......|KyYyYyK.......|.KYyYK........|..KKK.........',
+  slip: '.KKKKKKKKK.|KWWWWWWWWMK|KWRRWSSSWMK|KWRRWWWWWMK|KWWWWWWWWMK|KWSSSSSSWMK|KWWWWWWWWMK|KWSSSSSWWMK|KWWWWWWWWMK|KMMMMMMMMMK|.KKKKKKKKK.',
+  shard: '......KKK.....|....KKWWSK....|...KWWWWSK....|..KWWSWWK..KK.|..KWSWWK.KKWSK|.KWWWWK.KWWWSK|.KWWSK.KWWSWK.|.KKKK.KWWWWSK.|.....KWWSWSK..|.KKK.KWWWWK...|KWWSKKWWSK....|KWWWSKKKK.....|.KSSSK........|..KKK.........',
   round: '...KKKKK...|.KKBBBBBKK.|.KBCCCCCBK.|KBCCooooCBK|KBCoCCCoCBK|KBCoCoCoCBK|KBCoCCCoCBK|KBCooooCCBK|.KBCCCCCBK.|.KKBBBBBKK.|...KKKKK...',
   stick: '.KKKKKKKKKKKKK..|KyyyyyyyyyyyKCK.|KyoyyyyoyyyyKCoK|KooooooooooKCoCK|KoBBBBooBBBBKCoK|KBBBBBBBBBBBKCK.|.KKKKKKKKKKKKK..',
 };

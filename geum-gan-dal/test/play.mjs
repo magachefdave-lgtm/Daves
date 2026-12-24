@@ -52,6 +52,7 @@ const fakeDb = async (ctx, docs, id = 'u1', o = {}) => {
     window.claude = { use: async n => n === 'db' ? { doc, collection: path => ({ ...query(path), doc: id => doc(`${path}/${id}`) }) } : { id: async () => id } };
   }, [id, o.delay || 0]);
 };
+const WORK = "[{lv:10,form:0,grade:0,worth:12500,seams:[],at:1,ms:1,fires:1,breaks:9,fixes:0,adFixes:0,goldUsed:0,asc:0}]"; // 이미 한 점 전시한 저장
 const parts = [], part = (name, f) => parts.push([name, f]);
 
 const bake = async (p, aim = true) => { await stoke(p, aim); await p.waitForTimeout(30); await idle(p); };
@@ -120,11 +121,12 @@ part('깨짐, 복구, 광고, 모의 결제', async () => {
   let s = await S(p); ok(s.gold === 18 && s.total.won === 1500, '모의 결제 단추를 연타해도 한 번만 반영', JSON.stringify([s.gold, s.total.won]));
   await p.evaluate(() => { const b = document.querySelector('#fixGold'); b.click(); b.click(); }); await p.waitForTimeout(40); await idle(p);
   s = await S(p); ok(s.gold === 10 && s.pot.lv === 8 && s.pot.seams.length === 1, '금수선 연타해도 한 번만 반영');
-  await put(p, 's.pot.broken=true;s.pot.crack=7');
+  await put(p, 's.pot.broken=true;s.pot.crack=7'); ok(!(await p.locator('#fixAd').isVisible()), '첫 작품을 전시하기 전에는 광고 단추가 없음');
+  await put(p, `s.gallery=${WORK};s.pot.broken=true`);
   await p.click('#fixAd'); await p.waitForTimeout(1200); await p.click('#dx'); await p.waitForTimeout(5000);
   s = await S(p); ok(s.pot.broken && s.run.adFixes === 0, '광고를 먼저 닫으면 보상도 횟수 차감도 없음');
   await p.click('#fixAd'); await p.waitForTimeout(5400); await idle(p);
-  s = await S(p); ok(!s.pot.broken && s.pot.lv === 6 && s.run.adFixes === 1, '광고를 끝까지 보면 2단계 낮게 복구');
+  s = await S(p); ok(!s.pot.broken && s.pot.lv === 7 && s.run.adFixes === 1, '광고를 끝까지 보면 1단계 낮게 복구');
   await put(p, 's.pot.lv=9;s.run.top=9;s.pot.broken=false;s.pot.base=0;s.coins=90000;s.gold=3;s.cover=false;s.feel[9]=0');
   await p.click('#cover'); ok((await p.locator('#oBrk').textContent()).startsWith('막음'), '갑발을 씌우면 깨짐이 막음으로 보임');
   await p.evaluate(() => { __game.state.rng = Array.from({ length: 999 }, (_, i) => i).find(r => Engine.act({ ...__game.state, rng: r }, 'fire', { heat: 6 }).ev.type === 'stay'); });
@@ -133,7 +135,7 @@ part('깨짐, 복구, 광고, 모의 결제', async () => {
   await ctx.close();
 });
 part('되묻기, 숨은 단추, 날짜 되돌리기', async () => {
-  const { ctx, page: p } = await open(), at = (lv, more = '') => put(p, `s.pot={...s.pot,lv:${lv},form:1,grade:0,base:0,broken:false};s.run.top=${lv};s.coins=9000;s.gold=40;s.gallery=[];${more}`);
+  const { ctx, page: p } = await open(), at = (lv, more = '') => put(p, `s.pot={...s.pot,lv:${lv},form:1,grade:0,base:0,broken:false};s.run.top=${lv};s.coins=9000;s.gold=40;s.gallery=[];s.offer=[];s.night=null;${more}`);
   await at(10); await p.click('#sell');
   ok((await S(p)).gallery.length === 0 && (await p.locator('#say').textContent()).includes('100부터') && (await p.locator('#sell').textContent()).includes('전시할까요'), '전시는 한 번 되묻고, 냥이 100부터 다시 시작됨을 먼저 알림');
   await p.waitForTimeout(600); await p.click('#sell'); await p.waitForTimeout(100);
@@ -255,7 +257,7 @@ part('순위와 보상', async () => {
   // 별명을 정하고 올리기, 남의 화면에 보이기, 내리기
   await p.click('[data-join]'); await p.waitForSelector('[data-quit]'); ok(docs.get('board/me')?.d === y && docs.get('board/me').score === mine.coins, '별명을 정하면 내 기록이 올라감', JSON.stringify(docs.get('board/me')));
   const q = await user('other'); await put(q.page, 's.run.top=5;s.days=1'); await q.page.waitForTimeout(250); await q.page.click('#menu'); await q.page.click('[data-go=shelf]'); await q.page.click('[data-all]'); await q.page.waitForSelector('#shelf');
-  ok(await q.page.locator('#shelf figure').count() === 1 && await q.page.locator('#shelf .w1 .m1').count() === 1, '모두의 걸작에는 있을 수 있는 작품만 걸리고 1위에 금 받침', await q.page.locator('#people').innerHTML());
+  ok(await q.page.locator('#shelf .fr').count() === 1 && await q.page.locator('#shelf .w1 .m1').count() === 1, '모두의 걸작에는 있을 수 있는 작품만 걸리고 1위에 금 받침', await q.page.locator('#people').innerHTML());
   await p.click('[data-quit]'); await p.waitForSelector('[data-join]'); ok(!docs.has('board/me') && !(await S(p)).nick, '별명을 내리면 올린 기록도 지워짐');
   // 연결이 끊긴 채 보상을 받으려 할 때
   await put(q.page, `s.past={d:'${y}',log:'${mine.log}',coins:${mine.coins}};s.paid=''`); await q.page.waitForTimeout(250); flags.down = true; await q.page.click('#event'); await q.page.waitForSelector('[data-more]');
@@ -283,7 +285,7 @@ part('불의 성격과 픽셀 무대', async () => {
 part('성공, 실패, 막음, 깨짐이 다르게 보임', async () => {
   const { ctx, page: p } = await open();
   for (const [type, word, bar, cover] of [['up', '성공!', '#oUp'], ['stay', '실패', '#oStay'], ['saved', '막았다!', '#oBrk', true], ['break', '깨졌다!', '#oBrk']]) {
-    await put(p, `s.pot={...s.pot,lv:9,broken:false};s.run.top=9;s.coins=90000;s.gold=50;s.cover=${!!cover};s.feel[9]=0`);
+    await put(p, `s.pot={...s.pot,lv:8,broken:false};s.run.top=8;s.coins=90000;s.gold=50;s.cover=${!!cover};s.feel[8]=0`);
     await p.evaluate(t => { const s = __game.state; for (let r = 1; r < 9000; r++) if (Engine.act({ ...s, rng: r }, 'fire', { heat: 6 }).ev.type === t) { s.rng = r; return; } }, type);
     await stoke(p); await p.waitForSelector(`#cry.${type}`, { state: 'attached' }); await p.waitForTimeout(90);
     const v = await p.evaluate(bar => { const r = q => document.querySelector(q).getBoundingClientRect(), a = r('#roll'), b = r(bar), x = a.x + a.width / 2, c = document.querySelector('#cry'); return { word: c.firstChild.textContent, sub: c.lastChild.textContent, seen: +getComputedStyle(c).opacity, on: a.width > 0 && x >= b.x - 1 && x <= b.right + 1, wide: r('#cry').x >= 0 && r('#cry').right <= innerWidth, side: getComputedStyle(document.querySelector('#side')).visibility, at: [x, b.x, b.right] }; }, bar);
@@ -295,10 +297,45 @@ part('성공, 실패, 막음, 깨짐이 다르게 보임', async () => {
   }
   await ctx.close();
 });
+part('다음 판 준비, 주문, 조각, 밤가마, 이음 색, 자랑', async () => {
+  const { ctx, page: p } = await open(), body = () => p.locator('#dbody').textContent(), title = () => p.locator('#dt').textContent();
+  // 두 번째 전시: 도장, 광고 보고 금 더 받기, 준비
+  await put(p, `s.gallery=${WORK};s.open=1;s.star[0]=3;s.pot.lv=10;s.pot.form=2;s.run.top=10;s.gold=5;s.run.breaks=0`);
+  await p.click('#sell'); await p.waitForTimeout(600); await p.click('#sell'); await p.waitForTimeout(800);
+  let s = await S(p); ok(s.gallery.length === 2 && s.gold === 9 && (await body()).includes('금 4개') && s.night, '전시하면 도장 금까지 더한 개수를 그대로 알리고 밤가마에 맡김', JSON.stringify([s.gold, s.night]));
+  await p.click('[data-gift]'); await p.waitForTimeout(1200); await p.click('#dx'); await p.waitForTimeout(4600); ok((await S(p)).gold === 9 && (await S(p)).run.gift === 0, '금 광고를 먼저 닫으면 금도 횟수도 그대로');
+  ok((await p.locator('#fire').textContent()).includes('다음 판 준비'), '창을 닫아도 다음 판 준비가 이어짐');
+  const f0 = (await S(p)).run.fires; await p.locator('#fire').dispatchEvent('pointerdown', { button: 0 }); await p.waitForTimeout(100); ok(await title() === '다음 판 준비' && (await S(p)).run.fires === f0, '준비 전에는 불이 붙지 않고 준비 창이 열림');
+  ok(await p.locator('[data-start]').isDisabled() && await p.locator('[data-asc="2"]').isDisabled(), '비법을 고르기 전과 잠긴 칸은 누를 수 없음');
+  await p.reload(); await p.waitForFunction(() => window.__game); ok((await p.locator('#fire').textContent()).includes('다음 판 준비') && JSON.stringify((await S(p)).offer) === JSON.stringify(s.offer), '새로고침해도 같은 비법 셋이 그대로 나옴');
+  await p.locator('#fire').dispatchEvent('pointerdown', { button: 0 }); await p.waitForTimeout(500); await p.click('[data-asc="0"]'); await p.click('[data-boon] >> nth=1'); await p.evaluate(() => { const b = document.querySelector('[data-start]'); b.click(); b.click(); }); await p.waitForTimeout(600);
+  s = await S(p); ok(s.asc === 0 && s.boon > 0 && !s.offer.length && !(await p.locator('#dlg').isVisible()) && await p.locator('#rule').isVisible(), '비법을 골라 시작하고 규칙 단추가 보임'); await p.click('#rule'); ok((await body()).includes('비법:'), '규칙 단추로 이번 판의 규칙을 볼 수 있음'); await p.click('#dx');
+  // 주문
+  await put(p, "s.boon=0;s.pot={...s.pot,lv:6,form:1,grade:0,base:0};s.run.top=6;s.coins=10;s.orders=[{k:0,lv:4,g:0},{k:1,lv:6,g:0},{k:-1,lv:7,g:2}];s.served=9;s.gold=5;s.night=null");
+  const won = await p.evaluate(() => Engine.quote(__game.state).won); ok(await p.locator('#order.new').isVisible() && (await p.locator('#sell').textContent()).includes(won.toLocaleString('ko-KR')), '맞는 주문이 있으면 점이 켜지고 단추에 덤까지 더한 값이 보임');
+  await p.click('#order'); await p.evaluate(() => { const b = document.querySelector('[data-swap="0"]'); b.click(); b.click(); }); s = await S(p); ok(s.run.swap === 1 && await p.locator('[data-swap]:disabled').count() === 3 && (await body()).includes('이미 한 번'), '주문 바꾸기는 연타해도 한 번만'); await p.click('#dx');
+  await p.click('#sell'); await p.waitForTimeout(700); s = await S(p); ok(s.coins === 10 + won && s.served === 10 && s.gold === 6, '주문에 팔면 덤을 받고 열 장째에 금 하나', JSON.stringify([s.coins, won, s.gold]));
+  // 조각
+  await put(p, 's.pot={...s.pot,lv:7,broken:true,crack:3};s.shards=46;s.gold=0'); await p.waitForTimeout(800); await p.evaluate(() => { const b = document.querySelector('#fixShard'); b.click(); b.click(); }); await p.waitForTimeout(40); await idle(p); s = await S(p); ok(s.shards === 1 && !s.pot.broken && s.pot.lv === 7 && s.gold === 0, '조각으로 잇기는 연타해도 한 번만, 금을 쓰지 않음');
+  // +10부터 한 번 되묻기
+  await put(p, 's.pot={...s.pot,lv:10,form:1,broken:false};s.run.top=10;s.rng=3;s.gold=9'); const n0 = (await S(p)).run.fires, tap = () => p.locator('#fire').dispatchEvent('pointerdown', { button: 0 }), lit = () => p.evaluate(() => !!__game.stage.gauge);
+  await tap(); await tap(); await p.waitForTimeout(60); ok(!(await lit()) && (await p.locator('#fire').textContent()).includes('깨질 확률'), '+10에서 더 굽기는 연타해도 먼저 되물음'); await p.waitForTimeout(500); await tap(); ok(await lit(), '한 번 더 누르면 불이 붙음'); await out(p); ok((await S(p)).run.fires === n0, '장작을 넣지 않으면 아무것도 쓰지 않음');
+  // 밤가마: 다음 날 돌아오면 저절로 한 번 열린다
+  await put(p, `s.pot={...s.pot,lv:3,broken:false};s.gallery=[${WORK.slice(1, -1)}];s.gallery[0].grade=0;s.night={d:'2026-01-01',at:1}`); s = await S(p); ok(await title() === '밤가마를 열었습니다' && s.gallery[0].grade === 1 && !s.night, '다음 날 켜면 밤가마가 열리고 등급이 오름'); await p.click('[data-ok]'); await p.reload(); await p.waitForFunction(() => window.__game); await p.waitForTimeout(100); ok(!(await p.locator('#dlg').isVisible()) && (await S(p)).gallery[0].grade === 1, '밤가마는 한 번만 열림');
+  await put(p, "s.night={d:'2026-01-01',at:1};s.pot.broken=true;s.pot.lv=5"); ok(await title() === '밤가마를 열었습니다', '깨진 채로 돌아와도 밤가마가 열림'); await p.click('[data-ok]'); ok(await p.locator('#wreck').isVisible(), '닫으면 깨진 그릇의 선택이 그대로 있음');
+  // 이음 색
+  await put(p, 's.pot.broken=false;s.gold=20;s.night=null'); await p.click('#menu'); await p.click('[data-go=thread]'); await p.click('[data-i="5"]'); ok(await title() === '금 얻기' && (await S(p)).gold === 20, '금이 모자란 색을 누르면 금 얻기로 가고 아무것도 쓰지 않음'); await p.click('[data-thread]');
+  await p.click('[data-i="1"]'); await p.waitForTimeout(500); await p.evaluate(() => { const b = document.querySelector('[data-ok]'); b.click(); b.click(); }); s = await S(p); ok(s.gold === 5 && s.thread === 1 && s.threads === 3, '이음 색은 확인하고 사고 연타해도 한 번만 냄', JSON.stringify([s.gold, s.thread]));
+  // 전시장에서 크게 보기, 자랑 그림, 내 기록, 확률표
+  await p.click('#dx'); await p.click('#menu'); await p.click('[data-go=shelf]'); await p.click('[data-g="0"]'); ok((await body()).includes('감정가'), '전시한 작품을 크게 볼 수 있음'); await p.click('[data-show]'); await p.waitForSelector('#card'); ok(await p.evaluate(async () => { const i = document.querySelector('#card'); await i.decode(); return i.naturalWidth === 1080 && i.naturalHeight === 1350; }), '자랑 그림 한 장이 만들어짐');
+  await p.click('#dx'); await p.click('#menu'); await p.click('[data-go=record]'); ok((await body()).includes('오름가마 도장'), '지금까지의 기록이 보임');
+  await put(p, 's.boon=3;s.asc=9;s.open=9;s.pot.lv=8'); await p.click('#menu'); await p.click('[data-go=table]'); const want = await p.evaluate(() => Engine.rate(__game.state, 8).brk), row = await p.locator('#dbody table >> nth=0').locator('tr', { hasText: '+8' }).first().textContent(); ok(row.includes(`${want}%`) && (await body()).includes('지금 판의 규칙'), '확률표가 지금 판의 비법과 칸을 반영함', `${row} / ${want}`);
+  await ctx.close();
+});
 for (const [name, opt] of [['iPhone SE', devices['iPhone SE (3rd gen)']], ['iPhone 15', devices['iPhone 15']], ['Pixel 7', devices['Pixel 7']], ['Galaxy S9+', devices['Galaxy S9+']], ['작은 화면 320×568', { viewport: { width: 320, height: 568 } }], ['가로 740×360', { viewport: { width: 740, height: 360 } }], ['태블릿', { viewport: { width: 820, height: 1180 } }], ['PC', { viewport: { width: 1440, height: 900 } }]]) {
   part(name, async () => {
   const { defaultBrowserType, ...o } = opt, { ctx, page: p } = await open(o);
-  for (const st of ['s.pot.lv=8;s.run.top=8;s.coins=999999;s.gold=999;s.feel[8]=1', 's.pot.broken=true;s.pot.crack=3;s.gold=0', 's.pot.broken=false;s.pot.lv=11;s.pot.form=2']) {
+  for (const st of ['s.pot.lv=8;s.run.top=8;s.coins=999999;s.gold=999;s.feel[8]=1', 's.pot.broken=true;s.pot.crack=3;s.gold=0', 's.pot.broken=false;s.pot.lv=11;s.pot.form=2', `s.gallery=${WORK};s.pot.lv=8;s.pot.form=4;s.pot.broken=true;s.shards=50;s.feel[8]=3;s.gold=0`, 's.pot.broken=false;s.pot.lv=8;s.pot.form=4;s.boon=5;s.asc=9;s.open=9;s.orders=[{k:1,lv:4,g:0},{k:1,lv:6,g:0},{k:-1,lv:7,g:2}]']) {
     await put(p, st);
     const bad = await p.evaluate(() => {
       const out = [], W = innerWidth, H = innerHeight;
