@@ -24,8 +24,8 @@ const shot = async n => shots && writeFileSync(`${shots}/webkit-${n}.png`, Buffe
 const center = id => run('const r=document.querySelector(arguments[0]).getBoundingClientRect();return [Math.round(r.x+r.width/2),Math.round(r.y+r.height/2)]', id);
 const press = async (id, ms) => { const [x, y] = await center(id); await wd('POST', '/actions', { actions: [{ type: 'pointer', id: 'm', parameters: { pointerType: 'mouse' }, actions: [{ type: 'pointerMove', duration: 0, x, y }, { type: 'pointerDown', button: 0 }, { type: 'pause', duration: ms }, { type: 'pointerUp', button: 0 }] }] }); };
 
-// 실제 누름(WebDriver) 세 번: 불 붙이기 + 장작. 바늘이 끝에 닿거나 장작을 다 넣으면 굽는다.
-const bake = async () => { for (let i = 0; i < 5; i++) { await press('#fire', 20); if (!await run('return __game.busy')) break; await sleep(130); } await sleep(1500); await idle(); };
+// 실제 누름(WebDriver)을 되풀이한다: 불 붙이기 + 장작(많으면 6개). 바늘이 끝에 닿거나 장작을 다 넣으면 굽는다.
+const bake = async () => { const n = (await S()).fires; for (let i = 0; i < 8; i++) { await press('#fire', 20); if (!await run('return __game.busy') || (await S()).fires !== n) break; await sleep(130); } await sleep(1500); await idle(); };
 
 try {
   for (let i = 0; ; i++) { try { await fetch('http://127.0.0.1:8390/status'); break; } catch (e) { if (i > 50) throw e; await sleep(100); } }
@@ -46,7 +46,7 @@ try {
   await press('#menu', 30); await sleep(200); ok(await run('return document.querySelector("#dlg").open'), '차림표 창 열림'); await shot('5');
   await run('document.querySelector("[data-go=table]").click()'); await sleep(200); await shot('6');
   await run('document.querySelector("#dx").click()');
-  await press('#book', 30); await sleep(300); ok(await run('return document.querySelectorAll("#cards svg").length') === 36, '도감 36칸'); await shot('8'); await run('document.querySelector("#dx").click()');
+  await press('#book', 30); await sleep(300); ok(await run('return document.querySelectorAll("#cards img").length') === 108, '도감 108칸'); await shot('8'); await run('document.querySelector("#dx").click()');
   await put('s.pot.lv=6;s.pot.form=2;s.run.top=6;s.pot.broken=false'); await press('#fire', 20); await sleep(260); await press('#fire', 20); await sleep(60); await shot('9'); await sleep(1700); await idle();
   ok(await run('return new Promise(d=>{const q=indexedDB.open("geumgandal.v1",1);q.onsuccess=()=>{const g=q.result.transaction("save").objectStore("save").get(1);g.onsuccess=()=>d(JSON.parse(g.result).rev===__game.state.rev)}})'), '강제 종료 대비 저장이 같은 진행을 담음');
   await put('s.pot.lv=10;s.run.top=10;s.pot.broken=false'); await press('#sell', 30); await sleep(400); ok((await S()).gallery.length === 1, '전시하고 완성'); await shot('7');

@@ -1,15 +1,16 @@
-// 이용자 유형별로 수천 판을 돌려 플레이 시간·깨짐·광고·금 수요를 본다. 실행: node test/sim.mjs [판 수] (ONLY=0~3 으로 한 유형만)
+// 이용자 유형별로 수천 판을 돌려 플레이 시간·깨짐·광고·금 수요를 본다. 실행: node test/sim.mjs [판 수] (ONLY=0~4 로 한 유형만)
 // 확률표를 바꾸면 이 결과(무과금 중간값 5~10분)부터 다시 확인한다.
 import E from './engine.mjs';
 const { LV } = E, N = +process.argv[2] || 5000;
-// 한 번 굽는 시간(초) = 불 올리기 + 굽는 연출(화면과 같은 값) + 결과 보기 + 다음 판단(가정)
-export const T = { fire: l => [.95, 1.3, 1.45][l < 4 ? 0 : l < 10 ? 1 : 2] + (l < 4 ? .42 : .56 + .06 * l) + .32 + (THINK + .06 * l), sell: 1.8, broke: 3.5, mend: .8, ad: 20, buy: 8 };
+// 한 번 굽는 시간(초) = 불 올리기(마지막 금빛 칸까지) + 굽는 연출(화면과 같은 값) + 결과 보기 + 다음 판단(가정)
+export const T = { fire: (l, z) => z.ms * z.at.at(-1) / 1e5 + (l < 4 ? .42 : .56 + .06 * l) + .56 + (THINK + .06 * l), sell: 1.8, broke: 3.5, mend: .8, ad: 20, buy: 8 };
 const THINK = +process.env.THINK || .8;
 export const TYPES = {
   '무과금, 광고 안 봄': { fix: (l, s) => l >= 6 || s.gold > 12 },
   '무과금, 광고 봄':    { fix: (l, s) => l >= 6 || s.gold > 12, ads: true },
   '가끔 결제':          { fix: l => l >= 7, ads: true, budget: 5000 },
   '적극 결제':          { fix: l => l >= 5, cover: l => l >= 8, budget: 30000 },
+  '늘 다 맞힘, 무과금': { fix: (l, s) => l >= 6 || s.gold > 12, aim: [1, 1] },
 };
 const SELL_AT = 7, RESERVE = 2500; // +7부터 팔고, 2,500냥을 모으면 끝까지 도전
 const AIM = [.45, .7];             // 장작 하나마다 명중 45%, 근접 25%, 빗나감 30%
@@ -29,7 +30,7 @@ export function run(P, seed, from) {
     }
     if ((s.coins < E.cost(s) || (lv >= SELL_AT && s.coins < RESERVE)) && go('sell')) { t += T.sell; continue; }
     if (P.cover?.(lv) && !E.sure(s) && !s.cover && need(L.cover)) go('cover');
-    let heat = 0; for (let i = 0; i < E.logs(lv); i++) { const x = E.rand(R); heat += x < AIM[0] ? 2 : x < AIM[1] ? 1 : 0; } t += T.fire(lv);
+    const z = E.zone(s), aim = P.aim || AIM; let heat = 0; for (const _ of z.at) { const x = E.rand(R); heat += x < aim[0] ? 2 : x < aim[1] ? 1 : 0; } t += T.fire(lv, z);
     if (!go('fire', { heat })) throw new Error('막힘');
   }
   const book = [0, 1, 2].map(k => E.found(s, k)), r = { t, won, ads, ...s.run, book };

@@ -1,4 +1,4 @@
-// 실제 화면을 사람처럼 눌러 보는 시험(안드로이드 Chrome 엔진). 실행: node test/play.mjs [완주할 판 수]
+// 실제 화면을 사람처럼 눌러 보는 시험(안드로이드 Chrome 엔진). 실행: node test/play.mjs [완주할 판 수]  (PART=0/4 처럼 나눠 동시에 돌릴 수 있다)
 // 사파리와 같은 WebKit 엔진 시험은 webkit.mjs에 있다.
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
@@ -14,7 +14,7 @@ const errors = [];
 const open = async (opt = {}, init) => {
   const ctx = await browser.newContext({ ...devices['Pixel 7'], ...opt });
   if (init) await ctx.addInitScript(init);
-  const page = await ctx.newPage();
+  const page = await ctx.newPage(); page.setDefaultTimeout(8000);
   page.on('pageerror', e => errors.push(e.message));
   await page.goto(url); await page.waitForFunction(() => window.__game);
   return { ctx, page };
@@ -25,18 +25,39 @@ const put = async (p, patch) => {
   await p.evaluate(([k, f]) => { const s = JSON.parse(JSON.stringify(__game.state)); new Function('s', f)(s); s.rev += 1; localStorage.setItem(k, JSON.stringify(s)); }, [KEY, patch]);
   await p.reload(); await p.waitForFunction(() => window.__game);
 };
-// 불을 붙이고 장작을 끝까지 넣는다. aim: 금빛 칸 가운데에 맞춘다.
-const PACE = 14;
-const stoke = (p, aim = true) => p.evaluate(([aim, PACE]) => new Promise(done => {
+// 불을 붙이고 장작을 끝까지 넣는다. aim: 바늘이 금빛 칸 가운데를 지날 때, 아니면 금빛 칸에서 가장 멀 때 두드린다.
+const stoke = (p, aim = true) => p.evaluate(aim => new Promise(done => {
   const f = document.querySelector('#fire'), hit = () => f.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 }));
-  const at = Engine.zone(__game.state).at; hit(); const t0 = performance.now(); let i = 0;
-  const step = () => { if (i < at.length && performance.now() - t0 >= (aim ? at[i] : 12 + i * 4) * PACE) { hit(); i++; } i < at.length ? requestAnimationFrame(step) : done(); };
-  step();
-}), [aim, PACE]);
+  const z = Engine.zone(Engine.view(__game.state)), t0 = performance.now(); let i = 0, last = -9; hit();
+  const step = () => {
+    const g = __game.stage.gauge; if (!g || i >= z.at.length || performance.now() - t0 > 6000) return done();
+    if (performance.now() - t0 > 130 && (aim ? g.h >= z.at[i] - .4 : g.h - last > 1 && z.at.every((c, j) => Math.abs(g.h - c) > z.near[j] + .5))) { hit(); i++; last = g.h; }
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}), aim);
+const out = p => p.waitForFunction(() => !__game.stage.gauge && !__game.busy, null, { timeout: 9000 }); // 불이 다 꺼지거나 다 구워질 때까지
+// claude.ai의 저장 기능을 흉내 낸 가짜 저장소. docs는 여러 기기가 함께 쓰는 문서 모음(경로 → 내용).
+const fakeDb = async (ctx, docs, id = 'u1', o = {}) => {
+  await ctx.exposeFunction('__db', (op, path, v) => {
+    if (op !== 'get' && o.deny) throw new Error('거부'); if (op === 'list' && o.down) throw new Error('끊김');
+    if (op === 'get') return docs.get(path) ?? null; if (op === 'set') docs.set(path, v); if (op === 'del') docs.delete(path);
+    if (op === 'list') return [...docs].filter(([k]) => k.startsWith(path + '/')).map(([k, v]) => [k.slice(path.length + 1), v]);
+  });
+  await ctx.addInitScript(([id, delay]) => {
+    const snap = (id, v) => ({ id, exists: !!v, data: () => v || undefined, metadata: { fromCache: false, hasPendingWrites: false } });
+    const doc = path => ({ get: async () => snap(path, await __db('get', path)), set: async v => { await __db('set', path, v); }, delete: async () => { await __db('del', path); }, onSnapshot(f) { let old; const t = async () => { const v = await __db('get', path), j = JSON.stringify(v); if (j !== old) { old = j; f(snap(path, v)); } setTimeout(t, 60); }; setTimeout(t, delay); } });
+    const query = (path, fs = [], by = null, max = 1e9) => ({ where: (k, op, v) => query(path, [...fs, [k, op, v]], by, max), orderBy: (k, d) => query(path, fs, [k, d], max), limit: n => query(path, fs, by, n),
+      get: async () => { let a = (await __db('list', path)).filter(([, v]) => fs.every(([k, op, x]) => op === '==' ? v[k] === x : v[k] > x)); if (by) a.sort((p, q) => (q[1][by[0]] - p[1][by[0]]) * (by[1] === 'desc' ? 1 : -1)); return { docs: a.slice(0, max).map(([id, v]) => snap(id, v)) }; } });
+    window.claude = { use: async n => n === 'db' ? { doc, collection: path => ({ ...query(path), doc: id => doc(`${path}/${id}`) }) } : { id: async () => id } };
+  }, [id, o.delay || 0]);
+};
+const parts = [], part = (name, f) => parts.push([name, f]);
+
 const bake = async (p, aim = true) => { await stoke(p, aim); await p.waitForTimeout(30); await idle(p); };
 const middle = async (p, id) => { const b = await p.locator(id).boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
 
-{ // 저장과 이어하기
+part('저장과 이어하기', async () => {
   const { ctx, page: p } = await open();
   await bake(p); let s = await S(p);
   ok(s.pot.lv === 1 && s.run.fires === 1, '첫 굽기는 공짜이고 반드시 성공');
@@ -50,22 +71,22 @@ const middle = async (p, id) => { const b = await p.locator(id).boundingBox(); r
   await q.evaluate(k => localStorage.setItem(k, '{깨진 저장'), KEY); await q.reload(); await q.waitForFunction(() => window.__game);
   ok((await S(q)).run.fires >= s.run.fires && (await S(q)).pot.lv === 9, '저장이 깨지면 직전 저장으로 되살림');
   await ctx.close();
-}
-{ // 잘못된 손놀림
+});
+part('잘못된 손놀림', async () => {
   const { ctx, page: p } = await open();
   await put(p, 's.pot.lv=5;s.run.top=5;s.coins=5000;s.gold=50');
-  const c = await middle(p, '#fire'), k = await middle(p, '#kiln');
+  const c = await middle(p, '#fire'), k = await middle(p, '#scene');
   let s0 = await S(p), fires = async () => (await S(p)).run.fires - s0.run.fires;
-  await p.touchscreen.tap(...c); await p.waitForTimeout(1600);
+  await p.touchscreen.tap(...c); await p.waitForTimeout(100); await out(p);
   ok(await fires() === 0 && (await S(p)).coins === s0.coins && (await p.locator('#say').textContent()).includes('불이 꺼졌습니다'), '한 번만 건드리고 두면 불이 꺼지고 냥 그대로');
-  await p.mouse.dblclick(...c, { delay: 0 }); await p.waitForTimeout(1600);
+  await p.mouse.dblclick(...c, { delay: 0 }); await p.waitForTimeout(100); await out(p);
   ok(await fires() === 0, '빠른 두 번 누르기로는 구워지지 않음');
-  await p.touchscreen.tap(...k); await p.waitForTimeout(300); await p.touchscreen.tap(...k); await p.waitForTimeout(1500); await idle(p);
+  await p.touchscreen.tap(...k); await p.waitForTimeout(300); await p.touchscreen.tap(...k); await p.waitForTimeout(100); await out(p);
   ok(await fires() === 1, '가마를 두드려도 굽고, 장작을 덜 넣어도 바늘이 끝에 오면 구움');
   await put(p, 's.pot.lv=5;s.pot.broken=false;s.run.top=5;s.coins=5000;s.feel[5]=0;s.pot.base=0'); s0 = await S(p);
   await p.touchscreen.tap(...c); await p.waitForTimeout(350);
-  ok(await p.evaluate(() => ['#fire', '#oBrk', '#oUp'].every(q => { const c = getComputedStyle(document.querySelector(q)).backgroundColor; return c !== 'rgba(0, 0, 0, 0)' && c !== 'transparent'; })), '불을 피우는 동안에도 단추와 확률 막대의 색이 그대로'); await p.waitForTimeout(1300);
-  await stoke(p, true); ok((await p.locator('#fire').textContent()).includes('성공 +6%p'), '장작 셋을 모두 맞추면 성공 +6%p', await p.locator('#fire').textContent()); await idle(p);
+  ok(await p.evaluate(() => ['#oBrk', '#oUp'].every(q => getComputedStyle(document.querySelector(q)).backgroundColor !== 'rgba(0, 0, 0, 0)') && ['#fire', '#sell'].every(q => getComputedStyle(document.querySelector(q)).borderImageSource.startsWith('url('))), '불을 피우는 동안에도 단추와 확률 막대의 색이 그대로'); await out(p);
+  await stoke(p, true); ok((await p.locator('#fire').textContent()).includes('성공 +6%p'), '장작을 모두 맞히면 개수와 상관없이 성공 +6%p', await p.locator('#fire').textContent()); await idle(p);
   await put(p, 's.pot.lv=9;s.pot.broken=false;s.run.top=9;s.coins=90000;s.gold=0;s.cover=false;s.feel[9]=0;s.pot.base=0'); s0 = await S(p);
   for (let i = 0; i < 30; i++) { await p.touchscreen.tap(...c); await p.waitForTimeout(110); }
   await idle(p); s0 = { run: { fires: s0.run.fires + 1 } };
@@ -88,8 +109,8 @@ const middle = async (p, id) => { const b = await p.locator(id).boundingBox(); r
   await p.evaluate(() => { const b = document.querySelector('#sell'); b.click(); b.click(); });
   ok((await S(p)).run.sold === 1, '팔고 나서 또 눌러도 다시 팔리지 않음');
   await ctx.close();
-}
-{ // 깨짐, 복구, 광고, 모의 결제
+});
+part('깨짐, 복구, 광고, 모의 결제', async () => {
   const { ctx, page: p } = await open();
   await put(p, 's.pot.lv=8;s.run.top=8;s.pot.broken=true;s.pot.crack=99;s.gold=3');
   ok(await p.locator('#wreck').isVisible() && !(await p.locator('#work').isVisible()), '깨진 채로 꺼도 복구 선택이 그대로 남음');
@@ -110,23 +131,24 @@ const middle = async (p, id) => { const b = await p.locator(id).boundingBox(); r
   await bake(p); s = await S(p);
   ok(s.gold === 0 && !s.cover && (await p.locator('#oBrk').textContent()).startsWith('깨짐') && !(await p.locator('#fire').textContent()).includes('금 3'), '갑발은 한 번 쓰면 벗겨지고 화면도 바로 깨짐으로 돌아옴');
   await ctx.close();
-}
-{ // 도감
+});
+part('도감', async () => {
   const { ctx, page: p } = await open();
   await bake(p); let s = await S(p);
-  ok((await p.locator('#book').textContent()).includes('1/36') && (await p.locator('#name').textContent()) === await p.evaluate(() => Engine.FORMS[1][__game.state.pot.form][0]), '첫 성공이 도감에 담기고 이름이 맞음');
-  await p.click('#book'); ok(await p.locator('#cards button').count() === 36 && await p.locator('#cards .un').count() === 35, '도감 36칸, 못 본 것은 그림자');
+  ok((await p.locator('#book').textContent()).includes('1/108') && (await p.locator('#name').textContent()) === await p.evaluate(() => Engine.FORMS[1][__game.state.pot.form][0]), '첫 성공이 도감에 담기고 이름이 맞음');
+  await p.click('#book'); ok(await p.locator('#cards button').count() === 108 && await p.locator('#cards .un').count() === 107, '도감 108칸, 못 본 것은 그림자');
   await p.click('[data-card="9,2"]'); ok(!(await p.locator('#dbody').textContent()).includes('화산') && (await p.locator('#dbody').textContent()).includes('12%'), '못 본 것은 이름 대신 나올 확률을 알려 줌');
   await p.click('[data-back]'); await p.click('#dx');
-  await put(p, 's.book=s.book.map((b,i)=>i&&i<10?7:0);s.pot.lv=9;s.pot.form=2;s.run.top=9;s.coins=5000;s.pot.base=0');
-  ok((await p.locator('#oUp').textContent()) === '성공 25%' && (await p.locator('#sell').textContent()).includes('7,280냥'), '도감 능력이 확률과 값에 반영됨', await p.locator('#work').textContent());
-  await p.click('#menu'); await p.click('[data-go=table]'); ok((await p.locator('tr.now').first().textContent()).includes('25~31%'), '확률표도 능력이 반영된 값');
+  await put(p, 's.book=s.book.map((b,i)=>i&&i<10?511:0);s.pot.lv=9;s.pot.form=2;s.pot.grade=0;s.run.top=9;s.coins=5000;s.pot.base=0');
+  ok((await p.locator('#oUp').textContent()) === '성공 25~31%' && (await p.locator('#sell').textContent()).includes('5,936냥'), '도감 능력이 확률과 값에 반영됨', await p.locator('#panel').textContent());
+  await p.click('#menu'); await p.click('[data-go=table]'); ok((await p.locator('tr.now').first().textContent()).includes('25~31%'), '확률표도 능력이 반영된 값', await p.locator('tr.now').first().textContent());
+  ok(await p.evaluate(() => { const T = Engine.view(__game.state); return [...document.querySelectorAll('table')[0].rows].slice(1).every((r, lv) => { const at = h => Engine.odds({ ...T, pot: { ...T.pot, lv }, feel: T.feel.map(() => 0) }, h), a = at(0), b = at(99); return r.cells[1].textContent === (a.up === b.up ? `${a.up}%` : `${a.up}~${b.up}%`) && r.cells[3].textContent === `${a.brk}%`; }); }), '확률표의 모든 줄이 실제 추첨에 쓰는 확률과 같음');
   await p.click('#dx'); await p.click('#menu'); await p.click('[data-go=reset]'); await p.waitForTimeout(800); await p.click('[data-ok]');
   s = await S(p); ok(s.pot.lv === 0 && s.book.every(b => !b), '모두 지우면 도감도 비워짐');
   await p.reload(); await p.waitForFunction(() => window.__game); ok((await S(p)).pot.lv === 0, '지운 판은 새로고침해도 되살아나지 않음');
   await ctx.close();
-}
-{ // 두 창 동시 사용
+});
+part('두 창 동시 사용', async () => {
   const { ctx, page: a } = await open(); await bake(a);
   const b = await ctx.newPage(); await b.goto(url); await b.waitForFunction(() => window.__game);
   await bake(b); await a.waitForTimeout(100);
@@ -136,8 +158,8 @@ const middle = async (p, id) => { const b = await p.locator(id).boundingBox(); r
   await b.click('#take'); await b.click('#gold'); await a.click('#take'); await b.waitForTimeout(150);
   ok(await b.locator('#lock').isVisible() && !(await b.locator('#dlg').isVisible()), '창을 연 채 잠기면 창이 닫히고 잠금 화면이 맨 위에 옴');
   await ctx.close();
-}
-{ // 브라우저가 죽어 localStorage의 마지막 쓰기가 사라진 경우(크로미움에서 실제로 16~50초치가 사라졌다)
+});
+part('브라우저가 죽어 localStorage의 마지막 쓰기가 사라진 경우(크로미움에서 실제로 16~50초치가 사라졌다)', async () => {
   const { ctx, page: p } = await open(); await bake(p); const old = await p.evaluate(k => localStorage.getItem(k), KEY);
   await bake(p); await bake(p); const s = await S(p); await p.waitForTimeout(80);
   await p.evaluate(([k, v]) => { localStorage.setItem(k, v); localStorage.removeItem(k + '.bak'); }, [KEY, old]); await p.reload(); await p.waitForFunction(() => window.__game);
@@ -145,23 +167,17 @@ const middle = async (p, id) => { const b = await p.locator(id).boundingBox(); r
   await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForFunction(() => window.__game);
   ok((await S(p)).run.fires === s.run.fires, '기기 저장이 통째로 지워져도 이어짐');
   await ctx.close();
-}
-{ // 저장이 막힌 브라우저, 글자 크기, 화면 넘침
+});
+part('저장이 막힌 브라우저, 글자 크기, 화면 넘침', async () => {
   const { ctx, page: p } = await open({}, () => { Object.defineProperty(window, 'localStorage', { get() { throw new Error('막힘'); } }); Object.defineProperty(window, 'indexedDB', { get() { throw new Error('막힘'); } }); });
   await bake(p); ok((await S(p)).pot.lv === 1 && (await p.locator('#say').textContent()).includes('저장을 막고'), '저장이 막혀도 놀 수 있고 그 사실을 알림');
   await p.click('#gold'); await p.click('[data-buy=g5]'); ok((await S(p)).total.won === 0 && (await p.locator('#dbody').textContent()).includes('결제를 막았습니다'), '저장이 안 되면 결제를 막음');
   await ctx.close();
-}
-{ // 계정 저장(claude.ai의 저장 기능을 흉내 낸 가짜 저장소): 다른 기기에서 이어 하기
-  const store = { v: null, deny: false }, device = async (delay = 0, had) => {
-    const ctx = await browser.newContext(devices['Pixel 7']);
-    await ctx.exposeFunction('__get', () => store.v); await ctx.exposeFunction('__set', v => { if (store.deny) throw new Error('거부'); store.v = v; });
+});
+part('계정 저장(claude.ai의 저장 기능을 흉내 낸 가짜 저장소): 다른 기기에서 이어 하기', async () => {
+  const docs = new Map(), KEEP = 'data/users/u1/save', flags = { delay: 0 }, store = { get v() { return docs.get(KEEP); }, set v(v) { v ? docs.set(KEEP, v) : docs.delete(KEEP); } }, device = async (delay = 0, had) => {
+    const ctx = await browser.newContext(devices['Pixel 7']); await fakeDb(ctx, docs, 'u1', Object.assign(flags, { delay }));
     if (had) await ctx.addInitScript(([k, v]) => localStorage.setItem(k, v), [KEY, had]);
-    await ctx.addInitScript(delay => {
-      const snap = v => ({ exists: !!v, data: () => v || undefined, metadata: { fromCache: false, hasPendingWrites: false } });
-      const ref = { get: async () => snap(await __get()), set: async v => { await __set(v); }, onSnapshot(f) { let old; const t = async () => { const v = await __get(), j = JSON.stringify(v); if (j !== old) { old = j; f(snap(v)); } setTimeout(t, 60); }; setTimeout(t, delay); } };
-      window.claude = { use: async n => n === 'db' ? { doc: () => ref } : { id: async () => 'u1' } };
-    }, delay);
     const page = await ctx.newPage(); page.on('pageerror', e => errors.push(e.message));
     await page.goto(url); await page.waitForFunction(() => window.__game); return { ctx, page };
   };
@@ -188,10 +204,72 @@ const middle = async (p, id) => { const b = await p.locator(id).boundingBox(); r
   const d = await device(7000); await d.page.waitForTimeout(5300); for (let i = 0; i < 4; i++) { await stoke(d.page, false); await d.page.waitForTimeout(30); await idle(d.page); if (await d.page.evaluate(() => __game.state.gold === 77)) break; }
   await d.page.waitForTimeout(1500); ok((await S(d.page)).gold === 77 && JSON.parse(store.v.s).gold === 77, '계정 답이 늦어도 새 판이 계정 저장을 덮지 않음'); await d.ctx.close();
   // 읽기만 되고 쓰기는 거부되는 사람
-  store.v = null; store.deny = true; const v = await device(); await v.page.waitForTimeout(200); await bake(v.page); await v.page.click('#menu');
+  store.v = null; flags.deny = true; const v = await device(); await v.page.waitForTimeout(200); await bake(v.page); await v.page.click('#menu');
   ok((await v.page.locator('#dbody').textContent()).includes('이 기기에 저장됩니다'), '계정 저장이 거부되면 계정에 저장된다고 말하지 않음'); await v.ctx.close();
-}
+});
+part('순위와 보상', async () => {
+  const docs = new Map(), flags = {}, day = n => new Date(Date.now() + 9 * 36e5 - n * 864e5).toISOString().slice(0, 10), y = day(1), today = day(0);
+  const user = async id => { const ctx = await browser.newContext(devices['Pixel 7']); await fakeDb(ctx, docs, id, flags); const page = await ctx.newPage(); page.setDefaultTimeout(8000); page.on('pageerror', e => errors.push(e.message)); await page.goto(url); await page.waitForFunction(() => window.__game); await page.waitForTimeout(200); return { ctx, page }; };
+  // 그날 가마를 끝까지: 굽고, 5단계가 넘으면 판다
+  const play = (p, d, at) => p.evaluate(([d, at]) => { let s = Engine.create(5); s = Engine.act(s, 'enter', { today: d }).state; for (let i = 0; i < 400 && !s.daily.done; i++) s = Engine.act(s, s.at?.broken ? 'sweep' : Engine.view(s).pot.broken ? 'sweep' : Engine.view(s).pot.lv >= at && Engine.act(s, 'sell') ? 'sell' : 'fire', { heat: 2, today: d }).state; return { d: s.daily.d, log: s.daily.log, coins: s.daily.coins, done: s.daily.done }; }, [d, at]);
+  const { ctx, page: p } = await user('me'), mine = await play(p, y, 5), rival = await play(p, y, 4);
+  ok(mine.done && rival.done && mine.log !== rival.log, '하루치 가마를 끝까지 구운 기록을 만듦', JSON.stringify([mine, rival]));
+  docs.set('board/rival', { nick: [1, 2, 3], d: today, log: '', score: 0, d0: y, log0: rival.log, score0: rival.coins, worth: 30000, piece: [10, 4, 3] });
+  docs.set('board/liar', { nick: [4, 5, 6], d: y, log: mine.log, score: 9999999, d0: '', log0: '', score0: 0, worth: 1e12, piece: [12, 8, 6] });
+  docs.set('board/junk', { nick: '<img src=x onerror=alert(1)>', d: y, log: '<b>x</b>', score: 5, worth: 'a', piece: '<i>' });
+  await put(p, `s.past={d:'${y}',log:'${mine.log}',coins:${mine.coins}};s.paid='';s.days=1;s.gold=5;s.run.top=5`); await p.waitForTimeout(200);
+  ok(await p.locator('#event.new').isVisible(), '받을 보상이 있으면 오늘의 가마 단추에 빨간 점');
+  await p.click('#event'); await p.waitForSelector('[data-prize]');
+  const at = 1 + (await p.evaluate(([y, a]) => Engine.bots(y).map(b => b.day.coins).concat(a), [y, [rival.coins]])).filter(c => c > mine.coins).length, gold = [5, 3, 2][at - 1] || 1;
+  ok((await p.locator('#prize').textContent()).includes(`6명 가운데 ${at}위`), '지난 가마 순위에 사람과 컴퓨터 도공이 함께 들고, 점수를 부풀린 기록과 깨진 기록은 빠짐', await p.locator('#prize').textContent());
+  await p.evaluate(() => { const b = document.querySelector('[data-prize]'); b.click(); b.click(); }); await p.waitForTimeout(200);
+  let s = await S(p); ok(s.gold === 5 + gold && s.paid === y && !(await p.locator('#prize').count()), `순위 보상 금 ${gold}개는 연타해도 한 번만`, JSON.stringify([s.gold, s.paid]));
+  await p.reload(); await p.waitForFunction(() => window.__game); await p.click('#event'); await p.waitForTimeout(300); ok(!(await p.locator('#prize').count()), '새로고침해도 다시 받을 수 없음');
+  // 별명을 정하고 올리기, 남의 화면에 보이기, 내리기
+  await p.click('[data-join]'); await p.waitForSelector('[data-quit]'); ok(docs.get('board/me')?.d === y && docs.get('board/me').score === mine.coins, '별명을 정하면 내 기록이 올라감', JSON.stringify(docs.get('board/me')));
+  const q = await user('other'); await put(q.page, 's.run.top=5;s.days=1'); await q.page.waitForTimeout(250); await q.page.click('#menu'); await q.page.click('[data-go=shelf]'); await q.page.click('[data-all]'); await q.page.waitForSelector('#shelf');
+  ok(await q.page.locator('#shelf figure').count() === 1 && await q.page.locator('#shelf .w1 .m1').count() === 1, '모두의 걸작에는 있을 수 있는 작품만 걸리고 1위에 금 받침', await q.page.locator('#people').innerHTML());
+  await p.click('[data-quit]'); await p.waitForSelector('[data-join]'); ok(!docs.has('board/me') && !(await S(p)).nick, '별명을 내리면 올린 기록도 지워짐');
+  // 연결이 끊긴 채 보상을 받으려 할 때
+  await put(q.page, `s.past={d:'${y}',log:'${mine.log}',coins:${mine.coins}};s.paid=''`); await q.page.waitForTimeout(250); flags.down = true; await q.page.click('#event'); await q.page.waitForSelector('[data-more]');
+  ok((await S(q.page)).paid === '' && await q.page.locator('#rank .me, #rank > div').count() >= 4, '순위를 못 불러오면 보상을 남겨 두고 컴퓨터 도공 순위는 보임'); flags.down = false; await q.page.click('[data-more]'); await q.page.waitForSelector('[data-prize]'); ok(true, '다시 불러오면 받을 수 있음');
+  await ctx.close(); await q.ctx.close();
+});
+part('불의 성격과 픽셀 무대', async () => {
+  const { ctx, page: p } = await open();
+  await put(p, 's.pot.lv=9;s.run.top=9;s.coins=90000;s.pot.base=0');
+  const rng = await p.evaluate(() => { const seen = {}; for (let r = 1; r < 4000; r++) { const z = Engine.zone({ ...Engine.view(__game.state), rng: r }); seen[z.wind.name] ??= r; } return seen; });
+  for (const [name, r0] of Object.entries(rng)) {
+    await put(p, `s.pot={...s.pot,lv:9,broken:false,base:0};s.coins=90000;s.rng=${r0};s.run.streak=0;s.feel[9]=0`); await stoke(p);
+    const said = await p.locator('#fire').textContent(); ok(said.includes('성공 +6%p'), `${name}: 바늘이 금빛 칸을 지날 때 두드리면 모두 맞음`, said); await p.waitForTimeout(40); await idle(p);
+  }
+  ok(Object.keys(rng).length === 6, '여섯 가지 불이 모두 나옴');
+  const gap = await p.evaluate(() => new Promise(r => { const c = document.querySelector('#stage'), gy = __game.stage.gy; document.querySelector('#say').style.minHeight = '150px'; requestAnimationFrame(() => setTimeout(() => r([c.getContext('2d').getImageData(4, 4, 1, 1).data[3], gy - __game.stage.gy]))); }));
+  ok(gap[0] === 255 && gap[1] > 0, '글 줄 수가 바뀌어 무대 크기가 달라져도 빈 화면이 끼지 않음', gap.join());
+  const colors = () => p.evaluate(() => { const c = document.querySelector('#stage'), d = new Uint32Array(c.getContext('2d').getImageData(0, 0, c.width, c.height).data.buffer); return [new Set(d).size, c.offsetWidth >= innerWidth, c.offsetHeight >= innerHeight]; });
+  const a = await colors(); ok(a[0] > 20 && a[1] && a[2], '무대가 화면 전체에 그려짐', a.join());
+  await p.setViewportSize({ width: 915, height: 412 }); await p.waitForTimeout(300); const b = await colors(); ok(b[0] > 20 && b[1] && b[2], '화면을 돌려도 무대가 다시 맞춰짐', b.join());
+  const blank = await p.evaluate(() => { const bad = [], seen = new Set(); for (let lv = 1; lv <= Engine.MAX; lv++) for (let f = 0; f < 9; f++) for (const g of [0, 5, 6]) { const u = Draw.url(lv, [], f, g); if (u.length < 900 || seen.has(u)) bad.push([lv, f, g]); seen.add(u); } return bad; });
+  ok(!blank.length, '결과물 108종이 등급별로 모두 다르게 그려짐', JSON.stringify(blank));
+  await ctx.close();
+});
+part('성공, 실패, 막음, 깨짐이 다르게 보임', async () => {
+  const { ctx, page: p } = await open();
+  for (const [type, word, bar, cover] of [['up', '성공!', '#oUp'], ['stay', '실패', '#oStay'], ['saved', '막았다!', '#oBrk', true], ['break', '깨졌다!', '#oBrk']]) {
+    await put(p, `s.pot={...s.pot,lv:9,broken:false};s.run.top=9;s.coins=90000;s.gold=50;s.cover=${!!cover};s.feel[9]=0`);
+    await p.evaluate(t => { const s = __game.state; for (let r = 1; r < 9000; r++) if (Engine.act({ ...s, rng: r }, 'fire', { heat: 6 }).ev.type === t) { s.rng = r; return; } }, type);
+    await stoke(p); await p.waitForSelector(`#cry.${type}`, { state: 'attached' }); await p.waitForTimeout(90);
+    const v = await p.evaluate(bar => { const r = q => document.querySelector(q).getBoundingClientRect(), a = r('#roll'), b = r(bar), x = a.x + a.width / 2, c = document.querySelector('#cry'); return { word: c.firstChild.textContent, sub: c.lastChild.textContent, seen: +getComputedStyle(c).opacity, on: a.width > 0 && x >= b.x - 1 && x <= b.right + 1, wide: r('#cry').x >= 0 && r('#cry').right <= innerWidth, side: getComputedStyle(document.querySelector('#side')).visibility, at: [x, b.x, b.right] }; }, bar);
+    ok(v.word === word && v.seen === 1 && v.wide && v.side === 'hidden', `${word} 큰 글자가 가리는 것 없이 보임 (${v.sub})`, JSON.stringify(v)); ok(v.on, `${word} 추첨 바늘이 실제로 뽑힌 칸 위에 섬`, v.at.join());
+    if (type === 'stay') ok(v.sub.includes('확정까지'), '실패하면 확정까지 남은 칸을 알려 줌', v.sub);
+    await idle(p); ok(await p.locator('#roll').isHidden(), `${word} 뒤 새 확률로 바뀌면 바늘이 사라짐`);
+    if (type === 'up') { await p.evaluate(() => { __game.state.coins = 90000; }); await stoke(p, false); ok(await p.evaluate(() => !document.querySelector('#cry').className), '큰 글자가 떠 있을 때 바로 다시 구워도 글자가 남지 않음'); await out(p); }
+    else { await p.waitForFunction(() => !document.querySelector('#cry').className, null, { timeout: 4000 }); ok(await p.locator('#side').evaluate(e => getComputedStyle(e).visibility) === 'visible', `${word} 글자가 끝나면 도감과 오늘의 가마 단추가 돌아옴`); }
+  }
+  await ctx.close();
+});
 for (const [name, opt] of [['iPhone SE', devices['iPhone SE (3rd gen)']], ['iPhone 15', devices['iPhone 15']], ['Pixel 7', devices['Pixel 7']], ['Galaxy S9+', devices['Galaxy S9+']], ['작은 화면 320×568', { viewport: { width: 320, height: 568 } }], ['가로 740×360', { viewport: { width: 740, height: 360 } }], ['태블릿', { viewport: { width: 820, height: 1180 } }], ['PC', { viewport: { width: 1440, height: 900 } }]]) {
+  part(name, async () => {
   const { defaultBrowserType, ...o } = opt, { ctx, page: p } = await open(o);
   for (const st of ['s.pot.lv=8;s.run.top=8;s.coins=999999;s.gold=999;s.feel[8]=1', 's.pot.broken=true;s.pot.crack=3;s.gold=0', 's.pot.broken=false;s.pot.lv=11;s.pot.form=2']) {
     await put(p, st);
@@ -208,7 +286,10 @@ for (const [name, opt] of [['iPhone SE', devices['iPhone SE (3rd gen)']], ['iPho
     ok(!bad.length, `${name}: ${st.slice(0, 22)}… 화면에 다 들어감`, bad.join(', '));
   }
   await ctx.close();
+  });
 }
+const [mine, of] = (process.env.PART || '0/1').split('/').map(Number);
+for (const [name, f] of parts.filter(([n], i) => i % of === mine && (!process.env.ONLY || n.includes(process.env.ONLY)))) try { await f(); } catch (e) { ok(false, `${name} 시험이 끝까지 돌지 못함`, e.message.split('\n')[0]); }
 ok(!errors.length, '화면 오류 없음', errors.join(' | '));
 
 // 처음부터 완성까지 화면으로 한 판씩 (시간 재기)

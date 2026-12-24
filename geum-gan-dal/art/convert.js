@@ -1,5 +1,5 @@
 // 브라우저 안에서 도는 픽셀 변환기. build.mjs가 불러 쓴다.
-// 밑그림을 8배로 그려 칸마다 가장 많은 색을 뽑고, 몸통에 네 단 명암을 넣고, 바깥에 테두리 한 줄을 두른다.
+// 밑그림을 8배로 그려 칸마다 가장 많은 색을 뽑고, 몸통에 네 단 명암과 되비친 빛을 넣고, 바깥에 테두리 한 줄을 두른다.
 const HEX = '2e222f3e3546625565966c6cab947a694f627f708a9babb2c7dcd0ffffff6e2727b33831ea4f36f57d4aae2334e83b3bfb6b1df79617f9c22b7a30459e4539cd683de6904efbb9544c3e24676633a2a947d5e04bfbff86165a4c2390631ebc7391db69cddf6c313638374e4a547e6492a984b2ba900b5e650b8a8f0eaf9b30e1b98ff8e2323353484a774d65b44d9be68fd3ff45293f6b3e75905ea9a884f3eaaded753c54a24b6fcf657fed8099831c5dc32454f04f78f68181fca790fdcbb0' + 'f6e6c8d8bb8e';
 const PAL = HEX.match(/.{6}/g).map(h => [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)));
 const lin = v => { v /= 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; };
@@ -8,6 +8,7 @@ const LAB = PAL.map(lab), near = (q, ok = () => 1) => { let b = 0, d = 9; LAB.fo
 const memo = new Map(), index = (r, g, b) => { const k = (r >> 2) << 12 | (g >> 2) << 6 | b >> 2; let v = memo.get(k); if (v === undefined) memo.set(k, v = near(lab([r, g, b]))); return v; };
 const DARK = LAB.map((p, i) => near([p[0] - .115, p[1] * .96 + .008, p[2] * .9 - .022], j => j !== i && LAB[j][0] < p[0] - .03)), LITE = LAB.map((p, i) => near([p[0] + .085, p[1] * .95, p[2] + .012], j => j !== i && LAB[j][0] > p[0] + .02));
 DARK[0] = 0; LITE[9] = 9;
+const EDGE = LAB.map(p => near([Math.min(.36, p[0] * .5), p[1] * .75, p[2] * .75], j => LAB[j][0] < .42)), GLOW = LAB.map(p => near([Math.max(.3, p[0] - .1), p[1] * .55 + .05, p[2] * .55 + .035])); // 테두리 색, 불빛이 되비친 색
 const f = n => +n.toFixed(1);
 const curve = pts => pts.slice(1).map((p, i) => { const a = pts[Math.max(0, i - 1)], b = pts[i], c = pts[Math.min(pts.length - 1, i + 2)]; return `C${f(b[0] + (p[0] - a[0]) / 6)} ${f(b[1] + (p[1] - a[1]) / 6)} ${f(p[0] - (c[0] - b[0]) / 6)} ${f(p[1] - (c[1] - b[1]) / 6)} ${f(p[0])} ${f(p[1])}`; }).join('');
 const outline = s => { const R = s.map(([y, r]) => [120 + r, y]), L = s.map(([y, r]) => [120 - r, y]).reverse(); return `M${R[0]}${curve(R)}Q120 ${s.at(-1)[0] + 7} ${L[0]}${curve(L)}Z`; };
@@ -29,11 +30,11 @@ const layer = async (body, w, h, box) => {
 const shade = (px, mask, w, h) => {
   for (let y = 0; y < h; y++) {
     let a = w, b = -1; for (let x = 0; x < w; x++) if (mask[y * w + x] >= 0) { a = Math.min(a, x); b = x; }
-    for (let x = a; x <= b; x++) { const i = y * w + x, k = px[i]; if (k < 0) continue; const u = (x - a + .5) / (b - a + 1) + ((x + y) % 2 ? .028 : -.028) + (y / h - .6) * .12; px[i] = u > .9 ? DARK[DARK[k]] : u > .7 ? DARK[k] : u > .13 && u < .3 ? LITE[k] : k; }
+    for (let x = a; x <= b; x++) { const i = y * w + x, k = px[i]; if (k < 0) continue; const u = (x - a + .5) / (b - a + 1) + ((x + y) % 2 ? .028 : -.028) + (y / h - .6) * .12; px[i] = u > .965 && b - a > 14 ? GLOW[k] : u > .87 ? DARK[DARK[k]] : u > .7 ? DARK[k] : u > .13 && u < .3 ? LITE[k] : k; }
   }
   return px;
 };
-const rim = (px, w, h, col = 0) => { const out = px.slice(); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (px[y * w + x] < 0 && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([p, q]) => { const X = x + p, Y = y + q; return X >= 0 && Y >= 0 && X < w && Y < h && px[Y * w + X] >= 0; })) out[y * w + x] = col; return out; };
+const rim = (px, w, h) => { const out = px.slice(), at = (x, y) => x >= 0 && y >= 0 && x < w && y < h ? px[y * w + x] : -1; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (at(x, y) < 0) { const lit = [at(x + 1, y), at(x, y + 1)].find(k => k >= 0), dim = [at(x - 1, y), at(x, y - 1)].find(k => k >= 0); if (dim !== undefined) out[y * w + x] = 0; else if (lit !== undefined) out[y * w + x] = EDGE[lit]; } return out; }; // 빛 받는 왼쪽 위는 안쪽 색을 따르고 그늘 쪽은 가장 어둡게
 const write = (px, w, h, s, cx, cy, col) => { // 7칸 높이 픽셀 글꼴로 가운데 맞춰 찍는다
   const c = new OffscreenCanvas(w, 8), x = c.getContext('2d', { willReadFrequently: true }); x.font = '8px G7'; const tw = Math.round(x.measureText(s).width) - 1, left = Math.max(1, Math.min(w - tw - 1, Math.round(cx - tw / 2))), top = Math.round(cy - 3.5);
   x.fillText(s, left, 7); const d = x.getImageData(0, 0, w, 8).data;
