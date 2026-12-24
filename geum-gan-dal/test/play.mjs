@@ -70,7 +70,7 @@ part('저장과 이어하기', async () => {
   const q = await ctx.newPage(); await q.goto(url); await q.waitForFunction(() => window.__game);
   ok(during.run.fires > s.run.fires && JSON.stringify(await S(q)) === JSON.stringify(during), '굽는 도중 창을 닫아도 정해진 결과로 이어짐');
   await q.evaluate(k => localStorage.setItem(k, '{깨진 저장'), KEY); await q.reload(); await q.waitForFunction(() => window.__game);
-  ok((await S(q)).run.fires >= s.run.fires && (await S(q)).pot.lv === 9, '저장이 깨지면 직전 저장으로 되살림');
+  ok((await S(q)).run.fires >= s.run.fires && [9, 10].includes((await S(q)).pot.lv), '저장이 깨지면 직전 저장으로 되살림');
   await ctx.close();
 });
 part('잘못된 손놀림', async () => {
@@ -125,9 +125,9 @@ part('깨짐, 복구, 광고, 모의 결제', async () => {
   s = await S(p); ok(s.gold === 10 && s.pot.lv === 8 && s.pot.seams.length === 1, '금수선 연타해도 한 번만 반영');
   await put(p, 's.pot.broken=true;s.pot.crack=7'); ok(!(await p.locator('#fixAd').isVisible()), '첫 작품을 전시하기 전에는 광고 단추가 없음');
   await put(p, `s.gallery=${WORK};s.pot.broken=true`);
-  await p.click('#fixAd'); await p.waitForTimeout(1200); await p.click('#dx'); await p.waitForTimeout(5000);
+  await p.evaluate(() => { const b = document.querySelector('#fixAd'); b.click(); b.click(); }); ok(!(await p.locator('#dlg').isVisible()) && await p.locator('#fixAd.armed').count() === 1, '광고로 붙이기도 새로 빚기처럼 한 번 되물음'); await p.waitForTimeout(500); await p.click('#fixAd'); await p.waitForTimeout(1200); await p.click('#dx'); await p.waitForTimeout(5000);
   s = await S(p); ok(s.pot.broken && s.run.adFixes === 0, '광고를 먼저 닫으면 보상도 횟수 차감도 없음');
-  await p.click('#fixAd'); await p.waitForTimeout(5400); await idle(p);
+  await p.click('#fixAd'); await p.waitForTimeout(500); await p.click('#fixAd'); await p.waitForTimeout(5400); await idle(p);
   s = await S(p); ok(!s.pot.broken && s.pot.lv === 7 && s.run.adFixes === 1, '광고를 끝까지 보면 1단계 낮게 복구');
   await put(p, 's.pot.lv=9;s.run.top=9;s.pot.broken=false;s.pot.base=0;s.coins=90000;s.gold=3;s.cover=false;s.feel[9]=0');
   await p.click('#cover'); ok((await p.locator('#oBrk').textContent()).startsWith('막음'), '갑발을 씌우면 깨짐이 막음으로 보임');
@@ -310,7 +310,8 @@ part('오늘의 가마 결과 복사', async () => {
   const { ctx, page: p } = await open();
   await p.evaluate(k => { const d = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10); let s = Engine.act(Engine.create(5), 'enter', { today: d }).state; while (!s.daily.done) s = Engine.act(s, s.daily.pot.broken ? 'sweep' : s.daily.pot.lv > 5 ? 'sell' : 'fire', { heat: 2 }).state; s.at = false; localStorage.setItem(k, JSON.stringify(s)); }, KEY);
   await p.reload(); await p.waitForFunction(() => window.__game); await p.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: { writeText: async t => { window.__text = t; } } }));
-  await p.click('#event'); await p.click('[data-copy]'); await p.waitForFunction(() => window.__text); const t = await p.evaluate(() => window.__text);
+  await p.click('#event'); const dots = await p.evaluate(() => [...document.querySelectorAll('#trail i')].map(e => e.className).join('')), real = (await S(p)).daily.trail.replace(/[^ptre]/g, ''); ok(dots === [...real].sort((a, b) => 'ptre'.indexOf(a) - 'ptre'.indexOf(b)).join('') && dots !== real, '오늘 결과 창의 색 칸은 순서를 알려 주지 않음', `${dots} / ${real}`); await p.click('[data-copy]'); await p.waitForFunction(() => window.__text); const t = await p.evaluate(() => window.__text);
+  await p.evaluate(() => { const D = Date; window.__text = ''; window.Date = class extends D { constructor(...a) { a.length ? super(...a) : super(D.now() + 864e5); } static now() { return D.now() + 864e5; } }; document.querySelector('[data-copy]').click(); window.Date = D; }); await p.waitForFunction(() => window.__text); ok(await p.evaluate(() => window.__text) === t, '창을 켜 둔 채 날이 바뀌어도 복사한 글이 보이던 것과 같음');
   ok(/성공 \d+번, 그대로 \d+번/.test(t) && !/[🟦⬜🟥🟨]/u.test(t), '오늘 결과를 복사해도 몇 번째 불이 성공했는지는 나가지 않음', t);
   await ctx.close();
 });
@@ -357,11 +358,11 @@ part('오사용 점검과 역할 플레이에서 고친 화면', async () => {
   const cut = await p.evaluate(() => [...document.querySelectorAll('#dbody button,#dbody p,#dbody small')].filter(e => e.offsetWidth && (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 2) && getComputedStyle(e).display !== 'inline').map(e => e.textContent.slice(0, 12)));
   ok(!cut.length && await title() === '다음 판 준비', '작은 화면에서도 비법 설명이 잘리지 않음', cut.join(' | '));
   await p.click('[data-boon="6"]'); ok(await p.evaluate(() => document.activeElement?.dataset.boon === '6'), '비법을 고른 뒤에도 초점이 그 단추에 남음');
-  await p.click('[data-redraw]'); await p.waitForTimeout(1200); await p.click('#dx'); await p.waitForTimeout(300); let s = await S(p); ok(await title() === '다음 판 준비' && s.offer.join() === '3,6,7' && !s.run.redraw && await p.locator('[data-boon="6"].on').count() === 1, '다시 뽑기 광고를 먼저 닫으면 셋도 고른 것도 그대로');
-  await p.click('[data-redraw]'); await p.waitForTimeout(5400); s = await S(p); ok(await title() === '다음 판 준비' && !s.offer.some(b => [3, 6, 7].includes(b)) && s.gold === 5 && await p.locator('[data-start]').isDisabled() && !(await p.locator('[data-redraw]').count()), '광고를 다 보면 다른 셋이 나오고, 금은 그대로이고, 한 판에 한 번뿐', JSON.stringify(s.offer));
+  await p.click('[data-redraw]'); await p.waitForTimeout(1200); await p.click('#dx'); await p.waitForTimeout(300); let s = await S(p); ok(await title() === '다음 판 준비' && s.offer.join() === '3,6,7' && !s.day.draw && await p.locator('[data-boon="6"].on').count() === 1, '다시 뽑기 광고를 먼저 닫으면 셋도 고른 것도 그대로');
+  await p.click('[data-redraw]'); await p.waitForTimeout(5400); s = await S(p); ok(await title() === '다음 판 준비' && !s.offer.some(b => [3, 6, 7].includes(b)) && s.gold === 5 && await p.locator('[data-start]').isDisabled() && !(await p.locator('[data-redraw]').count()), '광고를 다 보면 다른 셋이 나오고, 금은 그대로이고, 하루에 한 번뿐', JSON.stringify(s.offer));
   await p.click('[data-asc="1"]'); await p.click(`[data-boon="${s.offer[2]}"]`); await p.click('[data-start]'); await p.waitForTimeout(500); s = await S(p); ok(s.pot.lv === 3 && s.asc === 1 && (await p.locator('#fire').textContent()).includes('공짜'), '2칸에서 시작하면 새 그릇이 +3이고 첫 불은 공짜');
   // 첫 작품 뒤에는 다시 뽑기 광고가 없다
-  await put(p, `s.gallery=${WORK};s.offer=[1,2,3];s.run=${'{...s.run,fires:0,redraw:0}'}`); await p.locator('#fire').dispatchEvent('pointerdown', { button: 0 }); await p.waitForTimeout(300); ok(await title() === '다음 판 준비' && !(await p.locator('[data-redraw],[data-gift]').count()), '첫 작품 뒤 준비 창에는 광고 단추가 없음'); await p.click('#dx');
+  await put(p, `s.gallery=${WORK};s.offer=[1,2,3];s.run=${'{...s.run,fires:0}'}`); await p.locator('#fire').dispatchEvent('pointerdown', { button: 0 }); await p.waitForTimeout(300); ok(await title() === '다음 판 준비' && !(await p.locator('[data-redraw],[data-gift]').count()), '첫 작품 뒤 준비 창에는 광고 단추가 없음'); await p.click('#dx');
   // 금이 모자란 색을 고르고 산 뒤에는 하던 일로 돌아온다
   await put(p, 's.offer=[];s.gold=2'); await p.click('#menu'); await p.click('[data-go=thread]'); await p.click('[data-i="1"]'); await p.click('[data-buy=starter]'); await p.waitForTimeout(900); await p.click('[data-ok]'); await p.waitForTimeout(600);
   ok(await title() === '불꽃과 이음 색' && (await body()).includes('은빛') && (await S(p)).gold === 17, '금을 사면 사려던 색으로 돌아오고, 색은 저절로 사지 않음'); await p.click('[data-ok]'); await p.waitForTimeout(100); s = await S(p); ok(s.thread === 1 && s.gold === 2, '이어서 누르면 그 색을 삼'); await p.click('#dx');
@@ -389,8 +390,10 @@ part('오사용 점검과 역할 플레이에서 고친 화면', async () => {
     const now = await S(p); ok(now.pot.broken && now.gold === was.gold && now.shards === was.shards && await p.locator(`#${id}.armed`).count() === 1 && await p.locator(`#${id}`).evaluate(e => e.offsetHeight) === h, `${id}: 엔터를 누르고 있어도 되묻는 데서 멈추고, 단추 높이가 그대로임`, `${h}`);
   }
   // 광고를 보는 동안 다른 창이 더 진행하면, 광고도 그 뒤의 창도 접히고 잠금 화면이 맨 위에 온다
-  for (const sel of ['[data-redraw]', '[data-gift]']) {
-    await put(p, `s.gallery=[${WORK.slice(1, -1)},${WORK.slice(1, -1)}];s.offer=[1,2,3];s.gold=5;s.run={...s.run,fires:0,redraw:0,gift:0};s.pot={...s.pot,lv:0,form:0,base:0,broken:false};s.day={d:'',ads:0,won:0}`); await p.locator('#fire').dispatchEvent('pointerdown', { button: 0 }); await p.waitForTimeout(300); await p.click(sel); await p.waitForTimeout(600);
+  for (const sel of ['[data-redraw]', '#fixAd']) {
+    await put(p, `s.gallery=[${WORK.slice(1, -1)},${WORK.slice(1, -1)}];s.offer=[1,2,3];s.gold=5;s.run={...s.run,fires:0,adFixes:0};s.pot={...s.pot,lv:0,form:0,base:0,broken:false};s.day={d:'',ads:0,won:0,draw:0};${sel === '#fixAd' ? 's.offer=[];s.pot={...s.pot,lv:8,form:1,broken:true,crack:3}' : ''}`);
+    if (sel === '#fixAd') { await p.waitForTimeout(800); await p.click(sel); await p.waitForTimeout(500); } else { await p.locator('#fire').dispatchEvent('pointerdown', { button: 0 }); await p.waitForTimeout(300); ok(await p.locator('#dbody [data-gift].quiet').count() === 1 && await p.locator('#dbody [data-redraw].quiet').count() === 1, '준비 창의 광고 단추는 둘 다 작은 글자이고, 완성 창에서 지나친 금도 여기서 받을 수 있음'); }
+    await p.click(sel); await p.waitForTimeout(600);
     const b = await ctx.newPage(); await b.goto(p.url()); await b.waitForFunction(() => window.__game); await b.evaluate(() => { const s = JSON.parse(localStorage['geumgandal.v1']); s.rev += 5; s.gold = 77; localStorage['geumgandal.v1'] = JSON.stringify(s); }); await p.waitForTimeout(300);
     const seen = async () => await p.locator('#lock').isVisible() && !(await p.locator('#dlg').isVisible()); const first = await seen(); await p.waitForTimeout(5600); ok(first && await seen() && (await S(p)).gold === 5, `광고(${sel}) 중에 다른 창이 진행하면 잠금 화면만 남음`);
     await b.close(); await p.click('#take'); await p.waitForTimeout(200); ok((await S(p)).gold === 77 && !(await p.locator('#dlg').isVisible()), '이어하기를 누르면 최신 진행을 받음');

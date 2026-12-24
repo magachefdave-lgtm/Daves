@@ -455,13 +455,15 @@ test('새 규칙이 없던 저장: 그대로 열리고, 전시한 작품으로 �
 });
 
 // ── 오사용 점검에서 나온 문제와 그 뒤에 바뀐 규칙 ──────────────────
-test('비법 다시 뽑기: 둘째 작품부터 한 판에 한 번, 앞의 셋을 뺀 여섯에서 고르게 나오고, 금과 불의 운과 금 광고 횟수는 그대로다', () => {
-  const one = show(E.create(3)).state; assert.equal(E.act(one, 'redraw'), null, '첫 작품 뒤에는 없다');
-  const s = show(one, { now: 2 }).state, r = E.act(s, 'redraw'); assert.equal(new Set([...s.offer, ...r.state.offer]).size, 6);
-  assert.deepEqual([r.state.gold, r.state.rng, r.state.day.ads, r.state.total.ads], [s.gold, s.rng, s.day.ads, s.total.ads + 1]); assert.equal(E.act(r.state, 'redraw'), null);
-  assert.equal(E.act(E.act(s, 'start', { boon: s.offer[0], asc: 0 }).state, 'redraw'), null); assert.ok(E.act(r.state, 'adGold', { day: 'x' }), '금 광고와 따로 센다');
-  assert.equal(E.act(E.load(JSON.stringify(r.state)), 'redraw'), null, '새로고침해도 다시 뽑을 수 없다'); assert.equal('redraw' in show(r.state, { now: 3 }).ev.piece, false);
-  const n = Array(10).fill(0); for (let i = 0; i < 4000; i++) E.act({ ...s, offer: [1, 2, 3], deal: i * 7919 }, 'redraw').state.offer.forEach(b => n[b]++);
+test('비법 다시 뽑기: 둘째 작품부터 하루에 한 번, 앞의 셋을 뺀 여섯에서 고르게 나오고, 금과 불의 운과 금 광고 횟수는 그대로다', () => {
+  const D = { day: '2026-12-24' }, one = show(E.create(3)).state; assert.equal(E.act(one, 'redraw', D), null, '첫 작품 뒤에는 없다');
+  const s = show(one, { now: 2 }).state, r = E.act(s, 'redraw', D); assert.equal(new Set([...s.offer, ...r.state.offer]).size, 6);
+  assert.deepEqual([r.state.gold, r.state.rng, r.state.day.ads, r.state.total.ads], [s.gold, s.rng, s.day.ads, s.total.ads + 1]); assert.equal(E.act(r.state, 'redraw', D), null);
+  assert.equal(E.act(E.act(s, 'start', { boon: s.offer[0], asc: 0 }).state, 'redraw', D), null); const g = E.act(r.state, 'adGold', D).state; assert.deepEqual([g.day.ads, g.day.draw], [1, 1], '금 광고와 따로 센다');
+  const later = show(r.state, { now: 3 }).state; assert.equal(E.act(later, 'redraw', D), null, '같은 날 다음 판에는 없다'); assert.ok(E.act(later, 'redraw', { day: '2026-12-25' }), '날이 바뀌면 다시 생긴다');
+  const old = JSON.parse(JSON.stringify(s)); delete old.day.draw; old.run.redraw = 1; assert.equal(E.load(JSON.stringify(old)).day.draw, 0, '예전 저장도 그대로 열린다');
+  assert.equal(E.act(E.load(JSON.stringify(r.state)), 'redraw', D), null, '새로고침해도 다시 뽑을 수 없다');
+  const n = Array(10).fill(0); for (let i = 0; i < 4000; i++) E.act({ ...s, offer: [1, 2, 3], deal: i * 7919 }, 'redraw', D).state.offer.forEach(b => n[b]++);
   assert.deepEqual(n.slice(0, 4), [0, 0, 0, 0]); n.slice(4).forEach(c => assert.ok(Math.abs(c - 2000) < 160, `${n}`));
 });
 
