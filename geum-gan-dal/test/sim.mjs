@@ -20,6 +20,7 @@ export function run(P, seed, from) {
   let s = from || E.create(seed), t = 0, won = 0, ads = 0; const R = { rng: seed * 7 + 3 };
   const go = (n, a = {}) => { const z = E.act(s, n, a); if (z) s = z.state; return z?.ev; };
   const need = n => { while (s.gold < n && P.budget) { const k = E.SKU.find(x => x.id === (s.bought.starter ? 'g24' : 'starter')); if (won + k.won > P.budget || !go('buy', { id: k.id, day: String(won) })) break; won += k.won; t += T.buy; } return s.gold >= n; };
+  if (s.offer.length) go('start', { boon: s.offer[seed % 3], asc: Math.min(s.open, s.asc + (from.gallery.length > 1)) }); // 준비 창이 처음 보여 주는 대로 한 칸씩 올라간다
   while (s.pot.lv < E.GOAL && t < 7200) {
     const lv = s.pot.lv, L = LV[lv];
     if (s.pot.broken) {

@@ -15,18 +15,22 @@ export const engine = (patch = [], file) => {
   for (const [a, b] of patch) { if (src.split(a).length !== 2) throw new Error('바꿀 자리를 찾지 못함: ' + a); src = src.replace(a, () => b); }
   return new Function('structuredClone', src + ';return Engine')(x => x);
 };
-// asc: 오름가마를 몇 째 칸까지 오르는가. 유저 유형. share: 비율, runs: 하루 평균 판 수, wallet: 한 달에 쓸 수 있는 돈, ads: 광고를 보는가, dare: +10에서 더 도전할 확률
+// 유저 유형. asc: 오름가마를 몇 째 칸까지 오르는가, min: 하루에 하는 시간(분, 예전 판에서 잰 값), share: 비율, runs: 하루 평균 판 수, wallet: 한 달에 쓸 수 있는 돈, ads: 광고를 보는가, dare: +10에서 더 도전할 확률
 export const KINDS = [
-  { name: '무과금, 광고 안 봄', share: .62, runs: .9, wallet: 0, ads: 0, dare: .15, asc: 9, aim: [.45, .7] },
-  { name: '무과금, 광고 봄', share: .3578, runs: 1.2, wallet: 0, ads: 1, dare: .2, asc: 9, aim: [.5, .75] },
-  { name: '소액 결제', share: .016, runs: 1.5, wallet: 6000, ads: 1, dare: .3, asc: 9, aim: [.5, .75] },
-  { name: '단골 결제', share: .005, runs: 2, wallet: 20000, ads: .5, dare: .5, asc: 9, aim: [.55, .8] },
-  { name: '큰손', share: .0012, runs: 2.5, wallet: 60000, ads: 0, dare: .7, asc: 9, aim: [.6, .85] },
+  { name: '무과금, 광고 안 봄', share: .62, runs: .9, wallet: 0, ads: 0, dare: .15, min: 5.6, asc: 9, aim: [.45, .7] },
+  { name: '무과금, 광고 봄', share: .3578, runs: 1.2, wallet: 0, ads: 1, dare: .2, min: 7.2, asc: 9, aim: [.5, .75] },
+  { name: '소액 결제', share: .016, runs: 1.5, wallet: 6000, ads: 1, dare: .3, min: 8.8, asc: 9, aim: [.5, .75] },
+  { name: '단골 결제', share: .005, runs: 2, wallet: 20000, ads: .5, dare: .5, min: 11.3, asc: 9, aim: [.55, .8] },
+  { name: '큰손', share: .0012, runs: 2.5, wallet: 60000, ads: 0, dare: .7, min: 13.2, asc: 9, aim: [.6, .85] },
 ];
-const AD_WON = 17 * 1.3393, FEE = .85; // 광고 한 번(1,000회당 $17), 스토어 수수료 15%
-const CLICK = +process.env.CLICK || 1; // 광고 보는 사람이 광고 단추를 실제로 누르는 비율. 낮게 잡은 셈도 함께 본다
+export const AD_WON = 17 * 1.3393, FEE = .85; // 광고 한 번(1,000회당 $17), 스토어 수수료 15%
+export const CLICK = +process.env.CLICK || 1; // 광고 보는 사람이 광고 단추를 실제로 누르는 비율. 낮게 잡은 셈도 함께 본다
 const PRICE = +process.env.PRICE || 0; // 값이 싸면 더 사는 정도(0: 값에 상관없이 같은 확률로 산다, 1: 반값이면 두 배로 산다)
-const WANT = [0, 0, 0, 0, .03, .08, .16, .3, .45, .6, .6, .7, 0]; // 깨진 단계마다, 금이 모자랄 때 살 마음이 드는 확률(가정)
+const EAGER = +process.env.EAGER || 1; // 살 마음을 이만큼 곱한다. 지갑이 늘 다 차는 가정이라 낮춘 셈도 함께 본다
+const FIRST = +process.env.FIRST || .5; // 첫 판에는 가게가 저절로 열리지 않으므로 살 확률을 이만큼으로 낮춘다(가정)
+const REDRAW = .5; // 비법을 다시 뽑는 광고를 누를 확률: 다른 광고의 절반(가정)
+const BYMIN = process.env.BY !== 'runs'; // 하루에 정해진 판 수가 아니라 정해진 시간만큼 한다(규칙이 바뀌어 한 판이 길어져도 하루 시간은 그대로라고 본다)
+const WANT = [0, 0, 0, 0, .03, .08, .16, .3, .45, .6, .6, .7, 0].map(x => x * EAGER); // 깨진 단계마다, 금이 모자랄 때 살 마음이 드는 확률(가정)
 const date = d => new Date(Date.UTC(2027, 0, 1 + d)).toISOString().slice(0, 10);
 
 // 한 사람이 days일 동안 매일 한다. 그만두는 것은 뒤에서 따로 셈한다.
@@ -37,13 +41,13 @@ export function life(E, K, seed, days = 90, hook = {}) {
   for (let d = 0; d < days; d++) {
     const day = date(d), D = { won: 0, ads: 0, fresh: 0, marks: 0, lost: 0, short: 0, runs: 0, min: 0, used: 0, buys: 0, breaks: 0, goal: 0, top: 0, times: [], done: [] }; log.push(D);
     if (d % 30 === 0) month = K.wallet;
-    const note = ev => { if (ev?.found) D.fresh++; else if (ev?.mark && ev.type === 'up') D.marks++; return ev; };
+    const note = ev => { D.goal += ev?.rows || 0; if (ev?.found) D.fresh++; else if (ev?.mark && ev.type === 'up') D.marks++; return ev; };
     const wallet = () => month, pay = won => { month -= won; D.won += won; D.buys++; };
     const buy = n => { while (s.gold < n) { const ks = E.SKU.filter(k => !(k.once && s.bought[k.id]) && k.won <= wallet() && s.day.won + k.won <= E.CAP), k = ks.find(k => k.once) || ks.filter(k => k.gold + s.gold >= n).sort((a, b) => a.won - b.won)[0] || ks.at(-1); if (!k || !go('buy', { id: k.id, day })) return false; pay(k.won); } return true; };
     const ad = n => { while (!E.canGift && s.gold < n && r() < K.ads * CLICK * .8 && go('adGold', { day })) { D.ads++; spend(T.ad); } return s.gold >= n; };
     const spend = (sec, event) => { D.min += sec / 60; if (!event) t0 += sec / 60; };
-    const ctx = { E, K, r, go, note, D, d, day, get s() { return s; }, wallet, pay, buy, ad, m: memo };
-    if (E.BOON && go('morning', { today: day })) D.goal++;
+    const ctx = { E, K, r, go, note, D, d, day, spend, get s() { return s; }, wallet, pay, buy, ad, m: memo };
+    if (E.BOON && go('morning', { today: day })) D.goal += .5;
     hook.day?.(ctx);
     const play = event => { // 한 번 굽거나, 깨진 것을 처리하거나, 판다
       const t = E.view(s), lv = t.pot.lv, L = E.LV[lv];
@@ -54,21 +58,21 @@ export function life(E, K, seed, days = 90, hook = {}) {
         if (lv >= 6 && go('fixShard')) { D.goal++; spend(T.mend); return; }
         const need = L.fix, stake = t.pot.grade > 2 ? 1.3 : 1;
         if (lv >= 6 || s.gold > 12) {
-          if (s.gold < need) { D.short++; hook.short?.(ctx, need, lv); if (s.gold >= need) { /* 후보 규칙이 채워 줌 */ } else if (r() < WANT[lv] * (4900 / (E.SKU.filter(k => !k.once && k.gold + s.gold >= need)[0]?.won || 9900)) ** PRICE * trust * stake * (E.SKU.some(k => k.once && !s.bought[k.id]) ? 1.5 : 1)) buy(need); else ad(need); }
+          if (s.gold < need) { D.short++; hook.short?.(ctx, need, lv); if (s.gold >= need) { /* 후보 규칙이 채워 줌 */ } else if (r() < WANT[lv] * (4900 / (E.SKU.filter(k => !k.once && k.gold + s.gold >= need)[0]?.won || 9900)) ** PRICE * trust * stake * (E.canRedraw && !s.gallery.length ? FIRST : 1) * (E.SKU.some(k => k.once && !s.bought[k.id]) ? 1.5 : 1)) buy(need); else ad(need); }
           if (go('fixGold')) { D.used += need; spend(T.mend); return; }
         }
         if (r() < K.ads * CLICK && go('fixAd')) { D.ads++; spend(T.ad); return; }
         D.lost += E.price({ ...t, pot: { ...t.pot, broken: false } }) / 12500; if (D.won && lv > 5) trust = Math.max(.2, trust * .8); hook.sweep?.(ctx, lv); return go('sweep');
       }
-      if (event ? lv >= 7 : lv < E.GOAL && (t.coins < E.cost(t) || (lv >= 7 && t.coins < 2500) || (E.quote && lv < 8 && E.quote(t).i >= 0 && r() < .5))) { const pot = t.pot, ev = go('sell'); if (ev) { spend(T.sell, event); if (ev.order >= 0) D.goal++; if (!event) hook.sold?.(ctx, pot, ev.won); return; } }
+      if (event ? lv >= 7 : lv < E.GOAL && (t.coins < E.cost(t) || (lv >= 7 && t.coins < 2500) || (E.quote && lv < 8 && E.quote(t).i >= 0 && r() < .5))) { const pot = t.pot, ev = go('sell'); if (ev) { spend(T.sell, event); if (ev.gold) D.goal++; if (!event) hook.sold?.(ctx, pot, ev.won); return; } }
       if (!event && L.cover && !E.sure(s) && s.gold >= L.cover * (K.wallet ? 2 : 4) && lv >= 8) { go('cover'); if (s.cover) D.used += L.cover; }
       const z = E.zone(t); let heat = 0; for (const _ of z.at) { const x = r(); heat += x < K.aim[0] ? 2 : x < K.aim[1] ? 1 : 0; }
       spend(T.fire(lv, z), event);
       const ev = note(go('fire', { heat })); if (ev?.type === 'up') hook.up?.(ctx, E.view(s).pot);
     };
     if (r() < .6 && go('enter', { today: day })) { while (!s.daily.done) play(true); go('leave'); if (d) go('prize', { d: day, rank: 1 + Math.floor(r() * 6), today: date(d + 1) }); }
-    for (let left = Math.floor(K.runs + r()), g = 0; left > 0 && g < 4000; g++) {
-      if (s.pot.lv >= E.GOAL && !s.pot.broken && (s.pot.lv >= E.MAX || (s.gold < E.LV[s.pot.lv].fix && r() > .1) || r() >= K.dare)) { const ev = go('exhibit', { now: d * 1e6 + g, today: day }); D.done.push(ev.piece); if (E.canGift?.(s, day) && r() < K.ads * CLICK && go('adGold', { day })) { D.ads++; spend(T.ad); } if (E.BOON) { D.goal += 1 + [0, 1, 2].filter(i => ev.star >> i & 1).length; go('start', { boon: s.offer[Math.floor(r() * 3)], asc: Math.min(s.open, K.asc) }); } D.times.push(t0); t0 = 0; D.runs++; left--; trust = Math.min(1, trust + .03); s.gallery = s.gallery.slice(-9); hook.run?.(ctx, ev.piece); } else play(false);
+    const until = D.min + K.min * (.6 + .8 * r()); for (let left = Math.floor(K.runs + r()), g = 0; (BYMIN ? D.min < until : left > 0) && g < 4000; g++) {
+      if (s.pot.lv >= E.GOAL && !s.pot.broken && (s.pot.lv >= E.MAX || (s.gold < E.LV[s.pot.lv].fix && r() > .1) || r() >= K.dare)) { const ev = go('exhibit', { now: d * 1e6 + g, today: day }); D.done.push(ev.piece); if (E.canGift?.(s, day) && r() < K.ads * CLICK && go('adGold', { day })) { D.ads++; spend(T.ad); } D.goal++; if (E.canRedraw?.(s) && r() < K.ads * CLICK * REDRAW && go('redraw')) { D.ads++; spend(T.ad); } if (E.BOON) { D.goal += [0, 1, 2].filter(i => ev.star >> i & 1).length; go('start', { boon: s.offer[Math.floor(r() * 3)], asc: Math.min(s.open, K.asc) }); } D.times.push(t0); t0 = 0; D.runs++; left--; trust = Math.min(1, trust + .03); s.gallery = s.gallery.slice(-9); hook.run?.(ctx, ev.piece); } else play(false);
     }
     if (E.THREAD && s.day.d) for (const [i, c] of E.THREAD.entries()) if (c.gold && !(s.threads >> i & 1) && s.gold >= c.gold + 5 && r() < .25) { if (go('thread', { i })) { D.used += c.gold; D.goal++; } break; }
     hook.night?.(ctx);
@@ -80,7 +84,7 @@ export function life(E, K, seed, days = 90, hook = {}) {
 // ── 지표 ─────────────────────────────────────────────
 // 다음 날 남는 비율: 1일 22%, 7일 4%, 30일 0.74%(설계 문서의 기준값)를 로그 눈금에서 이은 곡선. 결제하는 사람은 그만둘 확률이 STICK배로 낮다(아래 calibrate로 맞춘다).
 const CURVE = [[1, .22], [7, .04], [30, .0074], [90, .0022]];
-const stay = d => { if (d < 1) return 1; const i = Math.max(1, CURVE.findIndex(c => c[0] >= d)), [a, x] = CURVE[i - 1], [b, y] = CURVE[i]; return Math.exp(Math.log(x) + (Math.log(d / a) / Math.log(b / a)) * Math.log(y / x)); };
+export const stay = d => { if (d < 1) return 1; const i = Math.max(1, CURVE.findIndex(c => c[0] >= d)), [a, x] = CURVE[i - 1], [b, y] = CURVE[i]; return Math.exp(Math.log(x) + (Math.log(d / a) / Math.log(b / a)) * Math.log(y / x)); };
 // 재미가 이탈을 얼마나 줄이는지는 아무도 모른다. 그래서 네 가지 가정으로 모두 셈하고, 하나에만 기대는 개선은 버린다.
 export const MINDS = [['재미 무관', 0, 0], ['조금', .3, .2], ['보통', .7, .5], ['많이', 1.2, .8]];
 const joy = D => 1 - Math.exp(-(D.fresh + .5 * D.marks + D.goal) / 3), pain = D => 1 - Math.exp(-D.lost);
@@ -106,6 +110,7 @@ export function fence(all, base) {
   const free = f(all, 0), rich = f(all, 4), m = money(all, base)[0], big = (all[4].reduce((x, l) => x + l.reduce((y, D) => y + D.won, 0), 0) / all[4].length);
   return [
     ['무과금 한 판 중간값(분) 5~10', pct(free, .5), v => v >= 5 && v <= 10], // 지금 값이 이미 벗어나 있으면 base와 함께 본다
+    ['무과금 2~8판째 한 판 중간값(분) 4.9 이상', pct(all[0].flatMap(l => l.flatMap(D => D.times).slice(1, 8)), .5), v => v >= 4.9], // 90일을 한데 섞으면 초반이 짧아진 것이 가려진다
     ['무과금 운 나쁜 10%의 한 판(분) 15 이하', pct(free, .9), v => v <= 15],
     ['무과금이 큰손보다 오래 걸리는 배수 2 이하', pct(free, .5) / pct(rich, .5), v => v <= 2],
     ['한 사람 한 달 결제 최댓값(원) 60,000 이하', Math.max(...months(all)), v => v <= 60000],

@@ -22,6 +22,9 @@ export const IDEAS = {
 const PATCH = {
   전시금: v => ['DONE_GOLD = 3', `DONE_GOLD = ${v}`], 조각값: v => ['SHARD = 45', `SHARD = ${v}`], 주문장: v => ['STAMP = 10', `STAMP = ${v}`], 도감줄: v => ['ROW = 5', `ROW = ${v}`],
   광고금: v => ['AD_GOLD = 2', `AD_GOLD = ${v}`], 광고하루: v => ['AD_GOLD_DAY = 2', `AD_GOLD_DAY = ${v}`], 광고붙이기: v => ['AD_FIX = 1', `AD_FIX = ${v}`], 붙이기부터: v => ['AD_FIX_FROM = 8', `AD_FIX_FROM = ${v}`],
+  비법광고: v => ['const canRedraw = s =>', `const canRedraw = s => ${!!v} &&`], 손솜씨: v => ['HAND = 3', `HAND = ${v}`], 솜씨칸: v => ['Math.max(s.asc && HAND,', `Math.max(s.asc && (s.asc >= ${v} ? 3 : 2),`], 안본것: v => ['FRESH = 8', `FRESH = ${v}`], 오름값: v => ["(1 + f('cost'))", `(1 + ${v / 90} * f('cost'))`], 오름깨짐: v => ["(1 + f('brk'))", `(1 + ${v / 900} * k)`], 오름감정: v => ['return { ...b, cost:', `return { ...b, sell: (b?.sell || 1) * (1 + ${v / 100} * k), cost:`],
+  확정공짜: v => ['s.pot.lv <= s.pot.base || sure(s) ? 0', `s.pot.lv <= s.pot.base || ${v} && sure(s) ? 0`], 비법힘: v => ['const rule = s => s.mod || RULE[s.boon][s.asc];', `const rule = s => s.mod || RULE[${v} ? s.boon : 0][s.asc];`],
+  오름힘: v => ['const rule = s => s.mod || RULE[s.boon][s.asc];', `const rule = s => s.mod || RULE[s.boon][Math.min(s.asc, ${v})];`], 주문덤: v => ['ORDER[i].tip * (', `${v} * ORDER[i].tip * (`], 도장금: v => ['STAR_GOLD = 1', `STAR_GOLD = ${v}`],
 };
 const merge = hs => { const o = {}; for (const k of new Set(hs.flatMap(h => Object.keys(h)))) o[k] = (...a) => hs.reduce((x, h) => h[k]?.(...a) || x, false); return o; };
 const parse = s => s.split('+').filter(Boolean).map(x => { const [k, v] = x.split('='); if (!IDEAS[k] && !PATCH[k]) throw new Error('모르는 후보: ' + k); return [k, v === undefined ? undefined : +v]; });

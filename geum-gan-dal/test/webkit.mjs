@@ -41,7 +41,7 @@ try {
   await press('#cover', 30); ok((await S()).cover, '갑발 씌우기'); await press('#cover', 30);
   let n = 0; for (; n < 60; n++) { const t = await S(); if (t.pot.broken) break; if (t.pot.lv > 9) await put('s.pot.lv=9'); await bake(); }
   ok((await S()).pot.broken, `깨질 때까지 굽기 (${n}번)`); await sleep(700); await shot('3');
-  await press('#fixGold', 30); await sleep(700); await idle();
+  await press('#fixGold', 30); await sleep(600); await press('#fixGold', 30); await sleep(700); await idle();
   const f = await S(); ok(!f.pot.broken && f.pot.seams.length === 2, '금으로 잇기'); await sleep(900); await shot('4');
   await press('#menu', 30); await sleep(200); ok(await run('return document.querySelector("#dlg").open'), '차림표 창 열림'); await shot('5');
   await run('document.querySelector("[data-go=table]").click()'); await sleep(200); await shot('6');
