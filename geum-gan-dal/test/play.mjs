@@ -696,6 +696,26 @@ part('+30판을 다른 모델이 점검해 고친 것', async () => {
   for (const [width, height] of [[844, 390], [667, 375]]) { await p.setViewportSize({ width, height }); await put(p, base(4, 'lv:22')); await p.click('#sell'); await wait(600); const cut = await js(() => { const d = document.querySelector('#dbody').getBoundingClientRect(); return [...document.querySelectorAll('[data-do]')].filter(b => b.getBoundingClientRect().bottom > d.bottom + 1).map(b => b.dataset.do); }); ok(!cut.length, `${width}×${height}: 내놓기 창의 고를 것이 다 보임`, cut.join()); }
   // 집에 불이 켜지는 전시: 창, 장면, 기록의 금이 모두 같다
   await p.setViewportSize({ width: 390, height: 844 }); await put(p, base(0, 'lv:10', 's.gallery=[];s.show=0;s.day=Engine.create(1).day;s.town=[{g:HS[0].g,top:null}];'), true); await p.click('#walk'); await wait(600); const had = (await S(p)).gold; await p.click('#sell'); await wait(600); const told = [await text('[data-do=show]')]; await p.click('[data-do=show]'); await wait(1200); told.push(await text('#plot')); await p.click('#walk'); await wait(900); told.push(await text('#dbody')); const got = (await S(p)).gold - had; ok(got === 10 && told.every(x => x.includes(`${got}개`)), '집이 서는 전시: 어디서나 같은 금을 말함', JSON.stringify([got, told]));
+  // 단추가 서너 개인 깨진 화면에서도 되묻는 단추가 ‘한 번 더 누르면 확정’을 보여 준다
+  for (const [width, height] of [[320, 568], [390, 844], [667, 375], [844, 390]]) {
+    await p.setViewportSize({ width, height });
+    for (const [n, more] of [[4, 's.shards=200;s.day=Engine.create(1).day;'], [3, 's.shards=0;s.day=Engine.create(1).day;'], [2, 's.shards=0;s.day={...Engine.create(1).day,fix:1,d:new Date().getFullYear()+"-"+(new Date().getMonth()+1)+"-"+new Date().getDate()};']]) {
+      await put(p, base(4, 'lv:24,broken:true,crack:5', more)); await wait(300); const all = await p.locator('#wreck .btn:visible').count(); await p.click('#fixGold'); await wait(150);
+      const small = await js(() => { const b = document.querySelector('#fixGold'), s = b.querySelector('small'), r = s.getBoundingClientRect(), q = b.getBoundingClientRect(); return [s.textContent, r.height > 8 && r.top >= q.top && r.bottom <= q.bottom && s.scrollWidth <= s.clientWidth + 1]; }); ok(all === n && small[0].includes('한 번 더') && small[1], `${width}×${height}, 단추 ${n}개: 되묻는 안내가 단추 안에 다 보임`, JSON.stringify([all, small]));
+    }
+  }
+  await p.setViewportSize({ width: 390, height: 844 });
+  // 되묻는 사이에 다른 창이 더 진행했으면, 이어받은 뒤 처음부터 다시 되묻는다
+  await put(p, base(4, 'lv:5,broken:true,crack:5')); await wait(300); await p.click('#fixGold'); await wait(100); ok(await armed('#fixGold'), '이어받기 전에 되묻는 중');
+  await js(() => { const s = JSON.parse(JSON.stringify(__game.state)); s.rev += 9; s.pot.lv = 27; const v = JSON.stringify(s); localStorage.setItem('geumgandal.v1', v); dispatchEvent(new StorageEvent('storage', { key: 'geumgandal.v1', newValue: v })); });
+  await wait(700); await p.click('#take'); await wait(700); const mine = (await S(p)).gold; await p.click('#fixGold'); await wait(200); const kept = await S(p); ok(kept.pot.lv === 27 && kept.pot.broken && kept.gold === mine && await armed('#fixGold'), '이어받은 뒤의 누름은 새 값으로 다시 되물음', JSON.stringify([kept.pot.lv, mine, kept.gold]));
+  // 이미 받은 순위 보상은 기기 날짜를 되돌렸다 와도 다시 나오지 않는다. 못 받은 것은 남아 있다
+  for (const claimed of [false, true]) {
+    await put(p, base(1, 'lv:2', `const at=n=>new Date(Date.now()+9*36e5-n*864e5).toISOString().slice(0,10),run=(n,a,o)=>Object.assign(s,Engine.act(s,n,{today:a,...o}).state);s.daily=s.past=null;s.did=[];s.paid='';run('enter',at(1));while(!s.daily.done)run(s.daily.pot.broken?'sweep':'fire',at(1));s.at=false;${claimed ? "run('prize',at(0),{d:at(1),rank:1});" : ''}run('enter',at(9));s.at=false;`));
+    await menu(p, 'event'); await wait(1200); ok(await seen('[data-prize]') === !claimed, claimed ? '받은 순위 보상은 다시 나오지 않음' : '못 받은 순위 보상은 남아 있음');
+  }
+  // 다 지은 마을의 부탁은 오늘의 가마에서 기록이 올라도 건넬 때까지 그대로다
+  await put(p, base(6, 'lv:12', 's.served=0;s.book=s.book.map((_,i)=>i&&i<19?7:0);s.daily=s.past=null;s.did=[];')); const wish = await text('#want'); await menu(p, 'event'); await wait(300); await p.click('[data-in]'); await wait(500); ok((await S(p)).at, '오늘의 가마에 들어감'); await put(p, 's.book[25]=1;'); await p.click('#leave'); await wait(700); ok(!(await S(p)).at && (await text('#want')) === wish && (await js(() => Engine.quote(__game.state).hit)), '기록이 올라도 부탁이 그대로이고 든 그릇을 건넬 수 있음', `${wish} / ${await text('#want')}`);
   await ctx.close();
 });
 

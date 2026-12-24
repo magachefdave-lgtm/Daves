@@ -158,7 +158,7 @@ button.chip::after{content:"";position:absolute;inset:-4px 0}
 #wreck .btn span:last-child{white-space:nowrap}
 #wreck.many{grid-template-columns:repeat(2,minmax(0,1fr))}#wreck.many .btn{grid-template-columns:1fr;gap:0;align-content:center;text-align:center;min-height:64px;padding:3px 6px 6px;line-height:1.2}#wreck.many small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#wreck.many .btn::before,#wreck.many span:last-child small{display:none}#wreck.many span:last-child{font:12px/1.35 var(--display)}#wreck.odd #sweep{grid-column:1/-1}#wreck.odd #sweep span:last-child small{display:inline;margin-left:8px}
 #fixShard{--s:var(--green);--i:var(--shard)}#fixGold{--s:var(--gold9);--i:var(--brush);color:var(--ink)}#fixAd{--s:var(--teal);--i:var(--glue)}#sweep{--s:var(--plank);--i:var(--broom)}
-.btn.armed,#wreck .btn.armed{--s:var(--red);--c:80;--w:calc(var(--px)*10);color:#fff;padding:6px 12px 9px}.main.armed{--s:var(--red);--c:80;--w:calc(var(--px)*10);color:#fff}.btn.armed::before,#wreck .btn.armed::before{display:none!important}#wreck .btn.armed{display:block;text-align:center}
+.btn.armed,#wreck .btn.armed{--s:var(--red);--c:80;--w:calc(var(--px)*10);color:#fff;padding:6px 12px 9px}.main.armed{--s:var(--red);--c:80;--w:calc(var(--px)*10);color:#fff}.btn.armed::before,#wreck .btn.armed::before{display:none!important}#wreck .btn.armed{display:block;text-align:center}#wreck .btn.armed small{display:block!important}
 #lock{position:fixed;z-index:9;inset:0;background:#160f28ee;color:#fff;display:grid;place-content:center;gap:16px;padding:24px;text-align:center}
 
 dialog{--s:var(--plum);width:min(520px,calc(100vw - 16px));max-height:min(90dvh,780px);padding:0;background:none;color:var(--cream);overflow:hidden}
@@ -437,7 +437,7 @@ const Engine = (() => {
     v: 1, rev: 0, coins: START.coins, gold: START.gold, rng: seed >>> 0,
     pot: newPot(), feel: LV.map(() => 0), cover: false, run: newRun(),
     gallery: [], book: LV.map(() => 0), bag: LV.map(() => 0), skins: Array(LV.length * 9).fill(0), marks: Array(LV.length * 9).fill(0), at: false, daily: null, past: null, paid: '', medals: [0, 0, 0], did: [], days: 0, dayBest: 0, nick: null, day: newDate(''), bought: {}, total: { won: 0, ads: 0, ms: 0, fires: 0, breaks: 0, fixes: 0 },
-    boon: 0, offer: [], show: 0, served: 0, town: [], deal: (seed ^ 0x5BD1E995) >>> 0, shards: 0, night: null, aired: '', news: NEWS, told: false, threads: 1, thread: 0, rows: 0,
+    boon: 0, offer: [], show: 0, served: 0, town: [], deal: (seed ^ 0x5BD1E995) >>> 0, shards: 0, night: null, aired: '', news: NEWS, told: false, threads: 1, thread: 0, rows: 0, want: 0,
   });
 
   // mulberry32. 상태를 저장에 함께 넣어, 껐다 켜도 결과를 다시 뽑을 수 없다.
@@ -489,11 +489,12 @@ const Engine = (() => {
   const CLIMB = 10, skill = s => Math.max(Math.floor(top(s) / 3), top(s) - CLIMB) + (rule(s).hand || 0);
   // 비법은 굽기와 다른 난수열에서 뽑는다. 다시 뽑는 것으로 다음 불의 운이 바뀌면 안 된다.
   const deal = s => { const g = { rng: s.deal }, x = rand(g); s.deal = g.rng; return x; };
-  // 지금 걸린 부탁. 따로 저장하지 않고 마을에서 셈하므로 건네기 전에는 바뀔 수 없다. 재료 셋이 다 모이면 전시만 남아 부탁이 없다. 여섯 채를 다 지은 뒤에는 최고 기록보다 여덟에서 네 단계 낮은 부탁이 끝없이 온다. 기록이 올라 부탁이 따라 올라도 그때 든 그릇은 이미 그보다 높다.
+  // 지금 걸린 부탁. 마을에서 셈하므로 건네기 전에는 바뀔 수 없다. 재료 셋이 다 모이면 전시만 남아 부탁이 없다. 여섯 채를 다 지은 뒤에는 최고 기록보다 여덟에서 네 단계 낮은 부탁이 끝없이 온다. 그 단계는 기록이 올라도 그대로이게 want에 적어 두고, 건네면 지운다.
+  const whole = s => s.town.filter(built).length === HOUSE, next = s => Math.max(GOAL, top(s) - 8) + s.served * 2 % 5;
   const ask = s => {
     if (s.mod) return null;
     const at = s.town.filter(built).length, i = at < HOUSE ? s.town[at]?.g.length || 0 : s.served % GIFT; if (i === GIFT) return null;
-    const lv = at < HOUSE ? ASK[at][i] : Math.max(GOAL, top(s) - 8) + s.served * 2 % 5;
+    const lv = at < HOUSE ? ASK[at][i] : s.want || next(s);
     return { at, i, lv, tip: Math.round(LV[lv].sell * TIP * (rule(s).tip || 1) * (1 + aid(s, 'tip'))), gold: i === GIFT - 1 ? ASK_GOLD : 0 };
   };
   const goal = s => ASK[s.town.filter(built).length]?.[GIFT] || 0; // 지금 짓는 집에 전시할 단계. 다 지었으면 0
@@ -578,7 +579,7 @@ const Engine = (() => {
     sell(s) {
       if (s.pot.broken || s.pot.lv <= s.pot.base) return null;
       const { hit, won, tip, gold } = quote(s), town = hit ? raise(s) : null;
-      if (hit) { s.served++; s.gold += gold; }
+      if (hit) { s.served++; s.gold += gold; s.want = 0; }
       s.coins += won; s.run.sold++; const extra = restart(s);
       return { type: 'sell', hit, won, tip, gold, town, extra };
     },
@@ -655,7 +656,10 @@ const Engine = (() => {
       if (s.daily?.d !== today) { // 다 쓰지 못한 어제의 불은 사라진다. 끝낸 것은 순위 보상을 받을 때까지 둔다
         if (s.daily?.done) s.past = { d: s.daily.d, log: s.daily.log, coins: s.daily.coins };
         s.daily = newDay(today); s.did = [...s.did, today].slice(-60);
-        if (s.paid >= today) s.paid = new Date(Date.parse(today) - 864e5).toISOString().slice(0, 10); // 앞서 가던 기기 시계로 받은 보상이 그 뒤의 보상을 막지 않게
+        if (s.paid >= today) { // 앞서 가던 기기 시계로 받은 보상이 그 뒤의 보상을 막지 않게 당긴다. 이미 받은 날의 기록은 지워 두 번 받지 못한다
+          if (s.past?.d <= s.paid) s.past = null;
+          s.paid = new Date(Date.parse(today) - 864e5).toISOString().slice(0, 10);
+        }
       }
       s.at = true;
       return { type: 'enter' };
@@ -673,7 +677,8 @@ const Engine = (() => {
   };
   // 원본을 건드리지 않고 새 상태를 만든다. 저장이 끝난 뒤에만 화면이 새 상태로 넘어간다.
   const act = (state, name, arg = {}) => {
-    const s = structuredClone(state), dt = arg.dt || 0, event = s.at, t = view(s);
+    const s = structuredClone(state); if (whole(s)) s.want ||= next(s);
+    const dt = arg.dt || 0, event = s.at, t = view(s);
     if (event && name === 'leave') { s.at = false; s.rev++; return { state: s, ev: { type: 'leave' } }; }
     if (event && name === 'read') { const ev = acts.read(s); if (ev) s.rev++; return ev && { state: s, ev }; } // 안내는 어디에 있든 닫혀야 한다
     if (event ? s.daily.done || !['fire', 'sell', 'sweep', 'cover'].includes(name) : !acts[name]) return null;
@@ -749,7 +754,7 @@ const Engine = (() => {
         show: num(s.show) ? int(s.show, 2147483647) : s.gallery.reduce((a, g) => a | 1 << g.lv, 0),
         // 모습과 돌림통이 없던 때의 저장: 본 작품은 본모습을 보았고, 못 본 것부터 나온다.
         bag: f.bag.map((_, i) => Array.isArray(s.bag) ? int(s.bag[i], 510) : s.book[i] % 511), skins: f.skins.map((_, i) => (Array.isArray(s.skins) ? int(s.skins[i], 65535) : 0) || (s.book[i / 9 | 0] >> i % 9 & 1)),
-        aired: date(s.aired), news: !s.rev ? NEWS : int(s.news, NEWS), told: s.told === true, served: int(s.served, 1e9), shards: int(s.shards, 1e9), threads: int(s.threads, 63) | 1, rows: int(s.rows, 2147483647), deal: num(s.deal) ? s.deal >>> 0 : (s.rng ^ 0x5BD1E995) >>> 0, night: date(s.night?.d) && num(s.night.at) ? { d: String(s.night.d), at: s.night.at } : null,
+        aired: date(s.aired), news: !s.rev ? NEWS : int(s.news, NEWS), told: s.told === true, served: int(s.served, 1e9), shards: int(s.shards, 1e9), threads: int(s.threads, 63) | 1, rows: int(s.rows, 2147483647), want: int(s.want, MAX), deal: num(s.deal) ? s.deal >>> 0 : (s.rng ^ 0x5BD1E995) >>> 0, night: date(s.night?.d) && num(s.night.at) ? { d: String(s.night.d), at: s.night.at } : null,
         paid: date(s.paid), medals: f.medals.map((_, i) => num(s.medals?.[i]) ? s.medals[i] : 0), at: s.at === true && !!daily && !daily.done, marks: f.marks.map((_, i) => grade(s.marks?.[i])),
         did: [...new Set([...(Array.isArray(s.did) ? s.did : []), old?.d, daily?.d])].filter(date).slice(-60), days: num(s.days) ? s.days : 0, dayBest: num(s.dayBest) ? s.dayBest : 0, nick: Array.isArray(s.nick) && s.nick.length === 3 ? s.nick.map(x => x >>> 0) : null, cover: s.cover === true && L.cover > 0 && s.gold >= L.cover, bought: { ...s.bought },
         feel: f.feel.map((_, i) => num(s.feel?.[i]) ? s.feel[i] : 0), run: nums(f.run, s.run), day: { ...nums(f.day, s.day), d: String(s.day?.d ?? '') },
@@ -1376,7 +1381,7 @@ const Draw = (() => {
   let after = null; // 집이 올라가는 장면을 닫은 뒤 할 일
   let busy = false, locked = false, waiting = false, held = false, pending = null; // held: 계정의 답을 아직 못 들었다. 그 전에는 저절로 바뀌는 일(밤가마)을 미룬다
   const kept = () => disk.ok || !!vault.db || cloud.saved;
-  const foldAll = () => { onClose = after = null; $('dbody').innerHTML = ''; $('dlg').close(); }; // 창이 하려던 뒷일(광고 보상, 앞 창으로 돌아가기)까지 접는다
+  const foldAll = () => { disarm(); onClose = after = null; $('dbody').innerHTML = ''; $('dlg').close(); }; // 창이 하려던 뒷일(광고 보상, 앞 창으로 돌아가기)까지 접는다
   const lock = () => { locked = true; foldAll(); $('lock').hidden = false; };
   // 다른 창이 더 진행했으면 이 창은 멈춘다.
   const stale = () => { if (!locked && (load(disk.read(KEY))?.rev ?? 0) > S.rev) lock(); return locked; };
@@ -1930,7 +1935,7 @@ const Draw = (() => {
     on('[data-show]', () => boast(g)); on('[data-back]', () => shelf());
   };
   const shelf = all => {
-    open('전시장', `<div class="row"><button class="btn ${all ? '' : 'on'}" data-mine aria-pressed="${!all}">내 작품</button><button class="btn ${all ? 'on' : ''}" data-all aria-pressed="${!!all}">모두의 걸작</button></div>${all ? '<div id="people"></div>' : S.gallery.length ? `<div id="shelf">${S.gallery.map((g, i) => [g, i]).sort((a, b) => b[0].worth - a[0].worth).map(([g, i]) => { const d = new Date(g.at); return figure(g, `${d.getMonth() + 1}월 ${d.getDate()}일`, 0, i); }).join('')}</div>${S.gallery.length < Engine.SHELF ? '' : `<p class="note">전시장은 ${Engine.SHELF}점까지입니다. 새로 전시하면 감정가가 가장 낮은 작품을 내립니다.</p>`}` : '<p>아직 전시한 그릇이 없습니다. +10부터 전시할 수 있습니다. 첫 작품을 남겨 보세요.</p>'}`);
+    open('전시장', `<div class="row"><button class="btn ${all ? '' : 'on'}" data-mine aria-pressed="${!all}">내 작품</button><button class="btn ${all ? 'on' : ''}" data-all aria-pressed="${!!all}">모두의 걸작</button></div>${all ? '<div id="people"></div>' : S.gallery.length ? `<div id="shelf">${S.gallery.map((g, i) => [g, i]).sort((a, b) => b[0].worth - a[0].worth).map(([g, i]) => { const d = new Date(g.at); return figure(g, `${d.getMonth() + 1}월 ${d.getDate()}일`, 0, i); }).join('')}</div>${S.gallery.length < Engine.SHELF ? '' : `<p class="note">전시장은 ${Engine.SHELF}점까지입니다. 새로 전시하면 이미 걸린 작품 가운데 감정가가 가장 낮은 것을 내립니다.</p>`}` : '<p>아직 전시한 그릇이 없습니다. +10부터 전시할 수 있습니다. 첫 작품을 남겨 보세요.</p>'}`);
     on('[data-mine]', () => shelf()); on('[data-all]', () => shelf(true)); on('[data-g]', e => piece(S.gallery[+e.dataset.g]));
     if (all) people(c => [c.where('worth', '>', 0).orderBy('worth', 'desc').limit(30)], es => es.filter(e => e.piece).sort((a, b) => b.piece.worth - a.piece.worth).map((e, i) => figure(e.piece, `${nickOf(e.nick)}${e.me ? ' (나)' : ''}`, i + 1)).join(''), 'shelf', '아직 걸린 작품이 없습니다. 첫 걸작의 주인이 되어 보세요.', () => shelf(true));
   };

@@ -589,6 +589,18 @@ test('부탁의 사례: 단계만 맞으면 무엇이든 되고, 더 높은 것�
   const day = enter(kst(3)); day.daily.pot = { ...day.daily.pot, lv: 5, base: 0 }; assert.equal(E.ask(E.view(day)), null, '오늘의 가마에는 부탁이 없다'); assert.equal(E.act(day, 'sell').state.served, 0);
 });
 
+test('순위 보상: 이미 받은 날의 보상은 기기 날짜를 되돌렸다 와도 다시 받지 못하고, 아직 못 받은 것은 남는다', () => {
+  let s = E.act(E.create(1), 'enter', { today: '2026-12-24' }).state; s.daily.done = true; s.at = false;
+  const back = s => { const r = E.act(s, 'enter', { today: '2026-12-10' }).state; r.at = false; return E.act(r, 'prize', { d: '2026-12-24', rank: 1, today: '2026-12-25' }); };
+  assert.ok(back(s), '못 받은 보상'); s = E.act(s, 'prize', { d: '2026-12-24', rank: 1, today: '2026-12-25' }).state; assert.equal(back(s), null, '받은 보상');
+});
+
+test('여섯 채를 다 지은 뒤의 부탁은 오늘의 가마나 내 가마에서 기록이 올라도 건넬 때까지 그대로이고, 저장을 거쳐도 남는다', () => {
+  let s = { ...hold({ ...E.create(1), town: HOUSES(6), book: book(18) }, 10) }; assert.equal(E.ask(s).lv, 10);
+  s = E.act(s, 'enter', { today: '2026-12-24' }).state; s.book[25] = 1; s = E.act(s, 'leave').state; assert.equal(E.ask(s).lv, 10);
+  s = E.load(JSON.stringify(s)); assert.equal(E.ask(s).lv, 10); const r = E.act(s, 'sell'); assert.ok(r.ev.hit); assert.equal(E.ask(r.state).lv, 17 + 2, '건넨 뒤에는 새 기록에 맞춘 다음 부탁');
+});
+
 test('여섯 채를 다 지은 뒤의 부탁: 최고 기록보다 여덟에서 네 단계 낮고, 기록이 올라도 든 그릇이 부탁에 못 미치게 되지 않고, 새 그릇이 거저 채우지 못한다', () => {
   for (const top of [10, 14, 18, 24, 30]) {
     let s = { ...E.create(1), town: HOUSES(6), book: book(top) }; const lvs = new Set(), low = Math.max(10, top - 8);
