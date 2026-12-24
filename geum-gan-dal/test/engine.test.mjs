@@ -509,6 +509,7 @@ test('정직하게 만든 가장 비싼 작품은 순위 검사의 상한을 넘
 test('새로 생긴 것 안내: 예전 저장에서 한 번만, 처음 하는 사람에게는 없다', () => {
   assert.equal(E.act(E.create(1), 'read'), null); const s = JSON.parse(JSON.stringify(show(at(10)).state)); delete s.news; s.rev = 9; const l = E.load(JSON.stringify(s)); assert.equal(l.news, 0);
   const r = E.act(l, 'read').state; assert.equal(r.news, E.NEWS); assert.equal(E.load(JSON.stringify(r)).news, E.NEWS); assert.equal(E.load(JSON.stringify({ ...r, news: 1 })).news, 1);
+  const day = E.act(l, 'enter', { today: '2026-12-24' }).state, d = E.act(day, 'read').state; assert.ok(d.at && d.news === E.NEWS && d.rev > day.rev && E.act(d, 'read') === null); // 오늘의 가마 안에서도 닫힌다
 });
 
 test('전시한 뒤 칸을 고르기 전에는 새 그릇을 빚지 않는다: 받은 적 없는 그릇이 도감에 담기지 않는다', () => {

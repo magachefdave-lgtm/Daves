@@ -436,6 +436,14 @@ part('마을 오사용', async () => {
   // +10을 먼저 전시하면 기록에 남고 집터에 놓인다
   await enter(base('[]', 'lv:10,form:3,grade:2')); await kiln(); await p.tap('#sell'); await wait(500); await p.tap('#sell'); await wait(800); ok((await text('#dbody dl')).includes('우물 간판'), '부탁보다 먼저 전시한 +10은 간판으로 적힘', await text('#dbody dl'));
   await put(p, 's.news=1', true); await wait(200); ok((await text('#dlg')).includes('달항아리 마을') && !(await text('#dlg')).includes('밤가마'), '지난 판을 하던 사람에게는 이번에 생긴 것만 알림', await text('#dlg')); await p.tap('[data-ok]'); await wait(100); ok(await seen('#town') && (await S(p)).news === 2, '닫으면 마을이 보이고 다시 나오지 않음');
+  // 오늘의 가마 안에 둔 채 껐다가 새 판을 받은 사람: 안내가 한 번에 닫히고 그 가마에 남는다
+  await put(p, "s.news=1;s.pot={...s.pot,lv:3,form:1,grade:0,base:0,broken:false};Object.assign(s,Engine.act(s,'enter',{today:new Date(Date.now()+9*36e5).toISOString().slice(0,10)}).state)", true); await wait(200); ok((await text('#dlg')).includes('새로 생긴 것') && (await text('[data-ok]')) === '가마로 가기', '오늘의 가마 안에서도 새로 생긴 것을 알림'); await p.tap('[data-ok]'); await wait(200);
+  ok(!(await seen('#dlg')) && (await S(p)).news === 2 && (await S(p)).at && await seen('#leave'), '오늘의 가마 안에서 안내를 닫으면 다시 뜨지 않음', JSON.stringify([await seen('#dlg'), (await S(p)).news])); await p.reload(); await ready(p, true); await wait(200); ok(!(await seen('#dlg')), '새로고침해도 안내가 다시 뜨지 않음');
+  // 첫 판 +10을 전시할지 되묻는 중에 손님을 누르면 되묻기가 풀리고, 팔 수 없는 것을 팔라고 하지 않는다
+  await put(p, "s.at=false;s.gallery=[];s.offer=[];s.orders=[{k:0,lv:8,g:0}];s.pot={...s.pot,lv:10,form:3,grade:2,base:0,broken:false}"); await p.tap('#sell'); await wait(500); ok(await p.locator('#sell.armed').count() === 1, '첫 판 +10 전시는 한 번 되물음'); await p.tap('#goal'); await wait(100); ok(await p.locator('#sell.armed').count() === 0 && (await text('#say')).includes('전시하면 완성'), '되묻는 중 손님을 누르면 되묻기가 풀리고 전시를 안내', await text('#say'));
+  // 켜 둔 채 자정이 지나 돌아오면 차림표에 표시가 켜진다
+  await enter(base('[]', 'lv:3,form:1,grade:0') + ";{const d=new Date(Date.now()+9*36e5).toISOString().slice(0,10);s.did=[d];s.past=null;s.daily=null}"); await kiln(); ok(!(await seen('#dot')), '오늘의 가마를 마친 날에는 차림표 표시가 꺼짐');
+  await p.evaluate(() => { const D = Date, day = 864e5; window.Date = class extends D { constructor(...a) { a.length ? super(...a) : super(D.now() + day); } static now() { return D.now() + day; } }; document.dispatchEvent(new Event('visibilitychange')); }); ok(await seen('#dot') && (await p.locator('#menu').getAttribute('aria-label')).includes('기다립니다'), '자정이 지나 돌아오면 차림표 표시가 켜짐');
   await ctx.close();
 });
 part('가마가 흔들리지 않는 아래쪽', async () => {

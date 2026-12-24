@@ -637,6 +637,7 @@ const Engine = (() => {
   const act = (state, name, arg = {}) => {
     const s = structuredClone(state), dt = arg.dt || 0, event = s.at, t = view(s), heat = name === 'fire' ? hot(t, arg.heat) : 0;
     if (event && name === 'leave') { s.at = false; s.rev++; return { state: s, ev: { type: 'leave' } }; }
+    if (event && name === 'read') { const ev = acts.read(s); if (ev) s.rev++; return ev && { state: s, ev }; } // 안내는 어디에 있든 닫혀야 한다
     if (event ? s.daily.done || !['fire', 'sell', 'sweep'].includes(name) : !acts[name]) return null;
     t.run.ms += dt; s.total.ms += dt;
     const ev = acts[name](t, arg);
@@ -1263,13 +1264,14 @@ const Draw = (() => {
   const drawName = () => { $('name').textContent = nameOf(T.pot); fitName(); $('lv').textContent = tag(T.pot.lv); $('seal').innerHTML = T.pot.grade ? seal(T.pot.grade) : ''; };
   // 오늘의 가마에 할 일이 있으면 차림표에 붉은 점을 켠다.
   const todo = () => (S.days || S.gallery.length || S.run.top > 3) && (!!due() || (S.daily?.d === today() ? !S.daily.done : !S.did.includes(today())));
+  const drawDot = () => { $('dot').hidden = !todo(); $('menu').setAttribute('aria-label', `차림표 열기${todo() ? ', 오늘의 가마가 기다립니다' : ''}`); };
   const drawPanel = () => {
     const p = T.pot, L = LV[p.lv], o = odds(T), covered = T.cover && o.brk > 0;
     const event = !!T.mod;
     root.classList.toggle('daily', event);
     stage.logs = p.broken || p.lv >= MAX ? 0 : zone(T).at.length; stage.poke();
     const h1 = document.querySelector('h1'); h1.textContent = event ? T.mod.name : '금 간 달'; h1.classList.toggle('vh', !event);
-    $('menu').hidden = $('visit').hidden = event; $('visit').lastElementChild.textContent = `${S.town.filter(built).length}/${HOUSES.length}`; $('visit').setAttribute('aria-label', `마을 보기, 여섯 채 중 ${S.town.filter(built).length}채 완성`); $('fires').hidden = $('leave').hidden = !event; $('gold').hidden = event || !(S.gallery.length || S.run.top > 3); $('dot').hidden = !todo(); $('menu').setAttribute('aria-label', `차림표 열기${todo() ? ', 오늘의 가마가 기다립니다' : ''}`);
+    $('menu').hidden = $('visit').hidden = event; $('visit').lastElementChild.textContent = `${S.town.filter(built).length}/${HOUSES.length}`; $('visit').setAttribute('aria-label', `마을 보기, 여섯 채 중 ${S.town.filter(built).length}채 완성`); $('fires').hidden = $('leave').hidden = !event; $('gold').hidden = event || !(S.gallery.length || S.run.top > 3); drawDot();
     $('coins').lastElementChild.textContent = `${short(T.coins)}냥`;
     $('coins').setAttribute('aria-label', `${event ? '오늘 판 값' : '가진 냥'} ${n(T.coins)}`);
     $('gold').lastElementChild.textContent = `금 ${short(S.gold)}`;
@@ -1457,7 +1459,7 @@ const Draw = (() => {
   // 화면 낭독기처럼 누름 없이 click만 보내는 도구: 박자를 맞추지 않아도 근접만큼 쳐 준다.
   fire.addEventListener('click', e => { if (e.detail !== 0 || e.pointerType) return; if (picking()) return locked || dlg.open || prep(); if (canFire() && brave()) { disarm(); bake(full(T) / 2); } });
   addEventListener('blur', () => quench('취소했습니다. 아무것도 쓰지 않았습니다.'));
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { quench(); snd.ctx?.suspend?.(); } else { last = performance.now(); dawn(); } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { quench(); snd.ctx?.suspend?.(); } else { last = performance.now(); drawDot(); dawn(); } });
 
   const guard = f => () => { if (!busy && !stoke && !locked) f(); };
   $('cover').onclick = guard(() => { if (go('cover')) { drawPanel(); say(notice()); } else if (LV[T.pot.lv].cover > S.gold && !S.gallery.length) say(`갑발에는 금 ${LV[T.pot.lv].cover}개가 필요합니다. 지금 ${S.gold}개 있습니다.`); else if (LV[T.pot.lv].cover > S.gold) shop(`갑발에 금 ${LV[T.pot.lv].cover}개가 필요합니다.`, LV[T.pot.lv].cover); });
@@ -1487,7 +1489,7 @@ const Draw = (() => {
     if (go('sweep')) { disarm(); render(); drawPot('rise'); }
   });
   $('feel').onclick = guard(() => say(`실패하면 한 칸, 깨지면 두 칸이 찹니다. 다 차면 ${tag(T.pot.lv)}의 다음 굽기는 반드시 성공합니다.${T.mod ? '' : ' 그릇이 바뀌어도 칸은 남습니다.'}`));
-  $('goal').onclick = guard(() => { if (T.mod) return say(T.mod.say); if (picking()) { hush(400); return prep(); } if (S.gallery.length) return orders(); say(S.orders[0] ? `부탁한 단계로 구워 팔면 값을 ${ORDER[0].tip * 100}% 더 받습니다. 기한은 없습니다.` : '+10까지 올려 전시하면 이 판이 완성됩니다.'); });
+  $('goal').onclick = guard(() => { if (T.mod) return say(T.mod.say); if (picking()) { hush(400); return prep(); } if (S.gallery.length) return orders(); disarm(); say(T.pot.lv >= Engine.GOAL ? notice() : S.orders[0] ? `부탁한 단계로 구워 팔면 값을 ${ORDER[0].tip * 100}% 더 받습니다. 기한은 없습니다.` : '+10까지 올려 전시하면 이 판이 완성됩니다.'); });
   $('leave').onclick = guard(() => { if (T.d !== today() && !confirmTap('leave', '어제 가마를 접을까요?')) return; if (go('leave')) { disarm(); render(); dawn(); } });
   const mend = async text => {
     busy = true; disarm();
@@ -1638,7 +1640,7 @@ const Draw = (() => {
   // 예전 판에서 온 사람에게 한 번만: 무엇이 새로 생겼고 무엇이 그대로인지
   const changes = () => {
     const rows = [['달항아리 마을', '부탁받은 작품을 건넬 때마다 집이 올라갑니다. 여섯 채를 완성하세요.'], ['손님의 부탁', '위쪽의 손님 한 명이 지금 구울 것과 사례를 알려 줍니다.'], ['다음 판 준비', '전시한 뒤 비법 하나와 구울 칸을 골라 판마다 다르게 굽습니다.'], ['밤가마', '전시한 작품이 다음 날 한 등급 올라 있습니다.'], ['조각', `버린 그릇이 조각으로 쌓이고, ${SHARD}개면 하나를 공짜로 잇습니다.`], ['불꽃과 이음 색', '금으로 불꽃과 이은 자리의 색을 바꿉니다.'], ['광고', '깨졌을 때, 전시한 뒤, 비법을 고를 때만 있고 스스로 누를 때만 나옵니다.']];
-    open('새로 생긴 것', `<p>작품 ${n(S.gallery.length)}점, 도감 ${total()}점, 금 ${n(S.gold)}개는 그대로 있습니다.</p>${(S.news ? rows.slice(0, 2) : rows).map(([a, b]) => `<div class="item"><span>${a}<small>${b}</small></span></div>`).join('')}<button class="main" data-ok>마을 보기</button>`, () => { if (go('read')) render(); });
+    open('새로 생긴 것', `<p>작품 ${n(S.gallery.length)}점, 도감 ${total()}점, 금 ${n(S.gold)}개는 그대로 있습니다.</p>${(S.news ? rows.slice(0, 2) : rows).map(([a, b]) => `<div class="item"><span>${a}<small>${b}</small></span></div>`).join('')}<button class="main" data-ok>${T.mod ? '가마로 가기' : '마을 보기'}</button>`, () => { if (go('read')) render(); });
     on('[data-ok]', () => dlg.close());
   };
   const dawn = () => {
