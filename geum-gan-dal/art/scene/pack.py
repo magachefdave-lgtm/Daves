@@ -44,7 +44,7 @@ def halo(R, c): # 달무리: 바둑판으로 풀리는 고리 셋
     r = R + 22; Y, X = np.mgrid[-r:r+1, -r:r+1]; d = np.hypot(X, Y); b = ((X+Y) % 2)*1.5; im = np.zeros((2*r+1, 2*r+1, 4), np.uint8); im[..., :3] = H(c)
     for q, a in ((R+20, 26), (R+11, 66), (R+5, 122)): im[..., 3] = np.where(d < q+b, a, im[..., 3])
     im[d < R-1, 3] = 0; return im
-bits = {f'{k}{n}': moon(n, R) for k, R in (('m', 25), ('M', 33)) for n in range(7)}; bits |= {'mR': moon(0, 25, 'R'), 'mE': moon(0, 25, 'E'), 'mhalo': halo(25, 'a9c0ee'), 'mhaloG': halo(25, 'ffe9b0'), 'mhaloR': halo(25, 'ff7a5a'), 'Mhalo': halo(33, 'a9c0ee'), 'MhaloG': halo(33, 'ffe9b0')}
+bits = {f'{k}{n}': moon(n, R) for k, R in (('m', 25), ('M', 33)) for n in range(7)}; bits |= {'M7': moon(6, 33, 'O'), 'mR': moon(0, 25, 'R'), 'mE': moon(0, 25, 'E'), 'mhalo': halo(25, 'a9c0ee'), 'mhaloG': halo(25, 'ffe9b0'), 'mhaloR': halo(25, 'ff7a5a'), 'Mhalo': halo(33, 'a9c0ee'), 'MhaloG': halo(33, 'ffe9b0')}
 # ── 마을 ──
 MX, MY, W = 236, 124, 440; base, zb = load('vr/base'); al, za = load('vr/all'); solid = base[..., 3] > 127; Hh = int(np.nonzero(solid.all(1))[0].max()) - 2
 zb = np.where(np.isfinite(zb), zb, 1e3); S = json.load(open(f'{A}/vr/spots.json')); boxes = [json.load(open(f'{A}/vr/{i}.json')) for i in range(6)]
