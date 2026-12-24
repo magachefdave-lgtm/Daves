@@ -51,7 +51,7 @@ try {
   await aim('break'); const n = (await S()).run.fires; await press('#fire', 20);
   ok(await armed() && (await S()).run.fires === n, '부탁한 단계의 그릇은 깨질 수 있는 굽기 앞에서 되물음');
   await tapOn('#fire'); await idle(); ok((await S()).pot.broken && (await S()).run.fires === n + 1, '한 번 더 누르면 굽고 깨짐'); await sleep(900); await shot('3');
-  await press('#fixGold', 30); await tapOn('#fixGold'); await sleep(700); await idle();
+  await press('#fixGold', 30); await sleep(900); await tapOn('#fixGold'); await sleep(700); await idle();
   const f = await S(); ok(!f.pot.broken && f.pot.seams.length === 2, '금으로 잇기'); await sleep(900); await shot('4');
   await press('#menu', 30); await sleep(200); ok(await run('return document.querySelector("#dlg").open'), '차림표 창 열림'); await shot('5');
   await tapOn('[data-go=table]'); await sleep(200); ok(await run('return document.querySelector("#dbody").textContent.includes("+30")'), '확률표가 +30까지'); await shot('6');

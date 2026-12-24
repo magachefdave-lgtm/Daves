@@ -589,10 +589,13 @@ test('부탁의 사례: 단계만 맞으면 무엇이든 되고, 더 높은 것�
   const day = enter(kst(3)); day.daily.pot = { ...day.daily.pot, lv: 5, base: 0 }; assert.equal(E.ask(E.view(day)), null, '오늘의 가마에는 부탁이 없다'); assert.equal(E.act(day, 'sell').state.served, 0);
 });
 
-test('여섯 채를 다 지은 뒤에는 +10에서 +21 사이의 부탁이 끝없이 온다', () => {
-  let s = { ...E.create(1), town: HOUSES(6) }; const lvs = new Set();
-  for (let n = 0; n < 36; n++) { const q = E.ask(s); assert.ok(q.lv >= 10 && q.lv <= 21); lvs.add(q.lv); assert.equal(q.i, n % 3); const r = E.act(hold(s, q.lv), 'sell'); assert.deepEqual([r.ev.hit, r.ev.town, r.ev.gold], [true, null, n % 3 === 2 ? E.ASK_GOLD : 0]); s = r.state; }
-  assert.equal(lvs.size, 12);
+test('여섯 채를 다 지은 뒤의 부탁: 최고 기록보다 여덟에서 네 단계 낮고, 기록이 올라도 든 그릇이 부탁에 못 미치게 되지 않고, 새 그릇이 거저 채우지 못한다', () => {
+  for (const top of [10, 14, 18, 24, 30]) {
+    let s = { ...E.create(1), town: HOUSES(6), book: book(top) }; const lvs = new Set(), low = Math.max(10, top - 8);
+    for (let n = 0; n < 15; n++) { const q = E.ask(s); lvs.add(q.lv); assert.equal(q.i, n % 3); assert.ok(q.lv - E.skill(s) >= 2, `+${top} ${q.lv}`); const r = E.act(hold(s, Math.min(q.lv, 30)), 'sell'); assert.deepEqual([r.ev.hit, r.ev.town, r.ev.gold], [true, null, n % 3 === 2 ? E.ASK_GOLD : 0]); s = { ...r.state, book: book(top) }; }
+    assert.deepEqual([...lvs].sort((a, b) => a - b), [0, 1, 2, 3, 4].map(k => low + k), `+${top}`);
+  }
+  for (let served = 0; served < 5; served++) for (let top = 10; top < 30; top++) { const s = { ...E.create(1), town: HOUSES(6), served }, a = E.ask({ ...s, book: book(top) }).lv, b = E.ask({ ...s, book: book(top + 1) }).lv; assert.ok(b === a || b <= top + 1, `기록 +${top}에서 부탁 ${a}가 ${b}`); }
 });
 
 test('집 효과: 여섯이 저마다 듣고, 다 짓지 않은 집은 듣지 않고, 오늘의 가마에는 듣지 않는다', () => {
@@ -643,6 +646,26 @@ test('오늘의 가마에서 처음 본 작품이 꾸민 모습이어도 저장�
   for (let i = 0; i < 30; i++) { let s = enter(kst(i)); while (!s.daily.done) s = (E.act(s, 'fire') || E.act(s, 'sweep')).state; s = E.act(s, 'leave').state; assert.deepEqual(E.load(JSON.stringify(s)), plain(s)); }
 });
 
+test('못 본 작품이 먼저: 오늘의 가마나 지나온 단계의 덤으로 본 것이 있어도, 못 본 것이 남아 있으면 본 것이 나오지 않는다', () => {
+  for (const got of [0b000000101, 0b111011111, 0b000111111]) for (let g = 1; g < 60; g++) {
+    let s = at(8, { rng: g, book: E.LV.map((_, i) => i === 9 ? got : 0) }); const r = roll(s, 'up').state; assert.equal(got >> r.pot.form & 1, 0, `본 것 ${got.toString(2)}에서 ${r.pot.form}`);
+  }
+  // 광고로 한 단계 낮게 붙인 그릇은 돌림통에 없는 작품이다. 그래도 제자리에서 같은 작품이 나오지 않는다
+  for (let bit = 0; bit < 9; bit++) for (let g = 1; g < 40; g++) { const s = at(9, { rng: g, book: full(), bag: E.LV.map(() => 511 ^ 1 << bit) }); s.pot.form = bit; const r = E.act(s, 'fire'); if (r.ev.type === 'stay') assert.notEqual(r.state.pot.form, bit); }
+});
+
+test('전시장: 백 점이 차면 감정가가 가장 낮은 것을 내리고, 가장 값진 것과 막 전시한 것과 밤가마에 든 것은 남는다', () => {
+  let s = show(E.create(1), { lv: 25, now: 1 }).state; const best = s.gallery[0]; s.night = null;
+  const cheap = { ...best, lv: 10, worth: 1 }; s.gallery = [best, ...Array.from({ length: E.SHELF - 1 }, (_, i) => ({ ...cheap, at: 10 + i, worth: 100 + i }))]; s.night = { d: '2026-12-24', at: 10 };
+  const r = show(s, { now: 999 }).state; assert.equal(r.gallery.length, E.SHELF); const has = at => r.gallery.some(g => g.at === at);
+  assert.deepEqual([has(1), has(10), has(11), has(12), r.gallery.at(-1).at], [true, true, false, true, 999]);
+});
+
+test('순위 보상: 앞서 가던 기기 시계로 받은 뒤 시계를 바로잡아도 다음 보상을 받을 수 있다', () => {
+  const s = { ...E.create(1), paid: '2027-12-01' }, r = E.act(s, 'enter', { today: '2026-12-24' }).state; assert.equal(r.paid, '2026-12-23');
+  r.daily.done = true; r.at = false; assert.ok(E.act(r, 'prize', { d: '2026-12-24', rank: 1, today: '2026-12-25' })); assert.equal(E.act(r, 'prize', { d: '2026-12-23', rank: 1, today: '2026-12-25' }), null);
+});
+
 test('조각: +4부터 버린 단계만큼 쌓이고, 단계의 다섯 배로 잇고, 금은 주지 않고, 오늘의 가마에서는 쌓이지 않는다', () => {
   for (const lv of [3, 4, 7, 25]) { const r = E.act(broken(lv), 'sweep'); assert.deepEqual([r.ev.got, r.state.shards, r.state.gold], [lv > 3 ? lv : 0, lv > 3 ? lv : 0, 1000], `+${lv}`); }
   for (const lv of [5, 8, 21]) {
@@ -651,6 +674,7 @@ test('조각: +4부터 버린 단계만큼 쌓이고, 단계의 다섯 배로 �
     assert.deepEqual([r.shards, r.pot.lv, r.pot.broken, r.gold, r.pot.seams.length, r.run.fixes], [5, lv, false, 1000, 1, 1]); assert.equal(E.act(r, 'fixShard'), null);
   }
   assert.equal(E.act(at(8, { shards: 99 }), 'fixShard'), null, '깨지지 않았으면 쓸 수 없다');
+  const free = broken(15); free.pot.base = 15; assert.deepEqual([E.scrap(free), E.act(free, 'sweep').state.shards], [0, 0], '공짜로 구운 첫 단계에서는 조각이 없다');
   const d = enter(kst(3)); d.daily.pot = { ...d.daily.pot, lv: 8, broken: true }; assert.equal(E.act(d, 'sweep').state.shards, 0); assert.equal(E.act({ ...d, shards: 99 }, 'fixShard'), null);
 });
 
