@@ -764,6 +764,45 @@ part('되풀이 1회차에서 고친 것', async () => {
   await ctx.close();
 });
 
+// rounds.md의 2회차(12-26): 깨진 화면과 안내 글
+part('되풀이 2회차에서 고친 것', async () => {
+  const { ctx, page: p } = await open({ reducedMotion: 'reduce' }), js = (f, a) => p.evaluate(f, a), text = s => p.locator(s).innerText(), seen = s => p.locator(s).isVisible(), wait = ms => p.waitForTimeout(ms);
+  const base = (pot, more = '') => `s.at=false;s.told=true;s.night=null;s.offer=[];s.boon=0;s.gallery=${WORK};s.run.fires=9;s.coins=9e6;s.gold=2;s.shards=30;s.day.fix=0;s.day.d='';s.town=[];s.book=s.book.map((_,i)=>i&&i<20?7:0);s.feel=s.feel.map(()=>0);s.pot={...s.pot,form:2,skin:0,grade:0,base:11,seams:[],broken:false,crack:7,${pot}};${more}`;
+  // 깨진 그릇을 두고 껐다 켜면 마을이 그 말을 한다
+  await put(p, base('lv:19', luck('break'))); await bake(p); await p.reload(); await ready(p, true); ok(await seen('#town') && (await text('#walk')).includes('깨진 +19'), '깨진 채 껐다 켜면 마을의 큰 단추가 깨진 그릇을 말함', await text('#walk'));
+  for (const [width, height] of [[320, 568], [360, 640], [390, 844]]) { await p.setViewportSize({ width, height }); await wait(200); ok(await js(() => { const b = document.querySelector('#walk'), s = b.querySelector('small'), r = s.getBoundingClientRect(), q = b.getBoundingClientRect(); return r.left >= q.left && r.right <= q.right && r.bottom <= q.bottom && s.getClientRects().length === 1; }), `${width}×${height}: 그 말이 단추 안에 한 줄로 들어감`); }
+  await p.click('#walk'); await wait(900); ok(await seen('#wreck') && (await S(p)).pot.broken, '누르면 고르던 화면으로 돌아감');
+  // 광고로 얻는 그릇이 새 그릇보다 높을 때만 광고를 권한다(기록 +19면 새 그릇은 +11)
+  for (const [lv, want] of [[11, false], [12, false], [13, true], [19, true]]) { await put(p, base(`lv:${lv},broken:true`)); ok(await seen('#fixAd') === want, `+${lv}에서 깨지면 광고로 붙이기가 ${want ? '있음' : '없음'}(새 그릇 +11)`); }
+  // 이을 수 없거나 이을 까닭이 없을 때는 새로 빚기가 큰 단추가 된다
+  const free = () => js(() => document.querySelector('#wreck').classList.contains('free'));
+  await put(p, base('lv:19,broken:true')); ok(await free() && (await text('#sweep')).includes('금 없이 +11부터'), '금도 조각도 모자라면 새로 빚기를 앞세움', await text('#sweep'));
+  await p.click('#sweep'); await wait(150); ok((await text('#sweep')).includes('+11부터'), '되묻는 글에도 어디서 시작하는지 남음', await text('#sweep')); await wait(500); await p.click('#sweep'); await wait(600); ok((await S(p)).pot.lv === 11 && !(await S(p)).pot.broken, '한 번 더 누르면 적힌 단계에서 시작함');
+  await put(p, base('lv:19,broken:true', 's.gold=40;')); ok(!(await free()) && (await text('#sweep')).includes('솜씨가 늘어 +11부터'), '금이 넉넉하면 예전 그대로', await text('#sweep'));
+  await put(p, base('lv:19,broken:true', 's.shards=99;')); ok(!(await free()), '조각으로 이을 수 있으면 새로 빚기를 앞세우지 않음');
+  await put(p, base('lv:11,broken:true', 's.gold=40;')); ok(await free() && (await text('#sweep')).includes('잃는 단계 없음') && (await text('#fixGold')).includes('값만 +10%'), '시작한 단계에서 깨지면 잃는 것이 없다고 알림', `${await text('#sweep')} / ${await text('#fixGold')}`);
+  for (const [width, height] of [[320, 568], [360, 640], [390, 844], [568, 320]]) for (const [name, more] of [['둘', 's.day.fix=1;s.day.d=new Date().getFullYear()+"-"+(new Date().getMonth()+1)+"-"+new Date().getDate();'], ['셋', '']]) for (const lv of [11, 19]) {
+    await p.setViewportSize({ width, height }); await put(p, base(`lv:${lv},broken:true`, more)); const out = await js(() => [...document.querySelectorAll('#wreck .btn')].filter(b => b.offsetParent).flatMap(b => [...b.querySelectorAll('span,small')].filter(e => e.offsetParent && e.textContent).filter(e => { const r = document.createRange(); r.selectNodeContents(e); const t = r.getBoundingClientRect(), q = b.getBoundingClientRect(); return t.left < q.left || t.right > q.right || t.bottom > q.bottom + 1 || t.top < q.top - 1; }).map(e => e.textContent)));
+    ok(!out.length && await js(() => document.querySelector('#sweep').getBoundingClientRect().bottom <= innerHeight), `${width}×${height} +${lv}, 단추 ${name}: 글이 단추 밖으로 나가지 않음`, out.join(' | '));
+  }
+  // 예상 오사용 점검에서 나온 것 다섯
+  const USED = 's.day.fix=1;s.day.d=new Date().getFullYear()+"-"+(new Date().getMonth()+1)+"-"+new Date().getDate();';
+  for (const [width, height] of [[667, 375], [740, 360], [844, 390], [932, 430]]) for (const lv of [11, 19]) { await p.setViewportSize({ width, height }); await put(p, base(`lv:${lv},base:10,broken:true`, USED)); const h = await js(() => document.querySelector('#sweep').offsetHeight); ok(h <= 64, `${width}×${height} +${lv}: 눕힌 화면에서 새로 빚기 글이 여러 줄로 꺾이지 않음`, `${h}px`); }
+  await p.setViewportSize({ width: 844, height: 390 }); await put(p, base('lv:11,broken:true', 's.gold=40;'));
+  { const { x, y, width, height } = await p.locator('#sweep').boundingBox(), hit = () => p.mouse.click(x + width / 2, y + height * .2); await hit(); await wait(250); await hit(); await wait(1500); const s = await S(p); ok(!s.pot.broken && s.pot.lv === 11 && s.run.fires === 9, '눕힌 화면에서 새로 빚기를 두 번 눌러도 새 그릇이 바로 구워지지 않음', JSON.stringify([s.pot, s.run])); await bake(p); ok((await S(p)).run.fires === 10, '한 번 쉬고 누르면 구움'); }
+  await p.setViewportSize({ width: 390, height: 844 });
+  await put(p, base('lv:13,grade:4,broken:true', 's.gold=40;s.book[22]=1;')); ok(!(await free()) && (await text('#fixGold')).includes('+13 그대로, 값 +10%') && (await text('#sweep')).includes('솜씨가 늘어 +14부터'), '팔 수 있던 그릇은 새 그릇이 더 높아도 버리라고 앞세우지 않음', `${await text('#fixGold')} / ${await text('#sweep')}`);
+  await put(p, base('lv:11,broken:true', 's.gold=40;s.pot.seams=Array(5).fill(0).map(()=>({g:1,c:0}));')); ok((await text('#fixGold')).includes('+11, 값은 그대로'), '금줄이 다 찬 그릇을 새 그릇과 같다고 하지 않음', await text('#fixGold'));
+  for (const [lv, want] of [[11, 'sweep'], [19, 'fixGold']]) { await put(p, base(`lv:${lv}`, luck('break'))); await p.focus('#fire'); await p.keyboard.press('Enter'); await wait(500); if (!(await S(p)).pot.broken) await p.keyboard.press('Enter'); await wait(2500); const at = await js(() => document.activeElement.id); ok((await S(p)).pot.broken && at === want, `자판으로 굽다 +${lv}에서 깨지면 초점이 ${want}에 감(잃을 것이 있으면 새로 빚기에 두지 않음)`, at); }
+  await p.setViewportSize({ width: 390, height: 844 });
+  // 큰 글자가 사라진 뒤에도 안내 글에 결과가 남는다
+  const T3 = 's.town=[0,1,2].map(a=>({g:Engine.ASK[a].slice(0,3).map(l=>[l,1,0,0]),top:[Engine.ASK[a][3],1,0,0]}));', found = type => `;for(let i=1;;i++){s.rng=i;const e=Engine.act(s,'fire',{});if(e?.ev.type==='${type}'&&e.ev.found)break;}`; // T3: 부탁이 +15라 다른 안내가 없다
+  for (const [type, book, want] of [['up', 's.book[13]=0;', '+13 성공, 새 작품입니다(도감 1/9). '], ['stay', 's.book[12]=0;', '제자리지만 새 작품입니다(도감 2/9). '], ['up', 's.book[13]=127;', '+13 성공, 새 작품입니다. 도감 8/9, 하나만 더 찾으면 금 5개를 받습니다.']]) { await put(p, base('lv:12', T3 + book + found(type))); await bake(p); await wait(2500); const t = await text('#say'); ok(t.startsWith(want), `큰 글자가 사라진 뒤에도 남음: ${want}`, t); }
+  // 도감 능력과 도감 줄이 한꺼번에 떠도 두 줄 안에 들고, 작품마다 어떤 결과든 넘치지 않는다
+  for (const [width, height] of [[320, 568], [360, 640], [390, 844], [568, 320]]) { await p.setViewportSize({ width, height }); await put(p, base('lv:12')); const over = await js(() => { const e = document.querySelector('#say'), A = '도감 능력이 올랐습니다. 오를 확률 +7%p.', B = '도감 한 줄을 다 채워 금 5개를 받았습니다.', C = '냥이 모자라니 건네서 장작값을 마련하세요.', all = [`+29 성공. ${A}`, `제자리. ${B}`, `+29 성공. ${A} ${B}`, `${A} ${C}`, `${B} ${C}`, '제자리지만 새 작품입니다. 도감 8/9, 하나만 더 찾으면 금 5개를 받습니다.']; Engine.FORMS.forEach((row, lv) => lv && row.forEach(f => { const n = lv < Engine.ROW_FROM ? '' : '(도감 7/9)'; all.push(`+${lv} 성공, 새 작품입니다${n}. ${f[1]}`, `제자리지만 새 작품입니다${n}. ${f[1]}`); })); return all.filter(t => { e.textContent = t; e.className = ''; if (e.scrollHeight > e.clientHeight) e.className = 'small'; return e.scrollHeight > e.clientHeight; }); }); ok(!over.length, `${width}×${height}: 안내 글 546가지가 두 줄 안에 들어감`, `${over.length} ${over[0]}`); }
+  await ctx.close();
+});
+
 part('마을 오사용', async () => {
   const { ctx, page: p } = await open({ reducedMotion: 'reduce', hasTouch: true }), text = s => p.locator(s).innerText(), seen = s => p.locator(s).isVisible(), wait = ms => p.waitForTimeout(ms), A = await p.evaluate(() => Engine.ASK), NEWS = await p.evaluate(() => Engine.NEWS);
   const base = (town, pot) => `s.at=false;s.told=true;s.gallery=${WORK};s.night=null;s.run.fires=9;s.offer=[];s.coins=5000;s.town=${town};s.pot={...s.pot,base:0,broken:false,${pot}}`;

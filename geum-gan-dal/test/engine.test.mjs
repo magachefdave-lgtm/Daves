@@ -170,6 +170,11 @@ test('광고 붙이기는 첫 전시 뒤 +8부터, 1단계 낮게, 하루 1번',
   assert.equal(E.act(again, 'fixAd', D), null, '하루 한 번'); assert.equal(E.act(E.load(JSON.stringify(again)), 'fixAd', D), null, '새로고침해도'); assert.ok(E.act(again, 'fixAd', { day: '2026-1-2' }));
   assert.equal(E.act({ ...b, gallery: [] }, 'fixAd', D), null, '첫 전시 전에는 광고가 없다');
   assert.equal(E.act(broken(7, { gallery: b.gallery }), 'fixAd', D), null, '+7까지는 팔지 않는다');
+  // 광고를 보고 얻는 그릇은 언제나 공짜로 새로 빚는 그릇보다 높다(2회차: 기록에 가까이서 시작하게 되면서 뒤집힌 곳이 생겼다)
+  for (let top = 10; top <= 30; top++) for (const boon of [0, 4]) for (let lv = 8; lv <= Math.min(top, 29); lv++) {
+    const x = broken(lv, { gallery: b.gallery, book: book(top), boon }), ad = E.act(x, 'fixAd', D), fresh = E.act(x, 'sweep').state.pot.lv;
+    assert.equal(!!ad, lv - 1 > fresh, `기록 +${top}, 비법 ${boon}, +${lv} 깨짐, 새 그릇 +${fresh}`); if (ad) assert.ok(ad.state.pot.lv > fresh);
+  }
 });
 
 test('광고·결제 하루 한도, 날짜가 바뀌면 다시 열린다', () => {
@@ -238,7 +243,8 @@ test('굽지 않은 새 그릇은 +10 이상에서 시작해도 팔거나 전시
   no(s, '새 그릇'); no(E.load(JSON.stringify(s)), '다시 열기');
   const stay = roll(s, 'stay').state; no(stay, '제자리로 작품만 바뀐 그릇');
   no(E.act(s, 'fixGold')?.state || E.act(roll(s, 'break').state, 'fixGold').state, '깨졌다 이은 그릇');
-  const low = E.act(roll(s, 'break').state, 'fixAd', { day: 'a' }).state; assert.equal(low.pot.lv, 21); no(low, '광고로 붙인 그릇');
+  const hit = roll(s, 'break').state; assert.equal(E.act(hit, 'fixAd', { day: 'a' }), null, '새로 빚는 것보다 낮아지는 광고는 권하지 않는다');
+  const low = { ...hit, pot: { ...hit.pot, lv: 21, broken: false } }; no(low, '예전에 광고로 붙인 그릇');
   no(roll(low, 'up').state, '다시 시작 단계로 올라온 그릇');
   const up = roll(s, 'up').state; assert.ok(E.canShow(up)); assert.ok(E.act(up, 'sell')); assert.ok(E.act(up, 'exhibit', { now: 2 }));
   assert.equal(E.quote(hold(s, 22, { base: 22 })).hit, false, '부탁에도 건넬 수 없다');
