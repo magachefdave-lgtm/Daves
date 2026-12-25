@@ -33,8 +33,9 @@ const want = (lv, top) => EAGER * ([.55, .5, .35, .25, .15, .08][top - lv] ?? .0
 const date = d => new Date(Date.UTC(2027, 0, 1 + d)).toISOString().slice(0, 10);
 
 // 한 사람이 days일 동안 매일 한다. 그만두는 것은 뒤에서 따로 셈한다. 돌려주는 log의 하루에는 번 돈과 광고, 새로 본 작품, 잃은 것, 닿은 단계가 들어 있다.
-export function life(E, K, seed, days = 90, from) {
-  let s = from || E.create(seed), month = 0, trust = 1, clock = 0; const R = { rng: seed * 7 + 3 }, r = () => E.rand(R), log = [];
+// first: 첫 전시 뒤에 고를 비법의 번호. 안 주면 아무거나 고른다. log.show에는 전시한 때(분)를 적는다.
+export function life(E, K, seed, days = 90, from, first) {
+  let s = from || E.create(seed), month = 0, trust = 1, clock = 0; const R = { rng: seed * 7 + 3 }, r = () => E.rand(R), log = Object.assign([], { show: [] });
   const go = (n, a = {}) => { const z = E.act(s, n, a); if (z) s = z.state; return z?.ev; };
   for (let d = 0; d < days; d++) {
     const day = date(d), D = { won: 0, ads: 0, fresh: 0, marks: 0, lost: 0, short: 0, min: 0, used: 0, buys: 0, breaks: 0, fixes: 0, fires: 0, stay: 0, goal: 0, shows: 0, sold: 0, houses: [], at: [] }; log.push(D);
@@ -59,7 +60,7 @@ export function life(E, K, seed, days = 90, from) {
       }
       if (event) { if (lv >= 9 && go('sell')) return spend(T.sell); if (lv > 6 && r() < .3) go('cover'); }
       else {
-        const q = E.ask(s), g = E.goal(s), show = () => { note(go('exhibit', { now: clock, today: day })); D.shows++; spend(T.show); if (r() < K.ads * CLICK && go('adGold', { day })) { D.ads++; spend(T.ad); } if (r() < K.ads * CLICK * REDRAW && go('redraw', { day })) { D.ads++; spend(T.ad); } note(go('start', { boon: s.offer[Math.floor(r() * s.offer.length)] })); trust = Math.min(1, trust + .02); s.gallery = s.gallery.slice(-9); };
+        const q = E.ask(s), g = E.goal(s), show = () => { note(go('exhibit', { now: clock, today: day })); D.shows++; spend(T.show); if (r() < K.ads * CLICK && go('adGold', { day })) { D.ads++; spend(T.ad); } if (r() < K.ads * CLICK * REDRAW && go('redraw', { day })) { D.ads++; spend(T.ad); } if (log.show.push(clock) === 1 && first) s.offer[0] = first; note(go('start', { boon: s.offer[log.show.length === 1 && first ? 0 : Math.floor(r() * s.offer.length)] })); trust = Math.min(1, trust + .02); s.gallery = s.gallery.slice(-9); };
         const sell = () => { const ev = note(go('sell')); if (ev) { D.sold++; spend(T.sell); } return ev; };
         if (E.quote(s).hit && r() < (lv > q.lv + 4 ? .3 : .85) && sell()) return;
         if (lv >= E.GOAL && ((!q && g && lv >= g) || lv === E.MAX || (!s.day.show && r() < .3) || (!(s.show >> lv & 1) && r() < .1))) return show();
@@ -120,6 +121,8 @@ export function fence(all) {
     ['3~6주째 무과금의 하루 재미 순간 .5 이상', avg(all[0].flatMap(l => l.slice(14, 42).map(joy))), v => v >= .5],
   ].map(([name, v, ok]) => ({ name, v, ok: ok(v) }));
 }
+// 첫 전시 뒤에 고른 비법마다 다음 전시까지 걸린 분(중간값). 하나만 유난히 길면 그 비법은 함정이다(1회차: 장작값 두 배이던 '긴 불'이 48분, 나머지는 4분).
+export const traps = (E, N = 40, days = 14) => E.BOON.slice(1).map((b, i) => ({ name: b.name, min: pct(Array.from({ length: N }, (_, k) => { const [a, z = Infinity] = life(E, KINDS[0], (k + 1) * 2654435761 % 4294967296, days, undefined, i + 1).show; return z - a; }), .5) }));
 export const lives = (E, N, from = 0) => KINDS.map(K => Array.from({ length: N }, (_, i) => life(E, K, (i + 1 + from) * 2654435761 % 4294967296, 90)));
 
 if (process.argv[1]?.endsWith('loop.mjs')) {
@@ -131,5 +134,6 @@ if (process.argv[1]?.endsWith('loop.mjs')) {
     console.log(`걸린 분(중간): ${[3, 5, 7, 8, 9, 10].map(lv => `+${lv} ${f1(pct(all[k].map(l => minute(l, lv)), .5))}`).join('  ')} | 집 ${[0, 1, 2, 3, 4, 5].map(i => f1(pct(all[k].map(l => house(l, i)), .5))).join(' / ')}`);
   });
   console.log('\n설치 1,000건이 버는 돈(원)'); for (const x of money(all)) console.log(`${x.name.padEnd(6)} 30일 ${x.sum[0].toFixed(0)}, 60일 ${x.sum[1].toFixed(0)}, 90일 ${x.sum[2].toFixed(0)} (광고 ${x.ads.toFixed(0)}, 결제 ${x.iap.toFixed(0)}), 30일째 남은 사람 ${x.left.toFixed(1)}`);
+  console.log(`\n첫 비법마다 다음 전시까지(분, 중간값): ${traps(engine()).map(b => `${b.name} ${f1(b.min)}`).join(', ')}`);
   console.log('\n울타리'); for (const x of fence(all)) console.log(`${x.ok ? 'ok  ' : '벗어남'} ${x.name}: ${x.v.toFixed(2)}`);
 }

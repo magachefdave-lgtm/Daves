@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import E from './engine.mjs';
 const html = readFileSync(new URL('../index.html', import.meta.url)), shots = process.argv[2];
 const web = createServer((q, r) => { r.setHeader('content-type', 'text/html; charset=utf-8'); r.end(html); }).listen(8391);
-const drv = spawn('WebKitWebDriver', ['--port=8390'], { stdio: 'ignore' });
+const drv = spawn('WebKitWebDriver', ['--port=8390'], { stdio: 'ignore', env: { ...process.env, WEBKIT_DISABLE_DMABUF_RENDERER: '1' } }); // 그래픽 장치가 없는 컴퓨터에서는 이것이 없으면 WebKit이 바로 꺼진다
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let sid, pass = 0, fail = 0;
 const wd = async (method, path, body) => {

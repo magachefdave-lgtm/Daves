@@ -3,6 +3,7 @@ import { test as whole } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import E from './engine.mjs';
+import { engine, traps } from './loop.mjs';
 const [PART, OF] = (process.env.PART || '0/1').split('/').map(Number); let count = 0;
 const test = (name, f) => { if (count++ % OF === PART) whole(name, f); };
 
@@ -218,8 +219,8 @@ test('냥과 금이 하나도 없어도 막히지 않고 언젠가 +10에 닿는
 });
 
 // ── 새 그릇의 시작 단계 ──────────────────
-test('새 그릇은 최고 기록의 3분의 1과 열 단계 아래 가운데 높은 곳에서 시작하고(좋은 흙 +2), 첫 불은 공짜다', () => {
-  for (const [top, lv] of [[0, 0], [2, 0], [3, 1], [9, 3], [14, 4], [15, 5], [16, 6], [20, 10], [30, 20]]) {
+test('새 그릇은 최고 기록의 3분의 1과 여덟 단계 아래 가운데 높은 곳에서 시작하고(좋은 흙 +2), 첫 불은 공짜다', () => {
+  for (const [top, lv] of [[0, 0], [2, 0], [3, 1], [9, 3], [12, 4], [13, 5], [14, 6], [15, 7], [16, 8], [20, 12], [30, 22]]) {
     assert.equal(E.top({ book: book(top) }), top);
     assert.deepEqual([E.skill(at(0, { book: book(top) })), E.skill(at(0, { book: book(top), boon: 4 }))], [lv, lv + 2]);
     for (const [name, s] of [['sell', at(5, { book: book(top), coins: 0 })], ['sweep', broken(5, { book: book(top) })]]) {
@@ -227,20 +228,20 @@ test('새 그릇은 최고 기록의 3분의 1과 열 단계 아래 가운데 �
     }
   }
   const s = E.act(broken(5, { book: book(30), coins: 0 }), 'sweep').state; assert.equal(E.cost(s), 0); assert.ok(E.act(s, 'fire'));
-  const g = show(at(10, { book: book(20) })).state, g2 = E.act({ ...g, offer: [4, 1, 2] }, 'start', { boon: 4 }).state; assert.deepEqual([g2.pot.lv, g2.pot.base], [12, 12]); assert.ok(E.seen(g2, 12, g2.pot.form), '새 그릇은 도감에 담긴다');
+  const g = show(at(10, { book: book(20) })).state, g2 = E.act({ ...g, offer: [4, 1, 2] }, 'start', { boon: 4 }).state; assert.deepEqual([g2.pot.lv, g2.pot.base], [14, 14]); assert.ok(E.seen(g2, 14, g2.pot.form), '새 그릇은 도감에 담긴다');
 });
 
 test('굽지 않은 새 그릇은 +10 이상에서 시작해도 팔거나 전시할 수 없다', () => {
   const s = E.act(broken(5, { book: book(30), gallery: [{ lv: 10, at: 1, seams: [] }] }), 'sweep').state;
-  assert.deepEqual([s.pot.lv, s.pot.base], [20, 20]);
+  assert.deepEqual([s.pot.lv, s.pot.base], [22, 22]);
   const no = (x, say) => { assert.equal(E.canShow(x), false, say); assert.equal(E.act(x, 'sell'), null, say); assert.equal(E.act(x, 'exhibit', { now: 1 }), null, say); };
   no(s, '새 그릇'); no(E.load(JSON.stringify(s)), '다시 열기');
   const stay = roll(s, 'stay').state; no(stay, '제자리로 작품만 바뀐 그릇');
   no(E.act(s, 'fixGold')?.state || E.act(roll(s, 'break').state, 'fixGold').state, '깨졌다 이은 그릇');
-  const low = E.act(roll(s, 'break').state, 'fixAd', { day: 'a' }).state; assert.equal(low.pot.lv, 19); no(low, '광고로 붙인 그릇');
+  const low = E.act(roll(s, 'break').state, 'fixAd', { day: 'a' }).state; assert.equal(low.pot.lv, 21); no(low, '광고로 붙인 그릇');
   no(roll(low, 'up').state, '다시 시작 단계로 올라온 그릇');
   const up = roll(s, 'up').state; assert.ok(E.canShow(up)); assert.ok(E.act(up, 'sell')); assert.ok(E.act(up, 'exhibit', { now: 2 }));
-  assert.equal(E.quote(hold(s, 20, { base: 20 })).hit, false, '부탁에도 건넬 수 없다');
+  assert.equal(E.quote(hold(s, 22, { base: 22 })).hit, false, '부탁에도 건넬 수 없다');
 });
 
 test('새 그릇을 빚을 때 지나친 아래 단계의 못 본 작품을 하나씩 담고, 이미 본 것은 다시 주지 않는다', () => {
@@ -249,9 +250,9 @@ test('새 그릇을 빚을 때 지나친 아래 단계의 못 본 작품을 하�
   const got = new Set();
   for (let n = 0; n < 12; n++) {
     const before = s.book.slice(), r = n % 2 ? E.act({ ...s, pot: broken(25).pot }, 'sweep') : E.act(hold(s, 25), 'sell'); s = r.state;
-    assert.deepEqual([s.pot.lv, s.pot.base], [20, 20]);
+    assert.deepEqual([s.pot.lv, s.pot.base], [22, 22]);
     if (n < miss.length) {
-      const [k, i] = r.ev.extra; assert.ok(k >= 1 && k < 20); assert.equal(before[k] >> i & 1, 0, '못 본 것'); assert.ok(E.seen(s, k, i)); assert.equal(s.skins[k * 9 + i] & 1, 1); got.add(`${k},${i}`);
+      const [k, i] = r.ev.extra; assert.ok(k >= 1 && k < 22); assert.equal(before[k] >> i & 1, 0, '못 본 것'); assert.ok(E.seen(s, k, i)); assert.equal(s.skins[k * 9 + i] & 1, 1); got.add(`${k},${i}`);
     } else assert.equal(r.ev.extra, null, '다 담았으면 없다');
   }
   assert.deepEqual([...got].sort(), miss.map(String).sort());
@@ -546,7 +547,7 @@ test('비법: 적어 둔 말 그대로 듣고, 오늘의 가마에는 듣지 않
   const s = at(8), w = boon => ({ ...s, boon }), L = E.LV[8];
   assert.equal(E.cost(w(1)), Math.round(L.cost * .7)); assert.equal(E.price(w(2)), L.sell * 1.2);
   assert.equal(E.rate(w(3), 8).brk, Math.round(L.brk * .75)); assert.equal(E.price(w(3)), L.sell * .9);
-  assert.deepEqual([E.rate(w(5), 8).up, E.cost(w(5))], [L.up + 3, L.cost * 2]); assert.equal(E.rate(w(6), 8).up, L.up - 2);
+  assert.deepEqual([E.rate(w(5), 8).up, E.cost(w(5))], [L.up + 3, Math.round(L.cost * 1.3)]); assert.equal(E.rate(w(6), 8).up, L.up - 2);
   assert.deepEqual([E.rate(w(7), 8).up, E.rate(w(7), 8).brk], [L.up + 6, L.brk * 1.5]);
   assert.equal(E.pity(w(9)), L.pity - 1); assert.equal(E.cost(w(9)), Math.round(L.cost * 1.2)); assert.ok(E.sure({ ...w(9), feel: s.feel.map(() => L.pity - 1) }));
   for (let seed = 0; seed < 200; seed++) { const r = E.act({ ...w(6), rng: seed }, 'fire'); if (r.ev.type === 'up') assert.ok(r.state.pot.grade > 0); }
@@ -596,14 +597,14 @@ test('순위 보상: 이미 받은 날의 보상은 기기 날짜를 되돌렸�
 });
 
 test('여섯 채를 다 지은 뒤의 부탁은 오늘의 가마나 내 가마에서 기록이 올라도 건넬 때까지 그대로이고, 저장을 거쳐도 남는다', () => {
-  let s = { ...hold({ ...E.create(1), town: HOUSES(6), book: book(18) }, 10) }; assert.equal(E.ask(s).lv, 10);
-  s = E.act(s, 'enter', { today: '2026-12-24' }).state; s.book[25] = 1; s = E.act(s, 'leave').state; assert.equal(E.ask(s).lv, 10);
-  s = E.load(JSON.stringify(s)); assert.equal(E.ask(s).lv, 10); const r = E.act(s, 'sell'); assert.ok(r.ev.hit); assert.equal(E.ask(r.state).lv, 17 + 2, '건넨 뒤에는 새 기록에 맞춘 다음 부탁');
+  let s = { ...hold({ ...E.create(1), town: HOUSES(6), book: book(18) }, 12) }; assert.equal(E.ask(s).lv, 12);
+  s = E.act(s, 'enter', { today: '2026-12-24' }).state; s.book[25] = 1; s = E.act(s, 'leave').state; assert.equal(E.ask(s).lv, 12);
+  s = E.load(JSON.stringify(s)); assert.equal(E.ask(s).lv, 12); const r = E.act(s, 'sell'); assert.ok(r.ev.hit); assert.equal(E.ask(r.state).lv, 19 + 2, '건넨 뒤에는 새 기록에 맞춘 다음 부탁');
 });
 
-test('여섯 채를 다 지은 뒤의 부탁: 최고 기록보다 여덟에서 네 단계 낮고, 기록이 올라도 든 그릇이 부탁에 못 미치게 되지 않고, 새 그릇이 거저 채우지 못한다', () => {
+test('여섯 채를 다 지은 뒤의 부탁: 최고 기록보다 여섯에서 두 단계 낮고, 기록이 올라도 든 그릇이 부탁에 못 미치게 되지 않고, 새 그릇이 거저 채우지 못한다', () => {
   for (const top of [10, 14, 18, 24, 30]) {
-    let s = { ...E.create(1), town: HOUSES(6), book: book(top) }; const lvs = new Set(), low = Math.max(10, top - 8);
+    let s = { ...E.create(1), town: HOUSES(6), book: book(top) }; const lvs = new Set(), low = Math.max(10, top - 6);
     for (let n = 0; n < 15; n++) { const q = E.ask(s); lvs.add(q.lv); assert.equal(q.i, n % 3); assert.ok(q.lv - E.skill(s) >= 2, `+${top} ${q.lv}`); const r = E.act(hold(s, Math.min(q.lv, 30)), 'sell'); assert.deepEqual([r.ev.hit, r.ev.town, r.ev.gold], [true, null, n % 3 === 2 ? E.ASK_GOLD : 0]); s = { ...r.state, book: book(top) }; }
     assert.deepEqual([...lvs].sort((a, b) => a - b), [0, 1, 2, 3, 4].map(k => low + k), `+${top}`);
   }
@@ -796,4 +797,10 @@ test('이야기를 보았는지는 저장에 따로 남는다', () => {
   const r = E.act(s, 'told'); assert.equal(r.state.told, true); assert.equal(E.act(r.state, 'told'), null, '한 번만');
   assert.equal(E.load(JSON.stringify(r.state)).told, true); const old = plain(r.state); delete old.told; assert.equal(E.load(JSON.stringify(old)).told, false, '이야기가 없던 때의 저장에는 한 번 보여 준다');
   for (const bad of ['true', 1, {}, null]) assert.equal(E.load(JSON.stringify({ ...r.state, told: bad })).told, false);
+});
+
+// 되풀이 1회차(12-25): 가상 손이 첫 전시 뒤 '긴 불'(장작값 두 배)을 골라 이레 동안 집도 새 기록도 없었다. 비법은 다음 전시 때까지 못 바꾸므로 하나라도 유난히 느리면 갇힌다.
+test('첫 전시 뒤 어떤 비법을 골라도 다음 전시까지 걸리는 시간이 보통의 두 배를 넘지 않는다', () => {
+  const all = traps(engine(), 40), mid = all.map(b => b.min).sort((a, b) => a - b)[4];
+  for (const b of all) assert.ok(b.min <= 2 * mid, `${b.name} ${b.min.toFixed(1)}분, 보통 ${mid.toFixed(1)}분`);
 });
