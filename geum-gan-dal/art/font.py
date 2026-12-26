@@ -6,5 +6,5 @@ text = re.sub(r'<style id="skin">.*?</style>|<script id="art">.*?</script>', '',
 keep = ''.join(sorted(set(text) | {chr(c) for c in range(32, 127)}))
 (here / 'glyphs.txt').write_text(keep, 'utf8')
 for k in ['14', '11', '11-Bold']:
-    subprocess.run([sys.executable, '-m', 'fontTools.subset', f'{sys.argv[1]}/Galmuri{k}.ttf', f'--text={keep}', '--flavor=woff2', f'--output-file={here}/g{k}.woff2', '--layout-features=', '--no-hinting'], check=True)
-    print(k, (here / f'g{k}.woff2').stat().st_size)
+    subprocess.run([sys.executable, '-m', 'fontTools.subset', f'{sys.argv[1]}/Galmuri{k}.ttf', f'--text={keep}', '--flavor=woff', f'--output-file={here}/g{k}.woff', '--layout-features=', '--no-hinting'], check=True)
+    print(k, (here / f'g{k}.woff').stat().st_size)

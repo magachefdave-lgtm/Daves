@@ -68,15 +68,16 @@ const Kit = (() => {
 
 // 고르는 화면과 위쪽 줄. 시험판은 #app 안의 .play에 자기 화면을 만든다.
 const Shell = (() => {
-  const { $, el, snd, sprite, load } = Kit, app = $('#app'); let now = null;
+  const { $, el, snd, sprite, load } = Kit, app = $('#app'); let now = null, cur = '';
   const home = () => {
-    now?.stop?.(); now = null; $('.play')?.remove(); $('#bar').hidden = true; $('#dlg').close?.(); const h = $('#home'); h.hidden = false; history.replaceState(null, '', location.pathname + location.search);
+    now?.stop?.(); now = null; cur = ''; $('.play')?.remove(); $('#bar').hidden = true; $('#dlg').close?.(); const h = $('#home'); h.hidden = false; if (location.hash) try { history.replaceState(null, '', location.pathname + location.search); } catch { location.hash = ''; }
     h.innerHTML = `<h1 class="out">어느 쪽이 더 재미있나요?</h1><p>놀이 방식이 서로 다른 시험판입니다.<br>하나에 1~2분씩 해 보시면 됩니다.</p>${Object.entries(Games).map(([k, g], i) => `<button class="pick" data-g="${k}"><b>${'가나다'[i]}. ${g.name}</b><span>${g.line}</span><small>${load(k + '.best') ? `최고 ${load(k + '.best').say}` : '아직 안 해 봄'}</small></button>`).join('')}`;
     Object.values(Games).forEach((g, i) => { const c = Kit.make(96, 96), x = c.getContext('2d'), s = sprite(...g.icon), b = Kit.box(s), k = Math.min(96 / b.w, 96 / b.h, 1); x.imageSmoothingEnabled = k < 1; x.drawImage(s, b.x, b.y, b.w, b.h, (96 - b.w * k) / 2, 96 - b.h * k, b.w * k, b.h * k); h.querySelectorAll('.pick')[i].prepend(c); });
     h.onclick = e => { const b = e.target.closest('[data-g]'); if (b) { snd.tap(); open(b.dataset.g); } };
   };
-  const open = k => { const g = Games[k]; if (!g) return home(); $('#home').hidden = true; $('.play')?.remove(); $('#bar').hidden = false; $('#bar .more').innerHTML = ''; const root = el('<section class="play"></section>'); app.prepend(root); location.hash = k; now = g; g.start({ ...Kit, root, slot: $('#bar .more'), id: k, home }); }; // slot: 위쪽 줄에 자기 칩(냥, 목숨 …)을 넣는 자리
+  const open = k => { const g = Games[k]; if (!g) return home(); now?.stop?.(); $('#dlg').close?.(); $('#home').hidden = true; $('.play')?.remove(); $('#bar').hidden = false; $('#bar .more').innerHTML = ''; const root = el('<section class="play"></section>'); app.prepend(root); cur = k; location.hash = k; now = g; g.start({ ...Kit, root, slot: $('#bar .more'), id: k, home }); }; // slot: 위쪽 줄에 자기 칩(냥, 목숨 …)을 넣는 자리
   const mute = () => { $('#mute b').textContent = snd.on ? '소리' : '무음'; $('#mute').setAttribute('aria-pressed', !snd.on); };
   Promise.all([Kit.ready, ...['700 12px Galmuri11', '400 12px Galmuri11', '400 15px Galmuri14'].map(f => document.fonts.load(f, '가+1').catch(() => 0))]).then(() => { $('#back').onclick = () => { snd.tap(); home(); }; $('#mute').onclick = () => { snd.on = !snd.on; try { localStorage.setItem('geumgandal.try.mute', snd.on ? '0' : '1'); } catch { /* 저장이 막힌 창 */ } mute(); snd.tap(); }; mute(); const k = location.hash.slice(1); Games[k] ? open(k) : home(); document.documentElement.dataset.ready = 1; });
+  addEventListener('hashchange', () => { const k = location.hash.slice(1); if (k !== cur) k in Games ? open(k) : home(); }); // 휴대폰의 뒤로 가기
   return { home, open, get game() { return now; } };
 })();

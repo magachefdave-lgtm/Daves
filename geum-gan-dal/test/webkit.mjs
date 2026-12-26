@@ -36,7 +36,7 @@ try {
   for (let i = 0; ; i++) { try { await fetch('http://127.0.0.1:8390/status'); break; } catch (e) { if (i > 50) throw e; await sleep(100); } }
   sid = (await wd('POST', '/session', { capabilities: { alwaysMatch: { 'webkitgtk:browserOptions': { binary: '/usr/lib/x86_64-linux-gnu/webkit2gtk-4.1/MiniBrowser', args: ['--automation'] } } } })).sessionId;
   await wd('POST', '/window/rect', { width: 393, height: 800 });
-  await load(true); ok(await run('return !document.querySelector("#town").hidden&&document.querySelector("#walk").getBoundingClientRect().bottom<=innerHeight&&document.querySelector("#land").getContext("2d").getImageData(9,9,1,1).data[3]===255'), '켜면 마을이 그려짐'); await sleep(300); await shot('town');
+  await load(true); ok(await run('return [...document.fonts].every(f=>f.status==="loaded")'), '픽셀 글꼴이 열림', await run('return JSON.stringify([...document.fonts].map(f=>f.family+f.weight+f.status))')); ok(await run('return !document.querySelector("#town").hidden&&document.querySelector("#walk").getBoundingClientRect().bottom<=innerHeight&&document.querySelector("#land").getContext("2d").getImageData(9,9,1,1).data[3]===255'), '켜면 마을이 그려짐'); await sleep(300); await shot('town');
   for (let i = 0; i < 4; i++) { await press('#walk', 30); await sleep(750); if (i === 2) { ok(await run('return document.querySelectorAll("#tags button").length===6&&document.querySelector("#plot").textContent.includes("지금 짓는 집")'), '이야기 세 쪽 다음에 마을'); await shot('home'); } } ok(await run('return document.querySelector("#town").hidden'), '가마로 가기'); await load();
   console.log(await run('return navigator.userAgent'), await run('return innerWidth+"x"+innerHeight'));
   await run('window.__err=[];addEventListener("error",e=>__err.push(e.message))');
