@@ -1,0 +1,10 @@
+.drop>canvas{touch-action:none;outline-offset:-3px}
+.drop .foot{position:absolute;z-index:3;left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));bottom:calc(env(safe-area-inset-bottom) + 6px);display:flex;gap:8px;max-width:460px;margin:0 auto}
+.drop .foot .btn{min-height:60px;font:700 18px/1.2 var(--display);white-space:nowrap}
+.drop .swap{display:flex;align-items:center;gap:6px;padding:3px 10px 5px 6px;text-align:left;flex:none}.drop .swap canvas{flex:none}
+.drop .blaze{position:relative;flex:1;color:var(--dust)}.drop .blaze>*{position:relative}.drop .blaze i{position:absolute;left:7px;top:7px;bottom:9px;width:0;background:#b8442a;border-top:3px solid #f07b2e}
+.drop .blaze.on{--s:var(--gold9);color:var(--ink);font-size:24px;animation:drop-hot .5s steps(2) infinite}@keyframes drop-hot{50%{filter:brightness(1.22)}}
+@media (prefers-reduced-motion:reduce){.drop .blaze.on{animation:none}}
+#bar .drop-score{font:700 24px/40px var(--display);white-space:nowrap;padding:0 4px}#bar .drop-score.gold{color:var(--gold)}#bar .drop-odds{padding:0 8px;order:1}
+.drop-end .pic{display:grid;place-items:center;margin:2px 0 6px}.drop-end .big{font:700 24px/1.4 var(--display);color:var(--gold)}.drop-end .near{margin-top:6px;color:var(--dust);font-size:14px}.drop-end+.main{margin-top:12px}
+.drop-book .row{display:flex;justify-content:space-between;align-items:end}.drop-book .draw{justify-content:space-around;margin-bottom:8px}.drop-book .draw span{display:grid;justify-items:center}.drop-book small{font:12px/1.4 var(--display)}.drop-book .li{text-align:left;font-size:14px;line-height:1.4;margin-top:7px}.drop-book .li b{display:block;color:var(--gold);font-size:14px}.drop-book .tiny{font:12px/1.4 var(--display);color:var(--dust);margin:8px 0}
