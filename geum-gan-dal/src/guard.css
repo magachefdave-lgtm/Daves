@@ -17,22 +17,30 @@ i.pic{font:700 15px/30px var(--display);text-align:center;color:var(--c);border-
 .guard .odds{display:flex;justify-content:center;gap:12px;height:18px;font:12px/18px var(--display);white-space:nowrap}
 .guard .keys{display:grid;grid-template-columns:1fr 1.25fr 1fr;gap:6px;max-width:460px;margin:0 auto}
 .guard .keys button{padding-left:2px;padding-right:2px;font:700 15px/1.2 var(--display);min-height:72px}.guard .keys .fire{font-size:24px;padding-right:calc(var(--px)*12)}
-.guard .keys small{font-size:12px;white-space:nowrap}.guard .keys .bad{color:#ffb3a6}.guard .keys i{font-style:normal}
+.guard .keys small{font-size:12px;white-space:nowrap}.guard .keys .bad{color:#ffb3a6}
 .guard .keys .good{--s:var(--green)} /* 마음 놓고 합쳐도 되는 짝 */
 .guard .keys .off{filter:saturate(.35) brightness(.8)}
 .guard .tip{position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);width:max-content;max-width:calc(100% - 20px);padding:6px 12px;font:14px/1.35 var(--text);text-align:center;pointer-events:none}.guard .tip b{color:var(--ink)!important}
+/* 안내의 색 네모는 작품 받침의 색과 같다 */
+.guard .dot{display:inline-block;width:10px;height:10px;margin:0 3px 0 0;border:1px solid var(--ink)}
+.chip.wave{display:grid;gap:2px;place-content:center;justify-items:center;padding:0 13px;font-size:15px;line-height:1;white-space:nowrap}.chip.wave small{font:12px/1 var(--display)}
+/* 재주 고르기: 맞굽기의 도구 고르기와 같은 카드 */
+#modal .perk{display:grid;justify-items:stretch;grid-template-columns:32px 1fr;gap:0 10px;align-items:center;min-height:60px;padding:8px 10px 11px;text-align:left;--s:var(--violet)}#modal .perk .ic{grid-row:1/3;width:32px;height:32px}#modal .perk>b{font:700 16px/1.3 var(--display);text-align:left}#modal .perk .mine{justify-content:flex-start}#modal .perk .mine b{font-size:12px}#modal .perk small{grid-column:2;font:12px/1.35 var(--display);font-weight:400}#modal .perk em{float:right;font:12px/1.7 var(--display);color:#ffe9a8}
 /* 지킴이와 결과 */
+#modal .held{font-size:14px;line-height:1.5}
 .guard .au,#modal .au{color:var(--gold)}#modal .got{line-height:1.3}#modal .got b{font-size:28px;color:var(--gold);margin:0 6px}#modal .hero{padding:7px 10px;margin-top:8px;font-size:14px;line-height:1.4}#modal .hero b{color:#8c3a12}
 .chip.dawn{--s:var(--gold9);color:var(--ink)}
-/* 창: 전설 고르기, 비법, 진 까닭 */
-#modal .leg{display:grid;grid-template-columns:40px 1fr;gap:0 10px;align-items:center;text-align:left}#modal .leg .pic{grid-row:1/3;width:40px;height:44px}#modal .leg small{grid-column:2}
+/* 창: 전설 고르기, 재주, 진 까닭 */
+#modal .leg{display:grid;grid-template-columns:40px 1fr;gap:0 10px;align-items:center;padding:7px 10px 11px;text-align:left}#modal .leg .pic{grid-row:1/3;width:40px;height:44px}#modal .leg small{grid-column:2}#modal .f0{--s:var(--green)}#modal .f1{--s:var(--gold9);color:var(--ink)}#modal .f2{--s:var(--violet)}
 #modal .trio{display:flex;justify-content:center;align-items:center;gap:4px;font-size:19px}#modal .trio b{margin-left:6px}
-#modal .mine{display:flex;justify-content:center;align-items:center;gap:3px;margin-top:4px}#modal .mine .pic{width:28px;height:32px}#modal .mine b{margin-left:4px;color:var(--c)}
+#modal .mine{display:flex;align-items:center;gap:3px;margin-top:4px}#modal .mine .pic{width:28px;height:32px}#modal .mine b{margin-left:4px;color:var(--c)}
 #modal .scene{display:block;margin:0 auto 6px;width:188px;height:90px;image-rendering:pixelated}
 #modal .glow{margin-top:4px;font-size:15px;color:#ffb26b}#modal .glow b{color:var(--gold)}#modal .glow i{display:inline-block;width:16px;height:16px;margin-right:5px;vertical-align:-2px;background-size:100% 100%;image-rendering:pixelated}
 #modal .why{padding:8px 10px;margin-top:8px;font-size:14px;line-height:1.5}#modal .why b{color:#8c3a12!important}
 @media(max-height:600px){#modal .scene{width:141px;height:68px}#modal .why{margin-top:6px;padding:5px 10px;line-height:1.35}#modal .hero{margin-top:4px;padding:4px 10px}}
 @media(max-width:399px){.guard .coin.rich{font-size:15px;min-width:0}}
-@media(max-width:359px){.guard .keys i{display:none}.guard .goal{gap:4px;font-size:12px;line-height:1.15}.guard .set{gap:1px}.guard .goal .pic{width:26px;height:32px}.guard .coin{min-width:0;font-size:19px}.guard .odds{gap:9px}.guard .sell,.guard .dare{min-width:58px;padding:2px 2px 4px}}
+@media(max-width:359px){.guard .goal{gap:4px;font-size:12px;line-height:1.15}.guard .set{gap:1px}.guard .goal .pic{width:26px;height:32px}.guard .coin{min-width:0;font-size:19px}.guard .odds{gap:9px}.guard .sell,.guard .dare{min-width:58px;padding:2px 2px 4px}}
 @media(prefers-reduced-motion:reduce){.guard .goal,.guard .goal i.pic{animation:none!important}}
-@media(max-height:480px){#modal:has(.scene){width:min(600px,calc(100% - 24px));max-height:96dvh;padding:8px 16px}#modal:has(.scene) h2{margin:0;font-size:19px}#modal .scene{width:94px;height:45px;margin-bottom:2px}#modal .why{margin-top:4px;padding:4px 10px}#modal:has(.scene) button{margin-top:4px}} /* 눕힌 화면에서도 두 단추가 보이게 */
+@media(max-height:480px){#modal:has(.leg,.perk){width:min(620px,calc(100% - 24px));max-height:96dvh;padding:10px 16px}#modal:has(.leg) h2{margin:0}#modal:has(.leg) button{margin-top:5px}#modal:has(.scene){width:min(600px,calc(100% - 24px));max-height:96dvh;padding:8px 16px}#modal:has(.scene) h2{margin:0;font-size:19px}#modal .scene{width:94px;height:45px;margin-bottom:2px}#modal .why{margin-top:4px;padding:4px 10px}#modal:has(.scene) button{margin-top:4px}} /* 눕힌 화면에서도 두 단추가 보이게 */
+/* 눕힌 화면: 조작 칸이 오른쪽에 서고 마당이 높이를 다 쓴다 */
+@media(orientation:landscape) and (max-height:600px){.guard .foot{inset:0 0 0 auto;width:calc(324px + max(8px,env(safe-area-inset-right)));display:flex;flex-direction:column;justify-content:flex-end;padding-top:calc(env(safe-area-inset-top) + 56px);border-top:0;border-left:3px solid #140e1f;box-shadow:inset 3px 0 #46345c}.guard .line,.guard .keys{width:100%}.guard .line{height:auto;flex-wrap:wrap}.guard .coin{width:100%;justify-content:center}.guard .odds{height:40px;line-height:40px}.guard .keys button{min-height:120px}.guard .tip{bottom:auto;top:calc(env(safe-area-inset-top) + 60px)}}
