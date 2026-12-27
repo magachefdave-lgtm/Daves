@@ -19,7 +19,7 @@ const run = (script, ...args) => wd('POST', '/execute/sync', { script, args });
 const ok = (c, n, m = '') => { c ? pass++ : fail++; console.log(`${c ? 'ok  ' : 'FAIL'} ${n}${c ? '' : ' ' + m}`); };
 const S = () => run('return JSON.parse(JSON.stringify(__game.state))');
 const idle = async () => { while (await run('return __game.busy')) await sleep(60); };
-const load = async town => { await wd('POST', '/url', { url: 'http://127.0.0.1:8391/' }); while (!await run('return !!window.__game')) await sleep(50); if (!town) await run('__game.skip()'); };
+const load = async town => { await wd('POST', '/url', { url: 'http://127.0.0.1:8391/' }); while (!await run('return !!window.__game')) await sleep(50); await run('window.__err=[];addEventListener("error",e=>__err.push(e.message))'); if (!town) await run('__game.skip()'); };
 // 지킴이 자리는 가장 높은 작품으로 채워 둔다. 자리가 비면 팔기 전에 세울지 묻는다(night.mjs에서 본다)
 const put = async f => { await run(`const s=JSON.parse(JSON.stringify(__game.state));${f};s.guards=Array(8).fill([30,0,6,0]);s.rev++;localStorage.setItem('geumgandal.v1',JSON.stringify(s))`); await load(); };
 const shot = async n => shots && writeFileSync(`${shots}/webkit-${n}.png`, Buffer.from(await wd('GET', '/screenshot'), 'base64'));
@@ -43,7 +43,6 @@ try {
   await press('#duty', 30); await sleep(700); await run('history.back()'); await sleep(500); ok(await run('return !document.querySelector("#town").hidden&&!__game.mode'), '뒤로 가기도 마을로 감'); await press('#posts', 30); await sleep(500); ok(await run('return document.querySelector("#dt").textContent==="지킴이"'), '지킴이 창'); await shot('watch'); await run('document.querySelector("#dx").click()'); await sleep(500);
   await press('#walk', 30); await sleep(750); ok(await run('return document.querySelector("#town").hidden'), '가마로 가기'); await load();
   console.log(await run('return navigator.userAgent'), await run('return innerWidth+"x"+innerHeight'));
-  await run('window.__err=[];addEventListener("error",e=>__err.push(e.message))');
   await bake();
   ok((await S()).pot.lv === 1 && (await S()).run.fires === 1, '한 번 누르면 한 번 뽑음'); await shot('1');
   const s = await S(); await load(); ok(JSON.stringify(await S()) === JSON.stringify(s), '다시 열어도 그대로 이어짐');
@@ -72,7 +71,12 @@ try {
   await tapOn('[data-new]', 900); await tapOn('[data-boon]'); const boon = await run('return +document.querySelector("[data-boon][aria-pressed=true]").dataset.boon'); await tapOn('[data-start]');
   await sleep(400); ok((await S()).boon === boon && !(await S()).offer.length && !await run('return document.querySelector("#dlg").open'), '비법을 고르고 새 그릇을 빚음');
   ok(await run('return document.documentElement.scrollWidth<=innerWidth'), '가로로 넘치지 않음');
-  ok(!(await run('return (window.__err||[]).join()')), '화면 오류 없음');
+  ok(!(await run('return __err.join()')), '화면 오류 없음', await run('return __err.join()'));
+  await put("s.play=null;s.eve=1;s.foe=5;s.rec.kept=2"); await run('__game.night()'); await sleep(2500); ok(await run('return __game.mode==="guard"&&!!document.querySelector("#mode canvas")'), '밤이 열림'); await shot('night0');
+  await run('window.__f=0;const t=()=>{__f++;requestAnimationFrame(t)};t()'); await sleep(2000); const fps = await run('return __f') / 2; console.log(`밤에 1초에 ${fps}장`);
+  const hit = async t => run(`const b=[...document.querySelectorAll("#mode button")].find(b=>b.offsetParent&&!b.disabled&&b.innerText.trim().startsWith("${t}"));if(b){b.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,button:0}));b.dispatchEvent(new PointerEvent("pointerup",{bubbles:true,button:0}));b.click()}return !!b`);
+  let did = 0; for (let i = 0; i < 12; i++) { did += await hit(i % 3 === 2 ? '합치기' : '굽기') ? 1 : 0; await sleep(500); } ok(did > 3, '밤에 굽기와 합치기가 눌림', String(did)); await shot('night1');
+  await run('history.back()'); await sleep(600); ok(!(await run('return __err.join()')), '밤에 화면 오류 없음', await run('return __err.join()'));
 } catch (e) { fail++; console.log('FAIL', e.message); }
 if (sid) await wd('DELETE', '').catch(() => {});
 drv.kill(); web.close();
