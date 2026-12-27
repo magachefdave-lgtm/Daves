@@ -535,7 +535,7 @@ const Engine = (() => {
     pot: newPot(), feel: LV.map(() => 0), cover: false, run: newRun(),
     gallery: [], book: LV.map(() => 0), bag: LV.map(() => 0), skins: Array(LV.length * 9).fill(0), marks: Array(LV.length * 9).fill(0), at: false, daily: null, past: null, paid: '', medals: [0, 0, 0], did: [], days: 0, dayBest: 0, nick: null, day: newDate(''), bought: {}, total: { won: 0, ads: 0, ms: 0, fires: 0, breaks: 0, fixes: 0 },
     boon: 0, offer: [], show: 0, served: 0, town: [], deal: (seed ^ 0x5BD1E995) >>> 0, shards: 0, night: null, aired: '', news: NEWS, told: false, threads: 1, thread: 0, rows: 0, want: 0,
-    guards: [], eve: 0, foe: 0, play: null, rec: newRec(), ember: 0, flame: 0,
+    guards: [], eve: 0, foe: 0, play: null, rec: newRec(), ember: 0, flame: 0, lost: 0,
   });
 
   // mulberry32. 상태를 저장에 함께 넣어, 껐다 켜도 결과를 다시 뽑을 수 없다.
@@ -619,7 +619,7 @@ const Engine = (() => {
   const brawn = s => s.guards.length ? Math.log(s.guards.reduce((a, g) => a + 2.3 ** g[0] * (1 + .15 * g[2]), 0)) / Math.log(2.3) : 0, goalOf = s => Math.min(8, 4 + s.rec.kept);
   const match = s => brawn(s) - 2.1 - .6 * goalOf(s), hem = (s, x) => Math.min(MAX, Math.max(0, skill(s) - 2, x));
   // 첫 밤은 지킴이에 걸맞은 떼로 시작한다. 지켜 내면 반 단계 세지고(지킴이가 더 세졌으면 거기까지 단번에), 못 지키면 한 단계 약해진다. 그래서 늘 해 볼 만한 밤이 온다. goal: 이만큼 막으면 마을을 지킨 것. 처음 몇 밤은 짧다
-  const tide = (s, won) => hem(s, won ? Math.max(s.play.foe + .5, match(s)) : s.play.foe - 1), foeOf = s => s.play?.k === 'guard' ? s.play.foe : s.rec.nights ? s.foe : hem(s, Math.max(s.foe, match(s)));
+  const tide = (s, won) => hem(s, won ? Math.max(s.play.foe + .5, match(s)) : s.play.foe - 1), foeOf = s => s.play?.k === 'guard' ? s.play.foe : hem(s, Math.max(s.foe, match(s) - (s.rec.nights ? 1 + s.lost : 0))); // lost: 내리 못 지킨 밤. 지킴이가 갑자기 세져도 한 단계 넘게는 싱거워지지 않고, 못 지킬수록 더 봐준다
   const WAGE = .5, wage = b => Math.round(LV[Math.min(MAX, b + 4)].sell * WAGE), NIGHT_GOLD = 5; // 떼 하나를 막고 받는 냥. 지켜 내면 목표만큼 한 번 더. 다섯째 밤마다 금 하나
   // 지켜 낸 밤의 도깨비불: 가마에 놓인 그릇의 확정 칸을 EMBER칸 채운다. 넘치면 바로 위 단계로 간다
   // flame: 불이 닿은 곳의 바로 위 단계. 그릇이 거기까지 오를 때까지 화면이 '도깨비불 덕분'이라고 말한다. ember: 그릇이 없어 아직 못 쓴 불. 새 그릇이 시작하는 단계부터 채운다
@@ -734,7 +734,7 @@ const Engine = (() => {
     guard(s, { id, waves }) {
       if (s.play?.k !== 'guard' || s.play.id !== id || !(Number.isInteger(waves) && waves >= 0 && waves < 1000)) return null;
       const { n, b, goal } = s.play, won = waves >= goal, coins = wage(b) * (waves + (won ? goal : 0)), gold = won && n % NIGHT_GOLD === 0 ? 1 : 0, rec = waves > s.rec.wave;
-      s.coins += coins; s.gold += gold; s.rec.nights++; s.rec.wave = Math.max(s.rec.wave, waves); if (won) s.rec.kept++; s.foe = tide(s, won); const ember = won ? stoke(s) : 0; s.eve = 0; s.play = null;
+      s.coins += coins; s.gold += gold; s.rec.nights++; s.rec.wave = Math.max(s.rec.wave, waves); if (won) s.rec.kept++; s.foe = tide(s, won); s.lost = won ? 0 : Math.min(9, s.lost + 1); const ember = won ? stoke(s) : 0; s.eve = 0; s.play = null;
       return { type: 'guard', n, waves, goal, won, coins, gold, ember, rec };
     },
     // 밤가마: 전시한 작품을 하룻밤 두면 등급이 한 단계 오른다(보물까지). 늦게 와도 그대로 있다.
@@ -911,7 +911,7 @@ const Engine = (() => {
       // 밤이 없던 때의 저장: 전시한 작품이 첫 지킴이가 되고, 모자라면 집에 놓인 작품이 선다. 첫 밤은 그 지킴이들에 걸맞은 떼로 시작한다.
       const line = a => a.sort((x, y) => tall(y) - tall(x)), old1 = !Array.isArray(s.guards), pl = s.play;
       o.guards = (old1 ? [...line(o.gallery.map(g => piece([g.lv, g.form, g.grade, g.skin])).filter(Boolean)), ...line(town.flatMap(h => [...h.g, h.top]).filter(Boolean).filter(w => !o.gallery.some(g => g.lv === w[0] && g.form === w[1])))].map(g => [...g]) : line(s.guards.map(piece).filter(Boolean))).slice(0, seats(o)); line(o.guards);
-      o.rec = nums(f.rec, s.rec); o.eve = s.eve === 1 ? 1 : 0; o.foe = num(s.foe) && s.foe <= MAX ? s.foe : 0; o.ember = int(s.ember, 1e6); o.flame = int(s.flame, MAX);
+      o.rec = nums(f.rec, s.rec); o.eve = s.eve === 1 ? 1 : 0; o.foe = num(s.foe) && s.foe <= MAX ? s.foe : 0; o.ember = int(s.ember, 1e6); o.flame = int(s.flame, MAX); o.lost = int(s.lost, 9);
       o.play = pl && pl.k === (o.eve ? 'guard' : 'duel') && num(pl.id) && num(pl.seed) && pl.n > 0 && Number.isInteger(pl.n) ? { k: pl.k, id: pl.id, seed: pl.seed >>> 0, b: int(pl.b, MAX), cap: int(pl.cap, MAX) || MAX, n: pl.n, goal: pl.k === 'guard' ? int(pl.goal, 8) || 8 : 0, foe: num(pl.foe) && pl.foe <= MAX ? pl.foe : 0 } : null;
       o.thread = THREAD[s.thread] && o.threads >> s.thread & 1 ? s.thread : 0;
       return { ...f, ...o };

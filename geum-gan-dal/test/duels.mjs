@@ -37,7 +37,7 @@ const HANDS = {
 // 챙기는 때: 다음을 이길 어림 x 새 작품이 잃을 몫보다 작으면 챙긴다
 const greedy = s => { const p = R.ahead(s, () => .5), won = s.won, lose = Engine.fee(Engine.spoil(won, true).taken), next = Engine.LV[Math.min(30, s.b + 1 + Math.min(s.n, 21, roof(s) - 6) + 3)].sell * 1.24; return p * next < (1 - p) * lose; };
 const mean = a => a.reduce((x, y) => x + y, 0) / a.length, q = (a, p) => [...a].sort((x, y) => x - y)[Math.min(a.length - 1, Math.floor(a.length * p))];
-const TOP = +process.argv[3] || 14, B = Math.max(TOP / 3 | 0, TOP - 8), CAP = Math.max(10, TOP + 1); // index.html의 skill과 roof
+const TOP = +process.argv[3] || 14, B = Math.max(TOP / 3 | 0, TOP - 8), CAP = Math.max(10, TOP); // index.html의 skill과 roof
 if (process.argv[2] === 'pool') {
   const h = HANDS['60%에서 멈추는 손'](rng(7)); h.bank = greedy;
   writeFileSync(at('test/duels.json'), JSON.stringify(Array.from({ length: 400 }, (_, i) => { const { s, lost } = play(i * 104729 + 3, B, h, false, CAP); return { won: s.won.map(g => [g[0] - B, g[2]]), lost, n: s.n }; })));

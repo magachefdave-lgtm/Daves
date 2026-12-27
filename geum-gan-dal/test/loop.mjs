@@ -31,10 +31,10 @@ const REDRAW = .5; // 비법을 다시 뽑는 광고를 누를 확률: 다른 �
 // 깨진 그릇이 자기 최고 기록에서 몇 단계 아래인가에 따라, 금이 모자랄 때 살 마음이 드는 확률(가정). +8보다 낮으면 3분의 1
 const want = (lv, top) => EAGER * ([.55, .5, .35, .25, .15, .08][top - lv] ?? .03) * (lv < 8 ? .3 : 1);
 // 하룻밤(맞굽기와 지키기). 맞굽기는 60%에서 멈추고 알맞을 때 챙기는 손으로 진짜 규칙을 돌린 결과(딴 작품의 단계와 등급, 졌는가)를 미리 뽑아 두고 하나씩 꺼내 쓴다. 다시 뽑기: node test/duels.mjs pool
-// 지키기는 지킴이 힘의 합과 떼의 세기로 어림한다. 보통 손으로 932밤을 돌려 맞춘 곡선이다(test/nights.mjs의 손과 규칙). NIGHT=하는 시간 가운데 하룻밤에 쓰는 몫(가정). 0이면 하룻밤이 없던 판처럼 잰다.
+// 지키기는 지킴이 힘의 합(작품 단계로 잰 것)과 떼의 세기로 어림한다. 보통 손으로 밤 수천 판을 돌려 맞춘 곡선이다(test/nights.mjs의 손과 규칙). NIGHT=하는 시간 가운데 하룻밤에 쓰는 몫(가정). 0이면 하룻밤이 없던 판처럼 잰다.
 const NIGHT = +(process.env.NIGHT ?? .5), DUELS = JSON.parse(readFileSync(new URL('./duels.json', import.meta.url), 'utf8'));
-export const force = (s, b) => Math.log(s.guards.reduce((a, g) => a + 2.3 ** Math.max(1, g[0] - b) * (1 + .15 * g[2]), 4)) / Math.log(2.3); // 단계로 잰 힘. 4: 빈손이어도 밤에 구워서 버틴다
-export const holds = (s, b, foe, goal) => 1 / (1 + Math.exp(-(force(s, b) - 2 * Math.max(-1, Math.min(6, foe - b)) - 5.6 + 1.2 * (8 - goal))));
+export const force = (s, b) => Math.log(s.guards.reduce((a, g) => a + 2.3 ** g[0] * (1 + .15 * g[2]), 70 * 2.3 ** b)) / Math.log(2.3); // 70: 빈손이어도 밤에 구워서 바닥보다 다섯 단계 위의 힘만큼 버틴다
+export const holds = (s, b, foe, goal) => 1 / (1 + Math.exp(-2.2 * (force(s, b) - b - Math.max(-1, Math.min(6, foe - b)) - 1.5 - .6 * goal)));
 const date = d => new Date(Date.UTC(2027, 0, 1 + d)).toISOString().slice(0, 10);
 
 // 한 사람이 days일 동안 매일 한다. 그만두는 것은 뒤에서 따로 셈한다. 돌려주는 log의 하루에는 번 돈과 광고, 새로 본 작품, 잃은 것, 닿은 단계가 들어 있다.
