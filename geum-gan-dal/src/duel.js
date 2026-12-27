@@ -134,7 +134,7 @@ Games.duel = (() => {
     const yell = (t, color, size = 36, sub = '', life = .95) => { shout = { t, color, size, sub, life, at: clock }; };
     const teach = (key, t) => { if (told[key]) return; learn(key); tip = t; paint(); };
     // 화면이나 단추의 뜻이 바뀌면, 이어지던 연타는 손이 잠깐 쉴 때까지 받지 않는다. 1.5초가 지나면 화면을 보고 누른 것이므로 늘 받는다
-    // 화면이 바뀌기 전부터 같은 자리를 이어 누르던 손(stuck)은 작품을 거는 단추와 끝내는 단추를 누르지 못한다(단추가 깜빡인다). 1.5초 쉬거나, 다른 자리를 누르거나, 화면이 바뀌고 2.5초가 지나면 풀린다
+    // 화면이 바뀌기 전부터 같은 자리를 이어 누르던 손(stuck)은 작품을 걸거나 판을 끝내거나 하나뿐인 잇기를 쓰는 단추를 누르지 못한다(단추가 깜빡인다). 1.5초 쉬거나, 다른 자리를 누르거나, 화면이 바뀌고 2.5초가 지나면 풀린다
     let rest = 0, opened = 0, downAt = -1e9, deaf = false, stuck = false, from = 0, px = 0, py = 0; const hush = ms => { rest = ms; deaf = true; opened = performance.now(); };
     root.addEventListener('pointerdown', e => { const t = performance.now(), gap = t - downAt; downAt = t; if (gap >= 1500 || Math.hypot(e.clientX - px, e.clientY - py) > 40) from = t; px = e.clientX; py = e.clientY; stuck = from < opened && t - opened < 2500; if (t - opened >= 1500 || t - opened >= 300 && gap >= rest) rest = 0; deaf = rest > 0; }, true);
 
@@ -333,7 +333,7 @@ Games.duel = (() => {
     const chances = () => { const row = o => Object.values(o).map(v => `${v.name} ${Math.round(v.w / Object.values(o).reduce((a, b) => a + b.w, 0) * 100)}%`).join(', '); k.ask('무엇이 얼마나 나오나', `<p>첫 칸은 도구, 둘째 칸은 비법, 셋째 칸은 반반이다.</p><p><b>도구</b><br>${row(TOOLS)}</p><p><b>비법</b><br>${row(ARTS)}</p><p><b>이긴 작품의 등급</b><br>${GRADE.map(g => `${g.name} ${g.p}%`).join(', ')}${has(s, 'hand') ? `<br>큰손으로 ${has(s, 'hand')}단계 더 좋게` : ''}</p>`, [['알겠다']]); };
     const quick = () => { if (mode === 'solo' && todo.length) { const t = todo.shift(); clock = Math.max(clock, t.t); t.f(); } else if (cut) cut = null; };
     const press = b => {
-      const { a, t, p, d } = b.dataset; if (deaf) return; if (stuck && (a === 'on' || a === 'lose')) return void b.animate([{ opacity: .3 }, { opacity: 1 }], 500); if (t != null) return doTool(+t); if (a === 'bake') return doBake(); if (a === 'stop') return doStop(); if (a === 'fast') return quick();
+      const { a, t, p, d } = b.dataset; if (stuck && ['on', 'lose', 'mend'].includes(a)) return void b.animate([{ opacity: .3 }, { opacity: 1 }], 500); if (deaf) return; if (t != null) return doTool(+t); if (a === 'bake') return doBake(); if (a === 'stop') return doStop(); if (a === 'fast') return quick();
       if (p != null) return take1(+p); if (d != null) return take1(drop, +d); if (a === 'mend') return doMend(); if (a === 'next' || a === 'leave') { snd.tap(); return host[a](); } if (a === 'lose') { if (mode === 'last' || mode === 'broke') { snd.tap(); finish(); } return; }
       if (a === 'cash') return mode === 'bet' && finish(true); if (a === 'on' && mode === 'bet') { s.phase = 'pick'; drop = -1; save(); snd.drum(); go('pick'); } if (a === 'back') { drop = -1; go('pick'); } if (a === 'bag') chances();
     };
