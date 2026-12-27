@@ -235,6 +235,7 @@ dl{margin:0;display:grid;grid-template-columns:1fr auto;gap:8px 16px}dd{margin:0
 @media (min-width:700px) and (min-height:900px) and (orientation:portrait){header,#panel,#goal,#sign,#foot,dialog{zoom:1.5}#goal{--h:100px}#pay .ic,.chip .ic{zoom:.6667;width:calc(var(--px)*16);height:calc(var(--px)*16)}#foot{max-width:none}#tags button{font-size:18px}dialog{max-height:60dvh}#cry b{font-size:72px}} /* 세로로 든 태블릿 */
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important}#pop.on,#cry:is(.up,.stay,.saved,.break){animation:hold 1.5s!important}}
 </style>
+<style id="play"></style>
 </head>
 <body>
 <main id="app">
@@ -275,7 +276,9 @@ dl{margin:0;display:grid;grid-template-columns:1fr auto;gap:8px 16px}dd{margin:0
     <div id="view"></div>
     <div id="foot"><div id="plot" class="fr" role="status"></div><button class="main" id="walk" type="button"></button><button class="btn" id="day" type="button" hidden></button></div>
   </section>
+  <section id="mode" aria-label="하룻밤" hidden><div id="bar"><button class="chip" id="back" type="button"><b>마을</b></button><span class="more" style="display:contents"></span><span class="sp"></span><button class="chip" id="mute" type="button"><b></b></button></div></section>
 </main>
+<dialog id="modal"></dialog>
 <div id="lock" hidden><p class="big" style="margin:0">다른 창이나 기기에서<br>이어서 하고 있습니다</p><button class="btn on" id="take" type="button">여기서 이어하기</button></div>
 <dialog id="dlg" aria-labelledby="dt"><div id="dhead"><h2 id="dt" tabindex="-1" autofocus></h2><button id="dx" type="button">닫기</button></div><div id="dbody"></div></dialog>
 <script id="engine">
@@ -326,7 +329,7 @@ const Engine = (() => {
   ];
   const rule = s => s.mod || BOON[s.boon] || {}; // 지금 굽는 자리의 규칙. 오늘의 가마에는 그날의 규칙만 쓴다
   // 마을: 부탁 셋을 들어주고 넷째 단계의 작품을 전시하면 집 한 채가 선다. 건넨 작품은 그 집에서 쓰인다. 여섯 채가 +3에서 +30까지 이어진다.
-  const HOUSE = 6, GIFT = 3, NEWS = 4; // NEWS: '새로 생긴 것'의 판 번호
+  const HOUSE = 6, GIFT = 3, NEWS = 5; // NEWS: '새로 생긴 것'의 판 번호
   // 부탁은 지금 짓는 집의 다음 재료 하나다. 이 단계 이상이면 무엇이든 되고, 건넬 때까지 바뀌지 않는다. 사례는 부탁한 단계 평작 값의 TIP배이고, 셋째 부탁에는 금도 준다. 집이 서면 금을 더 준다.
   const ASK = [[3, 5, 7, 10], [8, 10, 11, 13], [12, 13, 14, 16], [15, 16, 18, 20], [19, 21, 22, 25], [24, 26, 28, 30]], TIP = .5, ASK_GOLD = 2, HOUSE_GOLD = 5;
   // 다 지은 집은 가마 일을 하나씩 돕는다(집과 같은 차례). 오늘의 가마에는 쓰지 않는다.
@@ -434,12 +437,14 @@ const Engine = (() => {
   // run: 지난 전시 뒤로 한 일. 전시하면 그 작품의 기록이 된다
   const newRun = () => ({ ms: 0, fires: 0, breaks: 0, fixes: 0, adFixes: 0, goldUsed: 0, sold: 0, gift: 0 });
   const newPot = (lv = 0, form = 0, skin = 0) => ({ lv, form, skin, grade: 0, base: lv, broken: false, seams: [], crack: 0 });
+  const newRec = () => ({ duels: 0, wins: 0, nights: 0, kept: 0, wave: 0 }); // 맞굽기 판 수와 최고 연승, 치른 밤과 지켜 낸 밤의 수, 한 밤에 가장 많이 막은 떼
   const newDate = d => ({ d, ads: 0, won: 0, draw: 0, fix: 0, show: 0 }); // 하루에 한 일: 광고, 결제, 비법 다시 뽑기, 광고로 붙이기, 전시
   const create = seed => ({
     v: 1, rev: 0, coins: START.coins, gold: START.gold, rng: seed >>> 0,
     pot: newPot(), feel: LV.map(() => 0), cover: false, run: newRun(),
     gallery: [], book: LV.map(() => 0), bag: LV.map(() => 0), skins: Array(LV.length * 9).fill(0), marks: Array(LV.length * 9).fill(0), at: false, daily: null, past: null, paid: '', medals: [0, 0, 0], did: [], days: 0, dayBest: 0, nick: null, day: newDate(''), bought: {}, total: { won: 0, ads: 0, ms: 0, fires: 0, breaks: 0, fixes: 0 },
     boon: 0, offer: [], show: 0, served: 0, town: [], deal: (seed ^ 0x5BD1E995) >>> 0, shards: 0, night: null, aired: '', news: NEWS, told: false, threads: 1, thread: 0, rows: 0, want: 0,
+    guards: [], eve: 0, nth: 0, play: null, rec: newRec(),
   });
 
   // mulberry32. 상태를 저장에 함께 넣어, 껐다 켜도 결과를 다시 뽑을 수 없다.
@@ -509,6 +514,19 @@ const Engine = (() => {
     if (top) h.top = [lv, form, grade, skin]; else h.g.push([lv, form, grade, skin]);
     s.town[at] = h; const done = built(h); if (done) s.gold += HOUSE_GOLD; return { at, step: h.g.length, done };
   };
+  // 하룻밤: 초저녁(eve 0)에는 도깨비와 맞굽기로 작품을 따내고, 깊은 밤(eve 1)에는 지킴이들이 도깨비 떼를 막는다. 번 냥으로 굽고 짓다가 다음 날로 간다. 기다리는 시간은 없다.
+  // 지킴이(guards): 맞굽기로 따냈거나, 전시했거나, 가마에서 바로 세운 작품 가운데 가장 높은 것들. 자리는 둘에서 시작해 집이 한 채 설 때마다 하나 는다. 작품은 town과 같은 [단계, 모양, 등급, 모습]
+  const seats = s => 2 + s.town.filter(built).length, tall = g => g[0] * 10 + g[2], fee = g => Math.round(LV[g[0]].sell * GRADE[g[2]].x);
+  const enlist = (s, g) => { s.guards = [...s.guards, g].sort((a, b) => tall(b) - tall(a)).slice(0, seats(s)); return s.guards.includes(g); }; // 자리가 다 찼으면 가장 낮은 것이 물러난다
+  const held = s => [s.pot.lv, s.pot.form, s.pot.grade, s.pot.skin];
+  const canPost = s => !s.mod && !s.pot.broken && s.pot.lv > s.pot.base && (s.guards.length < seats(s) || tall(held(s)) > tall(s.guards.at(-1)));
+  // 맞굽기의 바닥(den)은 최고 기록보다 한참 아래라, 여러 번 이어 이겨야 기록 가까운 작품을 따낸다. 기록을 올리는 것은 가마의 일이다.
+  const DEN = 12, den = s => Math.max(0, top(s) - DEN);
+  // foe: n번째 밤에 오는 떼의 세기. 작품 단계로 재고, 지키는 이의 솜씨가 이보다 높으면 그만큼 쉽다. goal: 이만큼 막으면 마을을 지킨 것. 처음 몇 밤은 짧다
+  const foe = n => n < 4 ? 0 : Math.round(220 * (1 - Math.exp((3 - n) / 70))) / 10, goalOf = s => Math.min(8, 3 + s.rec.kept);
+  const WAGE = .5, wage = b => Math.round(LV[Math.min(MAX, b + 4)].sell * WAGE), NIGHT_GOLD = 5; // 떼 하나를 막고 받는 냥. 지켜 내면 목표만큼 한 번 더. 다섯째 밤마다 금 하나
+  const spoil = (won, lost) => { const best = lost && won.length ? won.reduce((a, g) => fee(g) >= fee(a) ? g : a) : null; return { taken: best, kept: won.filter(g => g !== best) }; }; // 지면 가장 값진 작품을 도깨비가 가져간다
+
   // 새 그릇을 빚는다. 높은 곳에서 시작하면 아래 단계의 작품을 볼 일이 없으므로, 지나친 단계에서 못 본 것 하나를 도감에 담아 준다.
   const restart = s => {
     const lv = s.mod ? s.mod.base || 0 : skill(s), f = pick(s, lv); s.pot = newPot(lv, f, dress(s, lv, f)); s.cover = false; if (s.mod) return null;
@@ -532,6 +550,10 @@ const Engine = (() => {
   const mend = s => { s.run.fixes++; s.total.fixes++; s.pot = { ...s.pot, crack: 0, broken: false, seams: [...s.pot.seams, { g: 1 + s.thread, c: s.pot.crack }] }; };
   // 갑발을 씌울 수 있는가: 내 가마에서는 금으로, 오늘의 가마에서는 그날 받은 셋으로
   const canCover = s => !s.pot.broken && !sure(s) && rate(s, s.pot.lv).brk > 0 && (s.mod ? s.caps > 0 : LV[s.pot.lv].cover > 0 && s.gold >= LV[s.pot.lv].cover);
+  // 저장이나 화면에서 건너온 작품 하나를 바르게. 말이 안 되면 null
+  const piece = p => { const ok = (x, max) => Number.isInteger(x) && x >= 0 && x <= max ? x : 0; return Array.isArray(p) && Number.isInteger(p[0]) && p[0] > 0 && LV[p[0]] ? [p[0], ok(p[1], 8), ok(p[2], GRADE.length - 1), ok(p[3], SKIN.length - 1)] : null; };
+  // 작품을 도감에 담는다. 처음 본 것이면 참
+  const note1 = (s, [lv, form, grade, skin]) => { const i = lv * 9 + form, is = !seen(s, lv, form); s.book[lv] |= 1 << form; s.skins[i] |= 1 << skin; s.marks[i] = Math.max(s.marks[i], grade); return is; };
   // 모든 행동은 조건을 스스로 검사하고, 안 되면 null을 돌려준다(두 번 눌러도 안전).
   const acts = {
     fire(s) {
@@ -591,12 +613,37 @@ const Engine = (() => {
       Object.assign(s, { boon, offer: [] }); const extra = restart(s);
       return { type: 'start', extra };
     },
+    // 가마의 그릇을 지킴이로 세우고 새로 빚는다
+    post(s) { if (!canPost(s)) return null; const piece = held(s), was = s.guards.length === seats(s) ? s.guards.at(-1) : null; enlist(s, piece); s.run.sold++; const extra = restart(s); return { type: 'post', piece, was, extra }; },
+    // 맞굽기나 지키기 한 판을 연다. 난수의 씨앗을 저장에 적어, 껐다 켜도 같은 판이다.
+    begin(s, { k }) {
+      if (s.play || k !== (s.eve ? 'guard' : 'duel')) return null;
+      s.play = { k, id: s.rev + 1, seed: Math.floor(deal(s) * 4294967296), b: s.eve ? skill(s) : den(s), n: s.eve ? s.nth + 1 : s.rec.duels + 1, goal: s.eve ? goalOf(s) : 0 };
+      return { type: 'begin' };
+    },
+    // 맞굽기를 마친다. won: 이겨서 따낸 작품들. 지킴이가 되지 못한 것은 값을 받고 판다. 판 번호(id)가 맞아야 해서 두 번 받을 수 없다.
+    duel(s, { id, won, lost }) {
+      if (s.play?.k !== 'duel' || s.play.id !== id || !Array.isArray(won) || won.length > 99) return null;
+      const all = won.map(piece); if (all.includes(null)) return null;
+      const { taken, kept } = spoil(all, lost), was = s.guards; for (const g of kept) enlist(s, g);
+      const joined = s.guards.filter(g => kept.includes(g)), sold = kept.filter(g => !joined.includes(g)), coins = sold.reduce((a, g) => a + fee(g), 0), fresh = kept.filter(g => note1(s, g)), rec = all.length > s.rec.wins;
+      s.coins += coins; s.rec.duels++; s.rec.wins = Math.max(s.rec.wins, all.length); s.eve = 1; s.play = null;
+      return { type: 'duel', wins: all.length, taken, joined, left: was.filter(g => !s.guards.includes(g)), sold, coins, fresh, rec };
+    },
+    // 밤을 마친다. waves: 막아 낸 떼. 못 지켜도 막은 만큼 받고, 같은 밤이 다시 온다.
+    guard(s, { id, waves }) {
+      if (s.play?.k !== 'guard' || s.play.id !== id || !(Number.isInteger(waves) && waves >= 0 && waves < 1000)) return null;
+      const { n, b, goal } = s.play, won = waves >= goal, coins = wage(b) * (waves + (won ? goal : 0)), gold = won && n % NIGHT_GOLD === 0 ? 1 : 0, rec = waves > s.rec.wave;
+      s.coins += coins; s.gold += gold; s.rec.nights++; s.rec.wave = Math.max(s.rec.wave, waves); if (won) { s.rec.kept++; s.nth = Math.max(s.nth, n); } s.eve = 0; s.play = null;
+      return { type: 'guard', n, waves, goal, won, coins, gold, rec };
+    },
     // 밤가마: 전시한 작품을 하룻밤 두면 등급이 한 단계 오른다(보물까지). 늦게 와도 그대로 있다.
     morning(s, { today }) {
       if (today && s.night?.d > today) { s.night.d = today; return { type: 'early' }; } // 앞서 가던 기기 시계로 맡긴 작품
       if (!s.night || !(today > s.night.d) || s.aired === today) return null; // 날짜를 오가며 같은 날 두 번 열 수 없다
       s.aired = today;
       const g = s.gallery.find(g => g.at === s.night.at && g.grade < 3), i = g && g.lv * 9 + g.form; s.night = null;
+      const w = g && s.guards.find(w => w[0] === g.lv && w[1] === g.form && w[2] === g.grade && w[3] === g.skin); if (w) w[2]++; // 지킴이로 서 있는 같은 작품도 함께 오른다
       if (g) { g.worth = Math.round(g.worth * GRADE[g.grade + 1].x / GRADE[g.grade].x); g.grade++; s.marks[i] = Math.max(s.marks[i], g.grade); }
       return { type: 'morning', piece: g };
     },
@@ -605,12 +652,12 @@ const Engine = (() => {
       rollDay(s, day); // day: 기기 날짜(하루 한도), today: 한국 날짜(밤가마)
       const { sold, gift, ...run } = s.run, lv = s.pot.lv, piece = { lv, form: s.pot.form, skin: s.pot.skin, grade: s.pot.grade, seams: s.pot.seams, worth: price(s), at: now, ...run };
       if (s.gallery.length >= SHELF) { const low = s.gallery.filter(g => g.at !== s.night?.at).reduce((a, b) => b.worth < a.worth ? b : a); s.gallery = s.gallery.filter(g => g !== low); } // shortcut: 100점까지만 보관하고 가장 값싼 것을 내린다. 더 필요하면 저장을 나눈다
-      s.gallery = [...s.gallery, piece];
+      s.gallery = [...s.gallery, piece]; const joined = enlist(s, held(s));
       if (!s.night && piece.grade < 3) s.night = { d: today, at: now };
       const { first, fresh, gold } = honor(s, day), town = raise(s, true); s.day.show++;
       s.show |= 1 << lv; s.gold += gold; s.boon = 0; s.offer = []; draw(s);
       s.run = newRun(); s.pot = newPot(); s.cover = false; // 새 그릇은 비법을 고른 뒤(start)에 빚는다
-      return { type: 'exhibit', piece, first, fresh, gold, town };
+      return { type: 'exhibit', piece, first, fresh, gold, town, joined };
     },
     cover(s) {
       if (!s.cover && !canCover(s)) return null;
@@ -746,8 +793,8 @@ const Engine = (() => {
       if (daily) { if (num(s.daily.run?.ms)) daily.run.ms = s.daily.run.ms; daily.cover = s.daily.cover === true && !daily.done && !daily.pot.broken && daily.caps > 0; }
       const old = s.past ? replay(String(s.past.d), String(s.past.log)) : null, past = old?.done ? { d: old.d, log: old.log, coins: old.coins } : null;
       // 집은 차례로 선다. 덜 지은 집은 맨 뒤 한 채뿐이라, 읽지 못한 집부터는 버린다.
-      const gift = p => Array.isArray(p) && Number.isInteger(p[0]) && p[0] > 0 && LV[p[0]] ? [p[0], form(p[1]), grade(p[2]), skin(p[3])] : null, town = [];
-      for (const h of Array.isArray(s.town) ? s.town.slice(0, HOUSE) : []) { const q = { g: (Array.isArray(h?.g) ? h.g : []).map(gift).filter(Boolean).slice(0, GIFT), top: gift(h?.top) }; if (q.g.length || q.top) town.push(q); if (!built(q)) break; }
+      const town = [];
+      for (const h of Array.isArray(s.town) ? s.town.slice(0, HOUSE) : []) { const q = { g: (Array.isArray(h?.g) ? h.g : []).map(piece).filter(Boolean).slice(0, GIFT), top: piece(h?.top) }; if (q.g.length || q.top) town.push(q); if (!built(q)) break; }
       const total = nums(f.total, s.total); if (s.total?.fires === undefined) for (const k of ['fires', 'breaks', 'fixes']) total[k] = [...s.gallery, s.run || {}].reduce((a, g) => a + (+g[k] || 0), 0);
       const o = {
         v: 1, rev: s.rev, coins: s.coins, gold: s.gold, rng: s.rng >>> 0, pot: s.pot, gallery: s.gallery, book: s.book, town, daily, past, total,
@@ -761,11 +808,16 @@ const Engine = (() => {
         did: [...new Set([...(Array.isArray(s.did) ? s.did : []), old?.d, daily?.d])].filter(date).slice(-60), days: num(s.days) ? s.days : 0, dayBest: num(s.dayBest) ? s.dayBest : 0, nick: Array.isArray(s.nick) && s.nick.length === 3 ? s.nick.map(x => x >>> 0) : null, cover: s.cover === true && L.cover > 0 && s.gold >= L.cover, bought: { ...s.bought },
         feel: f.feel.map((_, i) => num(s.feel?.[i]) ? s.feel[i] : 0), run: nums(f.run, s.run), day: { ...nums(f.day, s.day), d: String(s.day?.d ?? '') },
       };
+      // 밤이 없던 때의 저장: 전시한 작품이 첫 지킴이가 되고, 모자라면 집에 놓인 작품이 선다. 지금 솜씨에 맞는 밤부터 시작한다.
+      const line = a => a.sort((x, y) => tall(y) - tall(x)), old1 = !Array.isArray(s.guards), pl = s.play;
+      o.guards = (old1 ? [...line(o.gallery.map(g => piece([g.lv, g.form, g.grade, g.skin])).filter(Boolean)), ...line(town.flatMap(h => [...h.g, h.top]).filter(Boolean).filter(w => !o.gallery.some(g => g.lv === w[0] && g.form === w[1])))].map(g => [...g]) : line(s.guards.map(piece).filter(Boolean))).slice(0, seats(o)); line(o.guards);
+      o.rec = nums(f.rec, s.rec); o.eve = s.eve === 1 ? 1 : 0; o.nth = int(s.nth, 1e6); if (old1) while (foe(o.nth + 2) < skill(o) && o.nth < 500) o.nth++;
+      o.play = pl && pl.k === (o.eve ? 'guard' : 'duel') && num(pl.id) && num(pl.seed) && pl.n > 0 && Number.isInteger(pl.n) ? { k: pl.k, id: pl.id, seed: pl.seed >>> 0, b: int(pl.b, MAX), n: pl.n, goal: pl.k === 'guard' ? int(pl.goal, 8) || 8 : 0 } : null;
       o.thread = THREAD[s.thread] && o.threads >> s.thread & 1 ? s.thread : 0;
       return { ...f, ...o };
     } catch { return null; }
   };
-  return { NEWS, HOUSE, GIFT, ASK, TIP, ASK_GOLD, HOUSE_GOLD, NEW_GOLD, AID, TIER, tier, aid, ask, goal, SKIN, built, PEAK, CLIMB, BOON, SHELF, SHARD, shard, scrap, THREAD, ROW, ROW_FROM, canGift, canRedraw, canStick, canCover, canShow, honor, rule, pity, quote, LV, KIND, FORMS, GRADE, grades, FIRES, CAPS, DAY_GOLD, DAY_P, prize, bots, modOf, firesOf, view, replay, PERK, PERK_AT, seen, found, perk, top, rate, GOAL, MAX, START, SEAM, SEAM_MAX, AD_FIX, AD_DROP, AD_FIX_FROM, AD_GOLD, AD_GOLD_DAY, DONE_GOLD, CAP, SKU, create, act, load, odds, price, cost, sure, skill, rand };
+  return { seats, fee, canPost, den, foe, goalOf, wage, spoil, held, NIGHT_GOLD, NEWS, HOUSE, GIFT, ASK, TIP, ASK_GOLD, HOUSE_GOLD, NEW_GOLD, AID, TIER, tier, aid, ask, goal, SKIN, built, PEAK, CLIMB, BOON, SHELF, SHARD, shard, scrap, THREAD, ROW, ROW_FROM, canGift, canRedraw, canStick, canCover, canShow, honor, rule, pity, quote, LV, KIND, FORMS, GRADE, grades, FIRES, CAPS, DAY_GOLD, DAY_P, prize, bots, modOf, firesOf, view, replay, PERK, PERK_AT, seen, found, perk, top, rate, GOAL, MAX, START, SEAM, SEAM_MAX, AD_FIX, AD_DROP, AD_FIX_FROM, AD_GOLD, AD_GOLD_DAY, DONE_GOLD, CAP, SKU, create, act, load, odds, price, cost, sure, skill, rand };
 })();
 </script>
 <script id="art">
@@ -1277,9 +1329,10 @@ const Draw = (() => {
   // 불꽃 색 단추에 쓰는 작은 불꽃: 큰 불꽃과 같은 색으로
   const flame = i => { const [p, a, b, w, h] = spots.flame, c = make(w, h), q = c.getContext('2d', { willReadFrequently: true }); q.drawImage(IMG[p], a, b, w, h, 0, 0, w, h); if (i) { const im = q.getImageData(0, 0, w, h), d = new Uint32Array(im.data.buffer); for (let j = 0; j < d.length; j++) if (d[j] >>> 24) { const l = ((d[j] & 255) * .3 + (d[j] >> 8 & 255) * .59 + (d[j] >> 16 & 255) * .11) / 255; if (l > .16) d[j] = i > 4 && l < .8 ? FLOW[(j / w | 0) / 3 % 6 | 0] : FLAME[i][Math.min(9, l * 10 | 0)]; } q.putImageData(im, 0, 0); } return `url(${c.toDataURL()})`; };
   const tint = i => i > 4 ? RAIN.slice(0, 5).map(rgb) : [rgb(TINT[i][1])];
-  return { ready, url: Works.url, small: p => bake(Works.small(p), M, M).toDataURL(), stage, land, flame, tint, poster };
+  return { put, sky, spots, IMG, wide, ready, url: Works.url, small: p => bake(Works.small(p), M, M).toDataURL(), stage, land, flame, tint, poster };
 })();
 </script>
+<script id="play"></script>
 <script>
 {
   const { BOON, THREAD, ROW, ROW_FROM, SKIN, AID, ASK, GIFT, CAPS, TIER, tier, shard, goal, top, honor, rule, pity, quote, ask, built, canGift, canRedraw, canStick, canCover, canShow } = Engine;
@@ -1384,7 +1437,7 @@ const Draw = (() => {
   let busy = false, locked = false, waiting = false, held = false, pending = null; // held: 계정의 답을 아직 못 들었다. 그 전에는 저절로 바뀌는 일(밤가마)을 미룬다
   const kept = () => disk.ok || !!vault.db || cloud.saved;
   const foldAll = () => { disarm(); onClose = after = null; $('dbody').innerHTML = ''; $('dlg').close(); }; // 창이 하려던 뒷일(광고 보상, 앞 창으로 돌아가기)까지 접는다
-  const lock = () => { locked = true; foldAll(); $('lock').hidden = false; };
+  const lock = () => { locked = true; shutMode(); foldAll(); $('lock').hidden = false; };
   // 다른 창이 더 진행했으면 이 창은 멈춘다.
   const stale = () => { if (!locked && (load(disk.read(KEY))?.rev ?? 0) > S.rev) lock(); return locked; };
   const adopt = s => {
@@ -1808,6 +1861,29 @@ const Draw = (() => {
   $('visit').onclick = guard(() => { disarm(); goHome(); $('walk').focus({ preventScroll: true }); });
   new ResizeObserver(lay).observe($('view')); addEventListener('resize', lay);
 
+  // ── 하룻밤: 초저녁의 맞굽기, 깊은 밤의 지키기 ─────────────────
+  // 놀이는 src/duel.js와 src/guard.js에 있다. 여기서는 판을 열고 닫고, 결과를 저장에 적는다. 놀이가 보는 것은 host뿐이다.
+  // host.play: { id, seed, b 바닥 단계, n 몇 번째, goal 막을 떼 }, host.guards: 지킴이, load()/save(판): 하던 판(껐다 켜도 이어진다), end(결과): 끝난 판을 적고 받은 것을 돌려준다(다른 창이 앞서 갔으면 null), leave(): 마을로(판은 남는다), next(): 끝난 뒤의 다음 걸음
+  const RUN = KEY + '.run'; let mode = null;
+  const host = (k, { ...play }) => ({
+    play, guards: S.guards.map(g => [...g]), seats: Engine.seats(S), first: k === 'duel' ? !S.rec.duels : !S.rec.nights, rec: { ...S.rec }, wage: Engine.wage(play.b), fee: Engine.fee, spoil: Engine.spoil, foe: Engine.foe(play.n),
+    load() { try { const r = JSON.parse(disk.read(RUN)); return r?.id === play.id && r.k === k ? r.s : null; } catch { return null; } },
+    save(s) { if (!locked && S.play?.id === play.id) try { localStorage.setItem(RUN, JSON.stringify({ id: play.id, k, s })); } catch { /* 저장이 막힌 창: 이번 판만 이어지지 않는다 */ } },
+    end(r) { const ev = go(k, { ...r, id: play.id }); if (ev) try { localStorage.removeItem(RUN); } catch { /* 없으면 그만 */ } return ev; },
+    leave() { shutMode(); goHome(); }, next() { shutMode(); k === 'duel' && S.eve ? openMode() : goHome(); },
+  });
+  const turnOf = () => S.eve ? 'guard' : 'duel';
+  const openMode = () => {
+    const k = turnOf(); if (mode || locked || T.mod || !(S.play || go('begin', { k }))) return;
+    leaveTown(); disarm(); endCry(); mode = k; stage.off = true; $('mode').hidden = false; $('panel').inert = $('goal').inert = true; Kit.snd.on = snd.on; mute();
+    $('bar').querySelector('.more').innerHTML = ''; const at = document.createElement('section'); at.className = 'play'; $('mode').prepend(at);
+    Games[k].start({ ...Kit, root: at, slot: $('bar').querySelector('.more'), id: k }, host(k, S.play));
+  };
+  const shutMode = () => { if (!mode) return; const k = mode; mode = null; Games[k].stop(); Kit.shut(); $('mode').querySelector('.play')?.remove(); $('mode').hidden = true; stage.off = false; $('panel').inert = $('goal').inert = false; render(); };
+  const mute = () => { $('mute').firstChild.textContent = snd.on ? '소리' : '무음'; $('mute').setAttribute('aria-pressed', !snd.on); };
+  $('mute').onclick = () => { snd.on = Kit.snd.on = !snd.on; try { localStorage.setItem(KEY + '.mute', snd.on ? '0' : '1'); } catch { /* 저장 불가 */ } mute(); if (snd.on) snd.coin(); };
+  $('back').onclick = () => { snd.log(1, 1); shutMode(); goHome(); };
+
   // ── 창 ───────────────────────────────────────────────
   const dlg = $('dlg'); let onClose = null;
   const open = (title, html, closed) => {
@@ -2108,7 +2184,7 @@ const Draw = (() => {
     dawn();
     cloud.start();
     // 시험에서 상태를 읽을 때만 쓴다.
-    window.__game = { get state() { return S; }, get busy() { return busy; }, stage, land, skip() { const f = $('town').dataset.kind === 'near' && after; S.told = true; leaveTown(); if (f && f !== leaveTown) f(); } }; // skip: 시험에서 마을 화면을 건너뛸 때 쓴다
+    window.__game = { get state() { return S; }, get mode() { return mode; }, get busy() { return busy; }, stage, land, night: () => openMode(), skip() { const f = $('town').dataset.kind === 'near' && after; S.told = true; leaveTown(); if (f && f !== leaveTown) f(); } }; // skip: 시험에서 마을 화면을 건너뛸 때 쓴다
   });
 }
 </script>

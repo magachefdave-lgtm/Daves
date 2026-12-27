@@ -1,0 +1,32 @@
+/* 도깨비 떼 막기 */
+.guard>canvas{touch-action:none}
+.guard .foot{position:absolute;z-index:2;inset:auto 0 0;padding:6px max(8px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 8px) max(8px,env(safe-area-inset-left));background:#241a33;border-top:3px solid #140e1f;box-shadow:inset 0 3px #46345c}
+.guard .line{display:flex;align-items:center;gap:6px;height:46px;max-width:460px;margin:0 auto}
+.guard .coin{display:flex;align-items:center;gap:4px;flex:none;min-width:66px;font-size:24px;line-height:1;color:var(--gold)}
+.guard .say{flex:1;font:12px/1.3 var(--display);overflow:hidden}.guard .say>b,.guard .say>small{display:block;font-size:12px;line-height:1.2}
+.guard .sell,.guard .dare{flex:none;min-height:46px;min-width:66px;padding:2px 6px 4px;font:700 12px/1.25 var(--display);--s:var(--red)}.guard .dare{font-size:15px}.guard .dare small{white-space:nowrap}
+/* 노리는 전설: 세 빛깔 가운데 무엇이 모자란가 */
+.guard .goal{flex:1;display:flex;align-items:center;gap:6px;height:46px;text-align:left;font:12px/1.25 var(--display);color:var(--dust)}.guard .goal b{color:var(--cream)}
+.guard .set{display:flex;gap:2px;flex:none}
+.pic{display:inline-block;flex:none;width:32px;height:36px;padding-bottom:1px;border:1px solid #46345c;border-bottom:4px solid var(--c);background:#1b1426;image-rendering:pixelated;object-fit:cover;vertical-align:middle}
+i.pic{font:700 15px/30px var(--display);text-align:center;color:var(--c);border-color:var(--c);border-style:dashed;border-bottom-style:solid;opacity:.75}
+.guard .goal.close i.pic{opacity:1;animation:want 1s steps(2) infinite}@keyframes want{50%{background:#46345c}}
+.guard .goal.on{--s:var(--gold9);border:1px solid transparent;border-image:var(--s) 80 fill/calc(var(--px)*8) stretch;padding:0 6px;justify-content:center;animation:ready .5s steps(2) infinite}.guard .goal.on b{font-size:15px;color:var(--ink)}.guard .goal.on .pic{width:26px;height:30px;border-color:var(--ink);border-bottom-color:var(--c)}
+@keyframes ready{50%{filter:brightness(1.25)}}
+.guard .odds{display:flex;justify-content:center;gap:12px;height:18px;font:12px/18px var(--display);white-space:nowrap}
+.guard .keys{display:grid;grid-template-columns:1fr 1.25fr 1fr;gap:6px;max-width:460px;margin:0 auto}
+.guard .keys button{padding-left:2px;padding-right:2px;font:700 15px/1.2 var(--display);min-height:72px}.guard .keys .fire{font-size:24px;padding-right:calc(var(--px)*12)}
+.guard .keys small{font-size:12px;white-space:nowrap}.guard .keys .bad{color:#ffb3a6}.guard .keys i{font-style:normal}
+.guard .keys .good{--s:var(--green)} /* 마음 놓고 합쳐도 되는 짝 */
+.guard .keys .off{filter:saturate(.35) brightness(.8)}
+.guard .tip{position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);width:max-content;max-width:calc(100% - 20px);padding:6px 12px;font:14px/1.35 var(--text);text-align:center;pointer-events:none}.guard .tip b{color:var(--ink)!important}
+/* 창: 전설 고르기, 비법, 진 까닭 */
+#dlg .leg{display:grid;grid-template-columns:40px 1fr;gap:0 10px;align-items:center;text-align:left}#dlg .leg .pic{grid-row:1/3;width:40px;height:44px}#dlg .leg small{grid-column:2}
+#dlg .trio{display:flex;justify-content:center;align-items:center;gap:4px;font-size:19px}#dlg .trio b{margin-left:6px}
+#dlg .mine{display:flex;justify-content:center;align-items:center;gap:3px;margin-top:4px}#dlg .mine .pic{width:28px;height:32px}#dlg .mine b{margin-left:4px;color:var(--c)}
+#dlg .scene{display:block;margin:0 auto 6px;width:188px;height:90px;image-rendering:pixelated}
+#dlg .why{padding:8px 10px;margin-top:8px;font-size:14px;line-height:1.5}#dlg .why b{color:#8c3a12!important}
+@media(max-width:399px){.guard .coin.rich{font-size:15px;min-width:0}}
+@media(max-width:359px){.guard .keys i{display:none}.guard .goal{gap:4px;font-size:12px;line-height:1.15}.guard .set{gap:1px}.guard .goal .pic{width:26px;height:32px}.guard .coin{min-width:0;font-size:19px}.guard .odds{gap:9px}.guard .sell,.guard .dare{min-width:58px;padding:2px 2px 4px}}
+@media(prefers-reduced-motion:reduce){.guard .goal,.guard .goal i.pic{animation:none!important}}
+@media(max-height:480px){#dlg:has(.scene){width:min(600px,calc(100% - 24px));max-height:96dvh;padding:8px 16px}#dlg:has(.scene) h2{margin:0;font-size:19px}#dlg .scene{width:94px;height:45px;margin-bottom:2px}#dlg .why{margin-top:4px;padding:4px 10px}#dlg:has(.scene) button{margin-top:4px}} /* 눕힌 화면에서도 두 단추가 보이게 */

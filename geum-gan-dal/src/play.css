@@ -1,0 +1,9 @@
+/* 맞굽기와 지키기의 모양. 바탕(틀, 단추, 글꼴)은 index.html의 것을 그대로 쓴다. art/build.mjs가 index.html에 넣는다. */
+#mode{position:absolute;z-index:6;inset:0;background:#1d2350;overflow:hidden}
+#mode canvas{image-rendering:pixelated;display:block}
+.play{position:absolute;inset:0;overflow:hidden;user-select:none;-webkit-user-select:none}.play>canvas{position:absolute;left:0;top:0}
+#bar{position:absolute;z-index:5;inset:0 0 auto;display:flex;align-items:center;gap:6px;padding:calc(env(safe-area-inset-top) + 6px) max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left));pointer-events:none}#bar>*{pointer-events:auto}#bar .sp{flex:1;pointer-events:none}
+#bar button{min-width:44px;height:44px;justify-content:center}#bar b{font:15px/1 var(--text)}
+.out{text-shadow:0 2px var(--ink),2px 0 var(--ink),2px 2px var(--ink),-2px 0 var(--ink),0 -2px var(--ink)}
+#modal{--s:var(--plum);width:min(400px,calc(100% - 24px));max-height:86dvh;padding:18px 18px 16px;color:var(--cream);background:none;overflow:auto}#modal::backdrop{background:#0d0b1fb8}
+#modal h2{margin:0 0 8px;font-size:24px;line-height:1.25;text-align:center}#modal :is(.btn,.main){width:100%;margin-top:8px}#modal p{text-align:center;margin:0}
