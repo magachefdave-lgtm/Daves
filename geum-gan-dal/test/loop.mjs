@@ -30,11 +30,11 @@ const EAGER = +process.env.EAGER || 1; // 살 마음을 이만큼 곱한다. 지
 const REDRAW = .5; // 비법을 다시 뽑는 광고를 누를 확률: 다른 광고의 절반(가정)
 // 깨진 그릇이 자기 최고 기록에서 몇 단계 아래인가에 따라, 금이 모자랄 때 살 마음이 드는 확률(가정). +8보다 낮으면 3분의 1
 const want = (lv, top) => EAGER * ([.55, .5, .35, .25, .15, .08][top - lv] ?? .03) * (lv < 8 ? .3 : 1);
-// 하룻밤(맞굽기와 지키기). 맞굽기는 60%에서 멈추는 손으로 진짜 규칙을 돌린 결과(가져간 작품의 rel 단계, 졌는가)를 미리 뽑아 두고 하나씩 꺼내 쓴다. 다시 뽑기: node test/loop.mjs duels
-// 지키기는 지킴이의 힘과 떼의 세기 차이로 어림한다(test/nights.mjs로 잰 비율에 맞춘 곡선). NIGHT=하는 시간 가운데 하룻밤에 쓰는 몫(가정). 0이면 하룻밤이 없던 판처럼 잰다.
+// 하룻밤(맞굽기와 지키기). 맞굽기는 60%에서 멈추고 알맞을 때 챙기는 손으로 진짜 규칙을 돌린 결과(딴 작품의 단계와 등급, 졌는가)를 미리 뽑아 두고 하나씩 꺼내 쓴다. 다시 뽑기: node test/duels.mjs pool
+// 지키기는 지킴이 힘의 합과 떼의 세기로 어림한다. 보통 손으로 932밤을 돌려 맞춘 곡선이다(test/nights.mjs의 손과 규칙). NIGHT=하는 시간 가운데 하룻밤에 쓰는 몫(가정). 0이면 하룻밤이 없던 판처럼 잰다.
 const NIGHT = +(process.env.NIGHT ?? .5), DUELS = JSON.parse(readFileSync(new URL('./duels.json', import.meta.url), 'utf8'));
-export const force = (s, b) => Math.log(s.guards.reduce((a, g) => a + 2.3 ** Math.max(1, g[0] - b) * (1 + .15 * g[2]), 4)) / Math.log(2.3); // 지킴이 힘의 합을 단계로. 4: 빈손이어도 밤에 구워서 버틴다
-export const HOLD = { mid: 0, slope: .8 }, holds = (s, b, foe) => 1 / (1 + Math.exp(-(force(s, b) - (foe - b) - HOLD.mid) / HOLD.slope));
+export const force = (s, b) => Math.log(s.guards.reduce((a, g) => a + 2.3 ** Math.max(1, g[0] - b) * (1 + .15 * g[2]), 4)) / Math.log(2.3); // 단계로 잰 힘. 4: 빈손이어도 밤에 구워서 버틴다
+export const holds = (s, b, foe, goal) => 1 / (1 + Math.exp(-(force(s, b) - 2 * Math.max(-1, Math.min(6, foe - b)) - 5.6 + 1.2 * (8 - goal))));
 const date = d => new Date(Date.UTC(2027, 0, 1 + d)).toISOString().slice(0, 10);
 
 // 한 사람이 days일 동안 매일 한다. 그만두는 것은 뒤에서 따로 셈한다. 돌려주는 log의 하루에는 번 돈과 광고, 새로 본 작품, 잃은 것, 닿은 단계가 들어 있다.
@@ -78,13 +78,13 @@ export function life(E, K, seed, days = 90, from, first) {
     if (r() < .6 && go('enter', { today: day })) { while (!s.daily.done) play(true); go('leave'); if (d) go('prize', { d: day, rank: 1 + Math.floor(r() * 6), today: date(d + 1) }); }
     // 한 바퀴: 맞굽기 → 지키기. 번 냥은 바로 뒤의 가마에서 쓴다
     const lap = () => {
-      if (!s.play && !s.eve) go('begin', { k: 'duel' }); const { b, cap, id } = s.play, x = DUELS[Math.floor(r() * DUELS.length)], won = x.won.slice(0, 4).map(v => { let g = r() * 100, i = 0; while (i < 6 && (g -= E.GRADE[i].p) >= 0) i++; return [Math.min(cap, b + v), Math.floor(r() * 9), i, 0]; });
-      const ev = note(go('duel', { id, won, lost: x.lost && x.won.length < 5 })); D.fresh += ev.fresh.length; spend(20 + 25 * (won.length + 1)); const t0 = clock - (20 + 25 * (won.length + 1)) / 60;
-      go('begin', { k: 'guard' }); const q = s.play, ok = r() < holds(s, q.b, E.foe(q.n)), n = go('guard', { id: q.id, waves: ok ? q.goal + Math.floor(r() * 3) : Math.floor(q.goal * (.4 + .6 * r())) }); spend(30 + 15 * n.waves); D.nights = (D.nights || 0) + 1; if (n.won) { D.kept = (D.kept || 0) + 1; D.goal += .5; } dusk += clock - t0;
+      if (!s.play && !s.eve) go('begin', { k: 'duel' }); const { b, cap, id } = s.play, x = DUELS[Math.floor(r() * DUELS.length)], won = x.won.map(([v, g]) => [Math.min(cap, b + v), Math.floor(r() * 9), g, 0]);
+      const ev = note(go('duel', { id, won, lost: x.lost })); D.fresh += ev.fresh.length; spend(20 + 25 * (won.length + 1)); const t0 = clock - (20 + 25 * (won.length + 1)) / 60;
+      go('begin', { k: 'guard' }); const q = s.play, ok = r() < holds(s, q.b, q.foe, q.goal); (log.odds ||= []).push([d, q.n, q.b, q.foe, s.guards.length, ok]); const n = go('guard', { id: q.id, waves: ok ? q.goal + Math.floor(r() * 3) : Math.floor(q.goal * (.4 + .6 * r())) }); spend(30 + 15 * n.waves); D.nights = (D.nights || 0) + 1; if (n.won) { D.kept = (D.kept || 0) + 1; D.goal += .5; } dusk += clock - t0;
     };
-    const until = D.min + K.min * (.6 + .8 * r()); for (let g = 0; D.min < until && g < 4000; g++) E.foe && dusk < NIGHT * (clock - 1) ? lap() : play(false);
+    const until = D.min + K.min * (.6 + .8 * r()); for (let g = 0; D.min < until && g < 4000; g++) E.goalOf && dusk < NIGHT * (clock - 1) ? lap() : play(false);
     const c = E.THREAD.findIndex((c, i) => c.gold && !(s.threads >> i & 1)); if (s.day.d && c > 0 && s.gold >= E.THREAD[c].gold + 25 && r() < .25 && go('thread', { i: c })) { D.used += E.THREAD[c].gold; D.goal++; }
-    Object.assign(D, { gold: s.gold, coins: s.coins, top: E.top(s), nth: s.nth || 0, nights: D.nights || 0, kept: D.kept || 0, town: s.town.filter(E.built).length, book: [0, 1, 2].reduce((a, k) => a + E.found(s, k), 0) });
+    Object.assign(D, { gold: s.gold, coins: s.coins, top: E.top(s), foe: s.foe || 0, nights: D.nights || 0, kept: D.kept || 0, town: s.town.filter(E.built).length, book: [0, 1, 2].reduce((a, k) => a + E.found(s, k), 0) });
   }
   return log;
 }
@@ -139,8 +139,8 @@ export const lives = (E, N, from = 0) => KINDS.map(K => Array.from({ length: N }
 if (process.argv[1]?.endsWith('loop.mjs')) {
   const N = +process.argv[2] || 60, all = lives(engine(), N), span = [[0, 1], [1, 7], [7, 14], [14, 30], [30, 60], [60, 90]], f1 = v => Number.isFinite(v) ? v.toFixed(1) : '못 닿음';
   KINDS.forEach((K, k) => {
-    console.log(`\n${K.name}\n기간(일)   결제원/일   밤  지킴  몇째 광고/일 새도감 등급↑  목표  잃은것 금부족 쓴금  남은금 도감  집   최고  굽기  깨짐  이음  전시  팔기  재미`);
-    for (const [a, b] of span) { const m = f => avg(all[k].map(l => avg(l.slice(a, b).map(f)))); console.log(`${`${a + 1}~${b}`.padEnd(8)} ${m(D => D.won).toFixed(0).padStart(7)} ${['nights', 'kept', 'nth', 'ads', 'fresh', 'marks', 'goal', 'lost', 'short', 'used', 'gold', 'book', 'town', 'top', 'fires', 'breaks', 'fixes', 'shows', 'sold'].map(k => m(D => D[k]).toFixed(k === 'fires' || k === 'book' ? 0 : 1).padStart(5)).join(' ')} ${m(joy).toFixed(2)}`); }
+    console.log(`\n${K.name}\n기간(일)   결제원/일   밤  지킴  떼세기 광고/일 새도감 등급↑  목표  잃은것 금부족 쓴금  남은금 도감  집   최고  굽기  깨짐  이음  전시  팔기  재미`);
+    for (const [a, b] of span) { const m = f => avg(all[k].map(l => avg(l.slice(a, b).map(f)))); console.log(`${`${a + 1}~${b}`.padEnd(8)} ${m(D => D.won).toFixed(0).padStart(7)} ${['nights', 'kept', 'foe', 'ads', 'fresh', 'marks', 'goal', 'lost', 'short', 'used', 'gold', 'book', 'town', 'top', 'fires', 'breaks', 'fixes', 'shows', 'sold'].map(k => m(D => D[k]).toFixed(k === 'fires' || k === 'book' ? 0 : 1).padStart(5)).join(' ')} ${m(joy).toFixed(2)}`); }
     console.log(`닿는 날(10% / 중간 / 90%): ${[10, 13, 15, 18, 20, 23, 25, 28, 30].map(lv => `+${lv} ${[.1, .5, .9].map(p => pct(all[k].map(l => reach(l, lv)), p)).join('/')}`).join('  ')}`);
     console.log(`걸린 분(중간): ${[3, 5, 7, 8, 9, 10].map(lv => `+${lv} ${f1(pct(all[k].map(l => minute(l, lv)), .5))}`).join('  ')} | 집 ${[0, 1, 2, 3, 4, 5].map(i => f1(pct(all[k].map(l => house(l, i)), .5))).join(' / ')}`);
   });

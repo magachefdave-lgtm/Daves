@@ -29,6 +29,7 @@ i.pic{font:700 15px/30px var(--display);text-align:center;color:var(--c);border-
 #modal .trio{display:flex;justify-content:center;align-items:center;gap:4px;font-size:19px}#modal .trio b{margin-left:6px}
 #modal .mine{display:flex;justify-content:center;align-items:center;gap:3px;margin-top:4px}#modal .mine .pic{width:28px;height:32px}#modal .mine b{margin-left:4px;color:var(--c)}
 #modal .scene{display:block;margin:0 auto 6px;width:188px;height:90px;image-rendering:pixelated}
+#modal .glow{margin-top:4px;font-size:15px;color:#ffb26b}#modal .glow b{color:var(--gold)}#modal .glow i{display:inline-block;width:16px;height:16px;margin-right:5px;vertical-align:-2px;background-size:100% 100%;image-rendering:pixelated}
 #modal .why{padding:8px 10px;margin-top:8px;font-size:14px;line-height:1.5}#modal .why b{color:#8c3a12!important}
 @media(max-height:600px){#modal .scene{width:141px;height:68px}#modal .why{margin-top:6px;padding:5px 10px;line-height:1.35}#modal .hero{margin-top:4px;padding:4px 10px}}
 @media(max-width:399px){.guard .coin.rich{font-size:15px;min-width:0}}

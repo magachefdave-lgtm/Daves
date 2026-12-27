@@ -55,7 +55,7 @@ await part('두 창', async () => {
   await a.click('#take'); await wait(a); ok(await seen(a, '#town') && (await text(a, '#duty')).includes('밤 지키기') && (await S(a)).guards.length === 1, '다시 이어받으면 마을에서 다음 차례', await text(a, '#duty')); await ctx.close();
 });
 await part('예전 저장', async () => {
-  const { ctx, p } = await open(); await put(p, HOME + `s.news=4;s.gold=33;s.gallery=[${G},{...${G},lv:12,at:2}];delete s.guards;delete s.eve;delete s.nth;delete s.play;delete s.rec;`);
+  const { ctx, p } = await open(); await put(p, HOME + `s.news=4;s.gold=33;s.gallery=[${G},{...${G},lv:12,at:2}];delete s.guards;delete s.eve;delete s.foe;delete s.play;delete s.rec;`);
   const t = await text(p, '#dlg'); ok(t.includes('작품 2점') && t.includes('금 33개는 그대로') && t.includes('2점이 벌써'), '하던 사람에게 그대로인 것부터 알리고 전시한 작품이 벌써 지킴이라고 함', t); for (const [width, height] of SIZES) { await p.setViewportSize({ width, height }); await wait(p, 150); await shot(p, `새로-${width}`); ok(await js(p, () => { const b = document.querySelector('[data-ok]').getBoundingClientRect(); return b.bottom <= innerHeight && b.height >= 44 && document.querySelector('#dbody').scrollWidth <= document.querySelector('#dbody').clientWidth; }), `새로 생긴 것 창의 단추가 ${width}×${height}에서 바로 보임`); }
   await p.click('[data-ok]'); await wait(p); ok(await seen(p, '#duty') && await p.locator('#posts .post:not(.no)').count() === 2 && (await S(p)).news === await js(p, () => Engine.NEWS), '닫으면 마을과 큰 단추'); await again(p); ok(!(await seen(p, '#dlg')), '한 번만 나옴'); await ctx.close();
 });
@@ -80,7 +80,7 @@ await part('지킴이로 세우기', async () => {
 await part('네 크기의 마을', async () => {
   const { ctx, p } = await open({ reducedMotion: 'reduce', deviceScaleFactor: 2 }), H = '{g:[[8,1,0,0],[10,1,0,0],[11,1,1,0]],top:[13,1,1,0]}';
   await put(p, HOME + `s.gallery=[${G}];s.guards=[];`); await p.click('#posts'); await wait(p); ok((await text(p, '#dlg')).includes('아직 지킴이가 없습니다') && await p.locator('#shelf .no').count() === 2, '지킴이가 없을 때의 창'); await p.click('#dx');
-  for (const [n, more] of [[0, 's.eve=0;'], [3, 's.eve=1;s.nth=12;s.rec.kept=12;'], [6, `s.eve=1;s.nth=60;s.rec.kept=60;s.play={k:'guard',id:5,seed:1,b:15,n:61,goal:8};`]]) for (const [width, height] of SIZES) {
+  for (const [n, more] of [[0, 's.eve=0;'], [3, 's.eve=1;s.foe=5;s.rec.kept=12;'], [6, `s.eve=1;s.foe=23;s.rec.kept=60;s.play={k:'guard',id:5,seed:1,b:15,n:61,goal:8,foe:23};`]]) for (const [width, height] of SIZES) {
     await p.setViewportSize({ width, height }); await put(p, HOME + `s.gallery=[${G}];s.town=Array(${n}).fill(${H});s.guards=[[19,2,3,0],[15,4,1,2],[13,7,0,0],[12,2,0,0],[12,3,0,0],[11,2,0,0],[11,5,0,0],[10,2,0,0]].slice(0,${n ? 8 : 1});${more}`); await shot(p, `마을${n}-${width}`);
     const bad = await js(p, () => { const R = e => e.getBoundingClientRect(), out = [], nm = e => e.id || e.textContent, vis = e => e.getClientRects().length, all = [...document.querySelectorAll('#sign,#plot,#duty,#walk,#day,#posts,#tags button')], hit = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2;
       for (const e of all) { const r = R(e); if (!vis(e) || r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight) out.push(`${nm(e)} 안 보임`); } all.forEach((a, i) => all.slice(i + 1).forEach(b => hit(R(a), R(b)) && out.push(`${nm(a)}와 ${nm(b)} 겹침`)));

@@ -831,15 +831,16 @@ test('맞굽기: 지면 가장 값진 작품만 빼앗기고, 좋은 것은 지�
   assert.equal(E.act(s, 'duel', { id, won }).ev.taken, null); assert.equal(E.act(s, 'duel', { id, won: [[31, 0, 0, 0]] }), null); assert.equal(E.act(s, 'duel', { id, won: 'x' }), null); assert.equal(s.play.cap, 21); assert.equal(E.act(s, 'duel', { id, won: [[22, 0, 0, 0]] }), null); // 기록보다 한 단계 위까지
   assert.equal(E.act(s, 'duel', { id, won: [], lost: true }).state.eve, 1);
 });
-test('지키기: 못 지켜도 막은 만큼 냥을 받고 같은 밤이 다시 오며, 지켜 내면 다음 밤으로 가고, 다섯째 밤에만 금 하나', () => {
-  const s = open(eve({ eve: 1, nth: 4 }), 'guard'), { id, goal, b } = s.play, w = E.wage(b); assert.equal(s.play.n, 5); assert.equal(goal, 3);
-  const lose = E.act(s, 'guard', { id, waves: 2 }), win = E.act(s, 'guard', { id, waves: 5 });
-  assert.equal(lose.state.coins - s.coins, 2 * w); assert.equal(lose.state.nth, 4); assert.equal(lose.state.gold, s.gold);
-  assert.equal(win.state.coins - s.coins, (5 + goal) * w); assert.equal(win.state.nth, 5); assert.equal(win.state.gold, s.gold + 1); assert.equal(E.goalOf(win.state), 4); assert.equal(E.goalOf(lose.state), 3);
-  const next = open({ ...win.state, eve: 1 }, 'guard'); assert.equal(E.act(next, 'guard', { id: next.play.id, waves: 9 }).state.gold, next.gold);
+test('지키기: 못 지켜도 막은 만큼 냥을 받고 떼가 약해져 다시 오며, 지켜 내면 떼가 세지고, 다섯째로 지킨 밤에만 금 하나', () => {
+  const rec = { duels: 5, wins: 2, nights: 4, kept: 4, wave: 6 }, s = open(eve({ eve: 1, foe: 11, rec }), 'guard'), { id, goal, b } = s.play, w = E.wage(b); assert.equal(s.play.n, 5); assert.equal(goal, 8); assert.equal(s.play.foe, 11); assert.equal(b, 12); assert.equal(E.goalOf(eve()), 4);
+  const lose = E.act(s, 'guard', { id, waves: 7 }), win = E.act(s, 'guard', { id, waves: 9 });
+  assert.equal(lose.state.coins - s.coins, 7 * w); assert.equal(lose.state.rec.kept, 4); assert.equal(lose.state.gold, s.gold); assert.equal(lose.state.foe, 10);
+  assert.equal(win.state.coins - s.coins, (9 + goal) * w); assert.equal(win.state.rec.kept, 5); assert.equal(win.state.gold, s.gold + 1); assert.equal(win.state.foe, 12);
+  const next = open({ ...win.state, eve: 1 }, 'guard'), more = E.act(next, 'guard', { id: next.play.id, waves: 9 }); assert.equal(more.state.gold, next.gold); assert.equal(more.state.foe, 12.5); // 솜씨만큼 세진 뒤에는 천천히
+  const low = open(eve({ eve: 1, foe: 10 }), 'guard'); assert.equal(E.act(low, 'guard', { id: low.play.id, waves: 0 }).state.foe, 10); // 솜씨보다 두 단계 넘게 약해지지는 않는다
 });
 test('지켜 낸 밤의 도깨비불은 가마에 놓인 그릇의 확정 칸을 넷 채우고, 넘치면 위 단계로 간다. 못 지키면 없다', () => {
-  const night = (more, waves = 9) => { const s = open(hold(eve({ eve: 1, nth: 1, ...more }), more.lv ?? 15, more.pot), 'guard'); return [s, E.act(s, 'guard', { id: s.play.id, waves })]; }, sum = s => s.feel.reduce((a, b) => a + b, 0);
+  const night = (more, waves = 9) => { const s = open(hold(eve({ eve: 1, ...more }), more.lv ?? 15, more.pot), 'guard'); return [s, E.act(s, 'guard', { id: s.play.id, waves })]; }, sum = s => s.feel.reduce((a, b) => a + b, 0);
   let [s, r] = night({}); assert.equal(r.ev.ember, 4); assert.equal(r.state.feel[15] - s.feel[15], 4); assert.equal(sum(r.state) - sum(s), 4);
   const feel = Array(31).fill(0); feel[15] = E.LV[15].pity - 1; [s, r] = night({ feel }); assert.equal(r.state.feel[15], E.LV[15].pity); assert.equal(r.state.feel[16], 3);
   [s, r] = night({}, 0); assert.equal(r.ev.ember, 0); assert.equal(sum(r.state), sum(s));
@@ -858,7 +859,7 @@ test('하룻밤은 오늘의 가마에 있는 동안 열리지 않고, 판이 �
   const s = open(eve(), 'duel'); assert.ok(E.act(s, 'fire')); const e = E.act(eve(), 'enter', { today: '2026-12-24' }).state; assert.equal(E.act(e, 'begin', { k: 'duel' }), null); assert.equal(E.act(e, 'post'), null);
 });
 test('밤이 없던 때의 저장: 전시한 작품이 높은 것부터 첫 지킴이가 되고, 솜씨에 맞는 밤부터 시작하고, 다시 열어도 같다', () => {
-  for (const [k, raw] of Object.entries(OLD)) { const s = E.load(raw); assert.ok(s, k); assert.ok(s.guards.length <= E.seats(s)); if (s.gallery.length >= E.seats(s)) assert.equal(s.guards[0][0], Math.max(...s.gallery.map(g => g.lv)), k); assert.ok(E.foe(s.nth + 1) <= Math.max(E.skill(s), E.foe(1)), k); assert.equal(s.eve, 0); assert.deepEqual(E.load(JSON.stringify(s)), s, k); }
-  const bad = E.load({ ...plain(eve()), guards: [[99, 0, 0, 0], 'x', [5, 77, 99, 99], null, [6, 0, 0, 0], [4, 0, 0, 0]], eve: 'x', nth: -3, play: { k: 'guard', id: 1, seed: 2, b: 3, n: 1 }, rec: { wins: 'x' } });
-  assert.deepEqual(bad.guards, [[6, 0, 0, 0], [5, 0, 0, 0]]); assert.equal(bad.eve, 0); assert.equal(bad.nth, 0); assert.equal(bad.play, null); assert.equal(bad.rec.wins, 0);
+  for (const [k, raw] of Object.entries(OLD)) { const s = E.load(raw); assert.ok(s, k); assert.ok(s.guards.length <= E.seats(s)); if (s.gallery.length >= E.seats(s)) assert.equal(s.guards[0][0], Math.max(...s.gallery.map(g => g.lv)), k); assert.equal(s.foe, Math.max(0, E.skill(s) - 1), k); assert.equal(s.eve, 0); assert.deepEqual(E.load(JSON.stringify(s)), s, k); }
+  const bad = E.load({ ...plain(eve()), guards: [[99, 0, 0, 0], 'x', [5, 77, 99, 99], null, [6, 0, 0, 0], [4, 0, 0, 0]], eve: 'x', foe: -3, play: { k: 'guard', id: 1, seed: 2, b: 3, n: 1 }, rec: { wins: 'x' } });
+  assert.deepEqual(bad.guards, [[6, 0, 0, 0], [5, 0, 0, 0]]); assert.equal(bad.eve, 0); assert.equal(bad.foe, Math.max(0, E.skill(bad) - 1)); assert.equal(bad.play, null); assert.equal(bad.rec.wins, 0);
 });
