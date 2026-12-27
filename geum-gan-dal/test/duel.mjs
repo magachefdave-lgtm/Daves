@@ -16,7 +16,7 @@ const open = async (patch, state) => {
 const set = async state => { await js(f => __try.set(new Function('s', f)), state); await wait(); };
 const part = async (name, f) => { try { await f(); } catch (e) { ok(false, `${name} 시험이 끝까지 돌지 못함`, e.message.split('\n')[0]); } };
 const bet = won => `s.me.lv=6;s.won=${JSON.stringify(won)};s.n=s.won.length;s.phase='bet';s.hope=50;s.picks=['fan','glaze','water']`, coins = () => js(() => __game.state.coins), ea = n => n < 2 ? '하나' : `${n}개`;
-const tap = q => js(q => { const b = document.querySelector(q); b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); b.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 })); }, q); // 손가락으로 한 번(기다려 주지 않는다)
+const tap = q => js(q => { const b = document.querySelector(q), r = b.getBoundingClientRect(); b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 })); b.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 })); }, q); // 손가락으로 한 번(기다려 주지 않는다)
 
 await part('챙기기', async () => {
   for (const [name, guards, won, want] of [['빈 자리', [], [[4, 2, 0, 0], [8, 5, 1, 0], [6, 1, 0, 0]], [2, 0]], ['꽉 찬 자리', [[9, 2, 0, 0], [8, 1, 0, 0]], [[10, 2, 0, 0], [7, 5, 2, 0], [6, 1, 0, 0]], [1, 1]], ['모두 낮은 작품', [[9, 2, 0, 0], [8, 1, 0, 0]], [[5, 2, 0, 0], [6, 1, 0, 0]], [0, 0]], ['팔 것이 없음', [], [[5, 2, 0, 0]], [1, 0]]]) {
@@ -61,6 +61,14 @@ await part('이긴 뒤의 단추', async () => {
     await open('', `s.phase='bake';s.cap=30;s.me.lv=9;s.turn=3;s.n=1;s.tools=[];s.won=[[4,2,0,0]];${state}`); await wait(400); const at = await js(x => { const r = document.querySelector('.duel .acts').getBoundingClientRect(); return [r.x + r.width * x, r.y + r.height / 2]; }, x), seen = []; for (let t = 0; t < 14000 && !['over', 'pick'].includes(seen.at(-1)); t += gap) { await p.touchscreen.tap(...at); await wait(gap); seen.push(await js(() => window.__try?.state.phase || 'over')); }
     ok(seen.at(-1) === 'over' && await js(() => __try.state.won.length === 2 && !!__try.state.end.cash), `'${name}' 자리를 ${gap / 1000}초 박자로 계속 눌러도 다음 도깨비로 끌려가지 않고 작품을 챙김`, seen.join(' '));
   }
+  // 지기 직전의 도구 단추를 연타하던 손: 이긴 뒤에 다음 도깨비로, 다시 뒤진 뒤에 끝내기로 끌려가지 않는다
+  for (const [w, h, tools, gap] of [[390, 844, ['swap'], 400], [390, 844, ['swap'], 800], [390, 844, ['water', 'swap'], 800], [390, 844, ['water', 'swap'], 1300], [320, 568, ['swap'], 800], [568, 320, ['swap'], 800]]) for (const nth of tools.map((_, i) => i)) {
+    await p.setViewportSize({ width: w, height: h }); await open('', `s.phase='last';s.cap=30;s.t=0;s.me.lv=4;s.foe.lv=9;s.turn=3;s.n=1;s.tools=${JSON.stringify(tools)};s.won=[[4,2,0,0]]`); await wait(1000); const at = await js(i => { const r = document.querySelectorAll('.duel .foot [data-t]')[i].getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, nth), seen = []; for (let t = 0; t < 12000 && !['over', 'pick'].includes(seen.at(-1)); t += gap) { await p.touchscreen.tap(...at); await wait(gap); seen.push(await js(() => window.__try?.state.phase || 'over')); }
+    ok(!['over', 'pick'].includes(seen.at(-1)), `${w}×${h}: 지기 직전 도구 ${tools.length}개 가운데 ${nth + 1}째 자리를 ${gap / 1000}초 박자로 계속 눌러도 작품을 걸거나 끝내지 않음`, seen.join(' '));
+  }
+  await p.setViewportSize({ width: 320, height: 568 }); await open('', "s.phase='bake';s.turn=2"); await set(bet([[4, 2, 0, 0]])); await wait(800); const mid = await js(() => { const r = document.querySelector('[data-a=on]').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }), phase = () => js(() => __try.state.phase);
+  await p.touchscreen.tap(20, 200); await wait(300); await set(bet([[4, 2, 0, 0]])); await wait(500); await p.touchscreen.tap(...mid); await wait(200); ok(await phase() === 'pick', '다른 자리를 누르던 손이 다음 도깨비를 누르면 한 번에 들음', await phase());
+  await open('', "s.phase='bake';s.turn=2"); await set(bet([[4, 2, 0, 0]])); await wait(400); await p.focus('[data-a=on]'); await p.keyboard.press('Enter'); await wait(200); ok(await phase() === 'pick', '자판으로도 다음 도깨비로 감', await phase());
   await open('', "s.phase='bake';s.me.lv=6;s.foe.out=1;s.turn=3;s.n=1;s.won=[[4,2,0,0]]"); await set("s.foe.out=0;s.foe.lv=3"); ok(await js(() => document.querySelector('[data-a=bake]').className.includes('main') && !document.querySelector('.won')), '다음 도깨비 앞에서는 굽기가 다시 큰 통나무');
 });
 await part('도구', async () => {
