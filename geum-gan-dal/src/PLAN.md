@@ -25,7 +25,7 @@
 
 ## 놀이와 게임 사이의 약속 (index.html의 `host`)
 `Games.<duel|guard>.start(kit, host)`, `stop()`. kit은 `src/kit.js`와 `{ root, slot, id }`. 놀이는 저장(S)을 모르고 host만 본다.
-- `host.play` {id, seed, b, cap, n, goal, foe}, `host.guards`, `host.seats`, `host.first`(처음 해 보는가), `host.rec`, `host.wage`(떼 하나 값), `host.fee(작품)`(값), `host.spoil(won, lost)` → {taken, kept}
+- `host.play` {id, seed, b, cap, n, goal, foe}, `host.guards`, `host.seats`, `host.homes`(집 여섯 채가 저마다 다 지어졌나), `host.first`(처음 해 보는가), `host.rec`, `host.wage`(떼 하나 값), `host.fee(작품)`(값), `host.spoil(won, lost)` → {taken, kept}
 - `host.reap(won)` → {joined, left, sold, coins}: 지금 챙기면 무엇이 지킴이가 되고, 누가 물러나고, 무엇이 팔려 얼마가 되나. 챙길지 고르는 화면은 `fee`를 더하지 말고 이것을 보인다. 실제 정산(`duel` 행동)과 같은 셈이다.
 - `host.load()` / `host.save(판)`: 하던 판. 결과를 정한 즉시, 연출보다 먼저 save한다.
 - `host.end({won, lost})` 또는 `host.end({waves})`: 판을 끝낸다. **먼저 save(끝난 상태)를 하고 end를 부른다.** 사이에 꺼지면 다시 켰을 때 load()가 끝난 상태를 주므로 end를 다시 부른다. 돌려주는 값(ev)으로 결과 화면을 그린다. null이면 다른 창이 앞서 간 것이니 아무것도 그리지 않는다.

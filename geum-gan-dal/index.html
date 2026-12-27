@@ -2768,10 +2768,10 @@ Games.guard = (() => {
 
   // ── 하룻밤: 초저녁의 맞굽기, 깊은 밤의 지키기 ─────────────────
   // 놀이는 src/duel.js와 src/guard.js에 있다. 여기서는 판을 열고 닫고, 결과를 저장에 적는다. 놀이가 보는 것은 host뿐이다.
-  // host.play: { id, seed, b 바닥 단계, n 몇 번째, goal 막을 떼 }, host.guards: 지킴이, reap(딴 작품들): 지금 챙기면 무엇이 지킴이가 되고 얼마를 받나, load()/save(판): 하던 판(껐다 켜도 이어진다), end(결과): 끝난 판을 적고 받은 것을 돌려준다(다른 창이 앞서 갔으면 null), leave(): 마을로(판은 남는다), next(): 끝난 뒤의 다음 걸음
+  // host.play: { id, seed, b 바닥 단계, n 몇 번째, goal 막을 떼 }, host.guards: 지킴이, homes: 집 여섯 채가 저마다 다 지어졌나, reap(딴 작품들): 지금 챙기면 무엇이 지킴이가 되고 얼마를 받나, load()/save(판): 하던 판(껐다 켜도 이어진다), end(결과): 끝난 판을 적고 받은 것을 돌려준다(다른 창이 앞서 갔으면 null), leave(): 마을로(판은 남는다), next(): 끝난 뒤의 다음 걸음
   const RUN = KEY + '.run'; let tape = ''; // tape: 이 창이 마지막으로 적은 판. 저장이 막힌 창에서도 마을에 다녀오면 이어진다
   const host = (k, { ...play }) => { const pick = raw => { try { const r = JSON.parse(raw); return r?.id === play.id && r.k === k ? r : null; } catch { return null; } }; let turn = pick(disk.read(RUN))?.n || 0; return { // turn: 몇 번째로 적은 판인가. 다른 창이 앞서 갔으면 덮어쓰지 않고 멈춘다
-    play, guards: S.guards.map(g => [...g]), seats: Engine.seats(S), first: k === 'duel' ? !S.rec.duels : !S.rec.nights, rec: { ...S.rec }, wage: Engine.wage(play.b), fee: Engine.fee, spoil: Engine.spoil, reap: won => Engine.reap(S, won),
+    play, guards: S.guards.map(g => [...g]), seats: Engine.seats(S), homes: S.town.map(Engine.built), first: k === 'duel' ? !S.rec.duels : !S.rec.nights, rec: { ...S.rec }, wage: Engine.wage(play.b), fee: Engine.fee, spoil: Engine.spoil, reap: won => Engine.reap(S, won),
     load() { const [r] = [pick(disk.read(RUN)), pick(tape)].filter(Boolean).sort((a, b) => (b.n || 0) - (a.n || 0)); turn = r?.n || 0; return r ? r.s : null; },
     save(s) { if (locked || S.play?.id !== play.id) return; const at = /^{"id":(\d+),"n":(\d+),/.exec(disk.read(RUN)); if (+at?.[1] === play.id && +at[2] > turn) return lock(); tape = JSON.stringify({ id: play.id, n: ++turn, k, s }); try { localStorage.setItem(RUN, tape); } catch { /* 저장이 막힌 창: 껐다 켜면 이번 판만 처음부터다 */ } },
     end(r) { const ev = go(k, { ...r, id: play.id }); if (ev) { woke = ev; tape = ''; try { localStorage.removeItem(RUN); } catch { /* 없으면 그만 */ } } return ev; },
