@@ -673,8 +673,8 @@ part('+30판을 다른 모델이 점검해 고친 것', async () => {
   await put(p, base(0, 'lv:3')); await press(p); await wait(600); ok(await armed('#fire'), '+3 부탁에서 되물음'); await p.click('#sell'); await wait(700); ok(!(await armed('#fire')) && (await text('#fire')).includes('구워서'), '건넨 뒤의 새 그릇에 되묻기 글이 남지 않음', await text('#fire'));
   // 굽던 박자 그대로 계속 두드리는 손은, 멈출 때까지 금을 쓰지 못한다
   await put(p, base(1, 'lv:8', 's.gold=100;') + luck('break')); const hot = await middle(p, '#fire'); await strike(p); for (let i = 0; i < 12; i++) { await wait(400); await p.touchscreen.tap(...hot); } ok((await S(p)).gold === 100 && (await S(p)).pot.broken, '깨진 뒤 0.4초 박자로 계속 눌러도 금이 나가지 않음', `금 ${(await S(p)).gold}`);
-  // 확정 칸: 하나라도 차면 굽기 단추에 늘 보이고, 다 찼는데 깨질 수 있다고 말하지 않는다
-  await put(p, base(0, 'lv:3', 's.gallery=[];s.book=s.book.map((_,i)=>i&&i<4?1:0);s.feel[3]=1;')); ok((await text('#fire')).includes('확정까지') && await seen('#feel'), '확정 칸이 단추와 안내 자리에 보임', await text('#fire'));
+  // 확정 칸: 하나라도 차면 안내 자리에 늘 보이고, 다 찼는데 깨질 수 있다고 말하지 않는다
+  await put(p, base(0, 'lv:3', 's.gallery=[];s.book=s.book.map((_,i)=>i&&i<4?1:0);s.feel[3]=1;')); const pips = await seen('#feel') && !(await text('#fire')).includes('확정까지'); await put(p, base(1, 'lv:3', 's.gallery=[];s.book=s.book.map((_,i)=>i&&i<4?1:0);s.feel[3]=1;')); ok(pips && (await text('#fire')).includes('확정까지') && await seen('#feel'), '확정 칸은 안내 자리에 늘 보이고, 굽기가 큰 단추일 때는 단추에도 보임', await text('#fire'));
   await put(p, base(0, 'lv:3', 's.gallery=[];s.book=s.book.map((_,i)=>i&&i<4?1:0);s.feel[3]=99;')); ok((await text('#say')).includes('반드시 성공') && !(await text('#say')).includes('깨질 수'), '반드시 성공할 때 깨질 수 있다고 하지 않음', await text('#say'));
   // 오래 오른 어려움 단계는 버리기 전에 되묻는다. 조각은 가진 수와 필요한 수가 보인다
   await put(p, base(4, 'lv:25,broken:true,crack:5', 's.book=s.book.map((_,i)=>i?7:0);s.shards=40;s.day=Engine.create(1).day;')); await wait(300); ok((await text('#sweep')).includes('125개면 +25 잇기, 지금 40개'), '광고 단추가 있어도 모으는 조각이 보임', await text('#sweep')); await p.click('#sweep'); await wait(150); ok((await S(p)).pot.broken && await armed('#sweep'), '시작 단계보다 셋 위인 +25를 버리기 전에 되물음');
