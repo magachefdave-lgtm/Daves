@@ -27,9 +27,9 @@ await part('처음 켠 사람', async () => {
   const ev = await js(p, () => { const won = [[4, 1, 0, 0], [3, 2, 1, 0], [2, 1, 0, 0]]; H.save({ over: 1 }); const r = H.end({ won, lost: false }); return { r, twice: H.end({ won, lost: false }), run: localStorage.getItem('geumgandal.v1.run') }; });
   ok(ev.r.joined.length === 2 && ev.r.sold.length === 1 && ev.r.coins > 0 && ev.twice === null && ev.run === null, '끝내면 높은 둘이 지킴이, 나머지는 냥. 두 번 끝낼 수 없고 하던 판은 지워짐', JSON.stringify(ev));
   await js(p, () => H.next()); await wait(p); h = await js(p, () => ({ mode: __game.mode, ...H.play, first: H.first, guards: H.guards.length, N, town: !document.querySelector('#town').hidden }));
-  ok(h.mode === 'guard' && h.first && h.goal === 3 && h.guards === 2 && h.N.start === 2 && h.N.stop === 1 && !h.town, '다음을 누르면 마을을 거치지 않고 바로 첫 밤', JSON.stringify(h));
-  const got = await js(p, () => H.end({ waves: 3 })); await js(p, () => H.next()); await wait(p); const plot = await text(p, '#plot');
-  ok(got.won && await js(p, () => __game.mode) === null && await seen(p, '#town') && plot.includes('마을을 지키고') && plot.includes(`${got.coins.toLocaleString('ko-KR')}냥`) && plot.includes('가마에서 구워 건네면'), '밤이 끝나면 마을에서 번 냥과 다음 할 일을 한 줄로 알림', plot);
+  ok(h.mode === 'guard' && h.first && h.goal === 4 && h.guards === 2 && h.N.start === 2 && h.N.stop === 1 && !h.town, '다음을 누르면 마을을 거치지 않고 바로 첫 밤', JSON.stringify(h));
+  const got = await js(p, () => H.end({ waves: 4 })); await js(p, () => H.next()); await wait(p); const plot = await text(p, '#plot');
+  ok(got.won && await js(p, () => __game.mode) === null && await seen(p, '#town') && plot.includes('마을을 지키고') && plot.includes(`${got.coins.toLocaleString('ko-KR')}냥`) && plot.includes('확정 칸 4칸') && plot.includes('가마에서 구워 건네면'), '밤이 끝나면 마을에서 번 냥과 다음 할 일을 한 줄로 알림', plot);
   ok(await p.locator('#posts .post:not(.no)').count() === 2 && await p.locator('#walk.on').count() === 1 && (await text(p, '#duty')).includes('도깨비와 맞굽기') && (await text(p, '#count')).includes('지킨 밤 1'), '지킴이 둘이 어귀에 서 있고, 가마 단추가 금빛', await text(p, '#town')); await shot(p, '새벽');
   await p.click('#walk'); await wait(p, 700); ok((await text(p, '#say')).includes('누를 때마다 한 번 굽습니다'), '그다음 가마에서 첫 굽기를 알려 줌', await text(p, '#say'));
   await js(p, () => { const s = __game.state; s.pot.lv = 3; s.coins = 99; s.run.fires = 3; }); await put(p, ''); await p.click('#walk'); await wait(p, 700); ok((await text(p, '#say')).includes('이제부터 깨질 수 있습니다'), '맞굽기로 더 높은 것을 따냈어도 +3의 첫 안내가 나옴', await text(p, '#say'));
@@ -44,7 +44,7 @@ await part('껐다 켜기와 뒤로 가기', async () => {
   await p.click('#duty'); await wait(p); ok(await js(p, id => H.play.id === id && H.load()?.at === 7, id), '뒤로 간 뒤에도 이어짐'); await p.click('#back'); await wait(p); await p.click('#duty'); await wait(p); ok(await js(p, () => history.length) <= x0 + 1, '들고 날 때마다 뒤로 가기가 쌓이지 않음', String(await js(p, () => history.length)));
   // 끝난 상태를 적고 나서 셈하기 전에 꺼짐: 다시 켜면 끝난 상태를 주고, 그때 한 번만 셈한다
   await js(p, () => H.save({ over: [[5, 0, 0, 0]] })); await again(p); await p.click('#duty'); await wait(p); const r = await js(p, () => { const s = H.load(), a = H.end({ won: s.over, lost: false }); return [a?.wins, H.end({ won: s.over, lost: false })]; }); ok(r[0] === 1 && r[1] === null, '셈하기 직전에 꺼져도 한 번만 받음', JSON.stringify(r));
-  await js(p, () => H.leave()); await wait(p); ok((await text(p, '#plot')).includes('맞굽기에서 1번') && (await text(p, '#duty')).includes('1번째 밤 지키기'), '밤으로 가지 않고 나와도 마을이 결과와 다음 차례를 알림', await text(p, '#town'));
+  await js(p, () => H.leave()); await wait(p); ok((await text(p, '#plot')).includes('맞굽기에서 1번') && (await text(p, '#duty')).includes('첫 번째 밤 지키기'), '밤으로 가지 않고 나와도 마을이 결과와 다음 차례를 알림', await text(p, '#town'));
   await ctx.close();
 });
 await part('두 창', async () => {

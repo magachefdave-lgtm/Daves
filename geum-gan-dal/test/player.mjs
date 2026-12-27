@@ -35,8 +35,19 @@ export const start = async ({ w = 390, h = 844, dpr = 1, speed = 1, out = '.', s
 // 성향: save 다음 굽기 값의 몇 배가 남아야 더 굽는가(모자라면 판다), cover 갑발을 쓰는가, fix 이만큼 높아야 금으로 잇는다(기록에서 센 단계), think 누르기 전에 보는 시간(ms), ads 광고를 보는가
 export const KINDS = { casual: { save: 3, cover: 0, fix: 4, think: 700, ads: 0 }, greedy: { save: 1, cover: 0, fix: 6, think: 450, ads: 1 }, careful: { save: 8, cover: 1, fix: 5, think: 1300, ads: 0 } };
 
+// 하룻밤의 손. 맞굽기는 이길 어림이 60%면 멈추고 세 번 이기면 챙긴다. 밤에는 굽고 합치고 이따금 불을 키운다. 창이 뜨면 첫 단추.
+const night = async (g, K) => {
+  const { p, wait } = g; await wait(K.think);
+  const see = await p.evaluate(() => { const run = JSON.parse(localStorage.getItem('geumgandal.v1.run') || '{}').s, box = document.querySelector('#modal[open]') || document.querySelector('#mode .play'), all = [...box.querySelectorAll('button')].filter(b => b.offsetParent && !b.disabled); document.querySelectorAll('[data-hand]').forEach(b => b.removeAttribute('data-hand')); all.forEach((b, i) => b.dataset.hand = i); return { duel: __game.mode === 'duel', modal: box.id === 'modal', all: all.map(b => b.innerText.replace(/\s+/g, ' ').trim()), phase: run?.phase, wins: run?.n, sure: run?.phase === 'bake' && Games.duel.rules.odds(run) }; });
+  const at = r => see.all.findIndex(b => r.test(b)), any = (...rs) => rs.map(at).find(i => i >= 0) ?? -1, dice = Math.random();
+  const i = see.modal ? 0 : see.duel ? see.phase === 'bet' ? any(see.wins > 2 ? /챙겨/ : /다음 도깨비/, /챙겨/) : see.phase === 'bake' ? any(see.sure >= .6 ? /^멈추기/ : /굽기/, /^멈추기/) : 0 : any(dice < .55 ? /^굽기/ : dice < .93 ? /^합치기/ : /^불 키우기/, /^굽기/, /^합치기/);
+  if (i < 0 || !see.all.length) { await wait(400); return null; }
+  await p.locator(`[data-hand="${i}"]`).first().tap({ timeout: 2000 }).catch(() => {}); await wait(see.modal || see.duel ? 900 : 150); return `${see.duel ? '맞굽기' : '밤'}: ${see.all[i]}`;
+};
+
 // 화면에 보이는 것만 보고 다음 단추를 하나 누른다. 누른 것을 돌려준다.
 export const step = async (g, K) => {
+  if (await g.p.evaluate(() => __game.mode)) return night(g, K);
   const { p, wait } = g, see = await p.evaluate(() => { const vis = q => { const e = document.querySelector(q); return !!e && e.offsetParent !== null && !e.disabled; }, S = __game.state, T = Engine.view(S); return { busy: __game.busy, lock: !document.querySelector('#lock').hidden, dlg: document.querySelector('#dlg').open && document.querySelector('#dt').innerText, body: document.querySelector('#dbody').innerHTML.length, town: vis('#town') || !document.querySelector('#town').hidden, wreck: !document.querySelector('#wreck').hidden, event: !!T.mod, lv: T.pot.lv, base: T.pot.base, top: S.book.reduce((a, b, i) => b ? i : a, 0), gold: S.gold, coins: T.coins, cost: Engine.cost(T), fix: Engine.LV[T.pot.lv].fix, hit: Engine.quote(T).hit, lit: document.querySelector('#sell').innerText.includes('등불'), fire: vis('#fire'), sell: vis('#sell'), shard: vis('#fixShard'), ad: vis('#fixAd'), cover: vis('#cover') && document.querySelector('#cover').getAttribute('aria-pressed') === 'false', brk: Engine.odds(T).brk, day: S.day, pick: !!S.offer.length }; });
   if (see.busy) { await p.waitForFunction(() => !__game.busy, null, { polling: 10 }); return null; }
   const tap = async (q, name = q, ms = 50) => { await wait(K.think); await p.locator(q).first().tap(); await wait(350); const twice = await p.evaluate(q => document.querySelector(q)?.classList.contains('armed') && !document.querySelector('#dlg').open, q); if (twice) { await wait(900); await p.locator(q).first().tap(); } await wait(ms); return name + (twice ? '(되묻기에 한 번 더)' : ''); }, has = q => p.locator(q).first().isVisible();
@@ -50,7 +61,9 @@ export const step = async (g, K) => {
     if (await has('#dbody .main:not([data-in])')) return tap('#dbody .main', `창 ‘${see.dlg}’의 큰 단추`);
     return tap('#dx', `창 ‘${see.dlg}’ 닫기`);
   }
-  if (see.town) { await wait(900); return tap('#walk', '마을의 큰 단추', 750); }
+  const due = await g.clock() - (g.lap ?? -1e9) > 3 * 6e4 && !see.event; // 가마에서 3분을 보내면 다시 하룻밤
+  if (see.town) { await wait(900); if (due && await has('#duty')) { g.lap = await g.clock() + 2e5; return tap('#duty', '하룻밤 시작', 900); } return tap('#walk', '마을의 큰 단추', 750); }
+  if (due && !see.wreck && !see.pick && await has('#visit')) return tap('#visit', '마을로', 700);
   if (see.wreck) {
     const dear = see.lv >= Math.max(5, see.top - K.fix) && !see.event; await wait(700);
     if (dear && see.shard) return tap('#fixShard', '조각으로 잇기'); if (dear && see.gold >= see.fix) return tap('#fixGold', '금으로 잇기'); if (dear && K.ads && see.ad) return tap('#fixAd', '광고 보고 붙이기', 6500); return tap('#sweep', '새로 빚기');
