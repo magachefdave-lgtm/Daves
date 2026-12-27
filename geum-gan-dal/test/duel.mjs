@@ -1,0 +1,48 @@
+// 맞굽기 화면(src/duel.js)의 시험. 실행: node test/duel.mjs [그림을 남길 폴더]  (GAME=다른 판의 index.html)
+// 규칙은 duels.mjs가 본다. 여기서는 화면이 한 말과 실제로 일어난 일이 같은지만 본다. 판의 상태는 게임이 열어 둔 __try로 맞춘다.
+import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+const { chromium, devices } = createRequire(import.meta.url)('playwright');
+const url = 'file://' + (process.env.GAME || fileURLToPath(new URL('../index.html', import.meta.url))), shots = process.argv[2], KEY = 'geumgandal.v1';
+let pass = 0, fail = 0; const errors = [], ok = (c, name, more = '') => { c ? pass++ : fail++; console.log(`${c ? 'ok  ' : 'FAIL'} ${name}${c ? '' : ' ' + more}`); };
+const browser = await chromium.launch(), ctx = await browser.newContext({ ...devices['Pixel 7'], viewport: { width: 320, height: 568 } }), p = await ctx.newPage(); p.setDefaultTimeout(8000); p.on('pageerror', e => errors.push(e.message)); await p.goto(url);
+const js = (f, a) => p.evaluate(f, a), wait = (ms = 450) => p.waitForTimeout(ms), foot = () => p.locator('.duel .foot').innerText(), shot = async name => { if (shots) await p.screenshot({ path: `${shots}/${name}.png` }); };
+// 새 저장에 patch(저장 s)를 얹어 맞굽기를 열고, state(판 s)로 맞춘다
+const open = async (patch, state) => {
+  await p.waitForFunction(() => window.__game); if (await js(() => __game.mode)) { await p.click('#back'); await wait(200); }
+  await js(([k, f]) => { const s = JSON.parse(JSON.stringify(__game.state)); s.told = true; s.total.fires = s.run.fires = 9; s.night = null; s.offer = []; s.guards = []; s.eve = 0; s.play = null; s.rec.duels = 3; new Function('s', f)(s); s.rev++; localStorage.setItem(k, JSON.stringify(s)); }, [KEY, patch]);
+  await p.reload(); await p.waitForFunction(() => window.__game); await js(() => __game.night()); await p.waitForFunction(() => window.__try); if (state) await set(state);
+};
+const set = async state => { await js(f => __try.set(new Function('s', f)), state); await wait(); };
+const part = async (name, f) => { try { await f(); } catch (e) { ok(false, `${name} 시험이 끝까지 돌지 못함`, e.message.split('\n')[0]); } };
+const bet = won => `s.me.lv=6;s.won=${JSON.stringify(won)};s.n=s.won.length;s.phase='bet';s.hope=50;s.picks=['fan','glaze','water']`, coins = () => js(() => __game.state.coins);
+
+await part('챙기기', async () => {
+  for (const [name, guards, won, want] of [['빈 자리', [], [[4, 2, 0, 0], [8, 5, 1, 0], [6, 1, 0, 0]], [2, 0]], ['꽉 찬 자리', [[9, 2, 0, 0], [8, 1, 0, 0]], [[10, 2, 0, 0], [7, 5, 2, 0], [6, 1, 0, 0]], [1, 1]], ['모두 낮은 작품', [[9, 2, 0, 0], [8, 1, 0, 0]], [[5, 2, 0, 0], [6, 1, 0, 0]], [0, 0]], ['팔 것이 없음', [], [[5, 2, 0, 0]], [1, 0]]]) {
+    await open(`s.guards=${JSON.stringify(guards)}`, bet(won)); await shot(`챙기기-${name}`); const say = await p.locator('[data-a=cash] small').innerText(), had = await coins(), [join, left] = want, sold = won.length - join;
+    ok(say.includes('지킴이') === !!join && (!join || say.includes(`지킴이 ${join}점`)) && say.includes('냥') === !!sold && await p.locator('.lot.crew span').count() === join, `${name}: 단추와 작품 줄이 지킴이 ${join}점, 파는 것 ${sold}점을 말함`, say);
+    if (!join) ok((await foot()).includes('+9부터 새 지킴이'), `${name}: 무엇을 구워야 지킴이가 되는지 알려 줌`, await foot());
+    await p.click('[data-a=cash]'); await wait(1600); const got = await coins() - had, n = +(/([\d,]+)냥/.exec(say)?.[1] || '0').replace(/,/g, ''), end = await foot(); await shot(`끝-${name}`);
+    ok(got === n && !!sold === got > 0 && (await js(() => __game.state.guards.length)) === Math.min(2, guards.length + join), `${name}: 말한 냥(${n})과 받은 냥(${got})이 같음`); ok(end.includes('자리를 내준 지킴이') === !!left && (!left || end.includes('+8')), `${name}: 물러난 지킴이를 알림`, end);
+  }
+});
+await part('욕심내기', async () => {
+  await open('s.book[24]=1'); for (const [lv, tag] of [[6, '+22'], [7, '+23']]) { // 23단계는 값이 네 자리 '만'이라 가장 길다
+    await set(`s.phase='bake';s.me.lv=${lv};s.foe.out=1;s.turn=3`); await shot(`욕심-${tag}`);
+    const r = await js(() => { const b = document.querySelector('[data-a=bake]'), q = b.getBoundingClientRect(), pad = parseFloat(getComputedStyle(b).paddingRight), e = b.querySelector('em').getBoundingClientRect(), small = b.querySelector('small'), range = document.createRange(); range.selectNodeContents(small); return { t: small.innerText, over: b.scrollWidth - b.clientWidth, em: q.right - pad - e.right, all: q.right - pad - range.getBoundingClientRect().right, left: range.getBoundingClientRect().left - q.left }; });
+    ok(/깨짐 \d+%/.test(r.t) && r.t.includes('팔면') && r.over <= 0 && r.em >= 0 && r.all >= 0 && r.left > 0, `320에서 ${tag} 욕심내기의 깨질 확률이 단추 안에 다 보임`, JSON.stringify(r));
+  }
+  await set("s.phase='bake';s.foe.out=0;s.me.lv=s.cap-s.b;s.turn=4"); ok(/\+24까지[^]*가마/.test(await p.locator('[data-a=bake]').innerText()) && await p.locator('[data-a=bake]').isDisabled(), '끝에 닿으면 더 높이는 가마에서라고 알림', await foot());
+});
+await part('두 번 누름', async () => {
+  await open('s.book[24]=1'); let r; for (let i = 0; i < 12; i++) { // 깨질 확률 57%: 결과가 0.5초 뒤에 보인다. 깨지면 다시
+    await set("s.phase='bake';s.cap=30;s.me.lv=7;s.me.out=0;s.foe.out=1;s.turn=0"); r = await js(async () => { const tap = () => document.querySelector('[data-a=bake]').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 })); tap(); await new Promise(f => setTimeout(f, 300)); const busy = __try.busy; tap(); return { busy, turn: __try.state.turn, left: __try.busy, out: __try.state.me.out }; }); if (!r.out && r.busy) break; await wait(900);
+  }
+  ok(r.busy > 0 && !r.out && r.turn === 1 && r.left === 0, '연출 중의 두 번째 누름은 빨리 보여 주기만 함', JSON.stringify(r)); await wait(); await js(() => __try.press()); ok(await js(() => __try.state.turn) === 2, '결과를 본 뒤의 누름은 굽는다');
+});
+await part('진 판의 말', async () => {
+  await open('', "s.me.lv=4;s.me.out=1;s.phase='broke';s.why='깨질 확률 20%에 걸었다'"); await shot('깨짐'); const b = await js(() => ({ last: [...document.querySelectorAll('.duel .foot button')].at(-1).dataset.a, color: getComputedStyle(document.querySelector('.duel h2')).color, gold: getComputedStyle(document.querySelector('.duel h2')).getPropertyValue('--gold') }));
+  ok(b.last === 'lose' && b.color !== 'rgb(249, 194, 43)', '진 화면의 제목은 금색이 아니고, 끝내기는 맨 아래', JSON.stringify(b)); await wait(400); await p.click('[data-a=lose]'); await wait(900); const t = await foot(); await shot('빈손');
+  ok(!/연승|냥|새 기록/.test(t) && t.includes('깨질 확률 20%') && !(await p.locator('.duelchip').isVisible()), '한 번도 못 이기면 연승도 냥도 말하지 않음', t); await p.click('[data-a=next]'); await wait(300); ok(await js(() => __game.mode) === 'guard', '다음은 밤 지키기');
+});
+ok(!errors.length, '화면 오류 없음', errors.join(' | ')); await browser.close(); console.log(`\n통과 ${pass}, 실패 ${fail}`); process.exit(fail ? 1 : 0);
