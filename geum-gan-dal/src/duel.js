@@ -127,7 +127,7 @@ Games.duel = (() => {
 
     // ── 보여 주는 것. 규칙의 상태(s)는 누르는 순간 정해지고, 여기는 뒤따라간다 ──
     const side = () => ({ lv: 1, form: 0, grade: 0, seams: 0, pop: 0, lit: 0, ago: 0, shake: 0, rise: 0, slide: 0, gone: false, bits: [], heat: .4, talk: 0 }), me = side(), foe = side();
-    let clock = 0, todo = [], say = { t: '', at: 0 }, mood = 0, bar = .5, cut = null, shout = null, dim = 0, hold = 0, pulse = 0, rays = 0, freeze = 0, peek = 0, tip = '', soloN = 0, bakedAt = 0, toolAt = 0, drop = -1, shown = 0, lastWord = '', stamp = -9, stood = [], popped = 0, thief = 0; // stamp: 등급 도장이 찍힌 때. stood, popped, thief: 결과 화면에 나와 선 지킴이, 팔린 수, 도깨비가 나온 때
+    let clock = 0, todo = [], say = { t: '', at: 0 }, mood = 0, bar = .5, cut = null, shout = null, dim = 0, hold = 0, pulse = 0, rays = 0, freeze = 0, peek = 0, tip = '', soloN = 0, bakedAt = 0, firedAt = -1e9, toolAt = 0, drop = -1, shown = 0, lastWord = '', stamp = -9, stood = [], popped = 0, thief = 0; // stamp: 등급 도장이 찍힌 때. stood, popped, thief: 결과 화면에 나와 선 지킴이, 팔린 수, 도깨비가 나온 때
     const sync = () => { Object.assign(me, { lv: s.me.lv, form: s.me.form, seams: s.me.seams, grade: s.phase === 'bet' || s.phase === 'pick' ? s.won.at(-1)[2] : 0, gone: !!s.me.out, bits: [] }); Object.assign(foe, { lv: s.foe.lv, form: s.foe.form, seams: 0, gone: !!s.foe.out, bits: [] }); };
     const later = (sec, f) => { todo.push({ t: clock + sec, f }); }, flush = () => { for (const q of todo.splice(0).sort((a, b) => a.t - b.t)) q.f(); cut = null; freeze = 0; };
     const talk = (key, m) => { const L = SAY[s.foe.kind][key]; if (!L) return; let t = L[Math.random() * L.length | 0]; if (t === lastWord && L.length > 1) t = L[(L.indexOf(t) + 1) % L.length]; lastWord = t; say = { t, at: clock }; if (m != null) mood = m; foe.talk = clock; live.textContent = `${FOES[s.foe.kind].name}: ${t}`; };
@@ -278,7 +278,7 @@ Games.duel = (() => {
 
     const hurry = now => { if (!todo.length) return false; flush(); bakedAt = toolAt = now; return true; }; // 결과를 보기 전의 누름은 고른 것이 아니다. 빨리 보여 주기만 한다
     const doBake = () => {
-      const now = performance.now(); if (mode !== 'bake' || now - bakedAt < 260 || hurry(now)) return; if (s.phase !== 'bake' || s.me.lv >= roof(s)) return; bakedAt = now; cut = null; tip = ''; shout = null;
+      const now = performance.now(); if (mode !== 'bake' || now - bakedAt < 260 || hurry(now) || now - firedAt < 500) return; if (s.phase !== 'bake' || s.me.lv >= roof(s)) return; /* 500: 결과는 0.3초쯤에 나온다. 빠르게 두 번 누른 손이 못 본 결과 위에 또 굽지 않게 */ bakedAt = firedAt = now; cut = null; tip = ''; shout = null;
       const c = myOdds(s).crack, sure = s.foe.out, p0 = pctOf(odds(s), sure), ev = bake(s, r); s.why = sure ? '다 이긴 판에서 욕심이 났다' : p0 >= 40 ? `멈췄다면 이길 확률이 ${p0}%였다` : c < 20 ? `깨질 확률은 ${c}%뿐이었는데` : `깨질 확률 ${c}%에 걸었다`; save(); count();
       snd.tap(); me.heat = 1.15; me.pop = .5; me.shake = 1 + c / 14; fx.burst(L.R, L.gy - 8, { n: 10, speed: 70, up: 60 }); if (ev.foe !== 'none' && ev.foe !== 'halt') { foe.shake = 1 + foeOdds(s).crack / 16; foe.heat = 1; }
       const t = .07 + Math.min(.3, c * .009); later(t, () => reveal(me, ev.mine)); if (ev.foe !== 'none') later(t + (ev.mine === 'crack' ? .3 : .15), () => { reveal(foe, ev.foe); });

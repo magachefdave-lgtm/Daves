@@ -846,6 +846,8 @@ test('떼의 세기: 첫 밤은 지킴이에 걸맞은 떼보다 반 단계 수�
   assert.ok(E.match(eve({ guards: crew(18, 2), rec: kept })) < first, '떼를 많이 막아야 하는 밤일수록 약하게 온다'); assert.equal(open(eve({ eve: 1 }), 'guard').play.foe, E.skill(eve()) - 2);
   const lost = E.act(s, 'guard', { id: s.play.id, waves: 0 }).state; assert.equal(lost.foe, Math.max(E.skill(s) - 2, first - 1)); assert.equal(open({ ...lost, eve: 1 }, 'guard').play.foe, lost.foe, '진 다음 밤은 약해진 채로 온다');
   let t = { ...lost, eve: 1 }; for (let i = 2; i < 5; i++) { t = open(t, 'guard'); t = E.load(JSON.stringify({ ...E.act(t, 'guard', { id: t.play.id, waves: 0 }).state, eve: 1 })); assert.ok(Math.abs(E.foeOf(t) - Math.max(E.skill(s) - 2, first - i)) < 1e-9, `${i}번 내리 못 지킨 뒤`); }
+  // 지켜 낸 첫 밤 다음의 둘째 밤도 반 단계만 봐준다. 한 단계를 봐주던 때에는 한 번 굽고 보고만 있어도 열에 일곱여덟이 이겨 첫 밤보다 쉬웠다
+  { let t = open(eve({ eve: 1, guards: crew(18, 2) }), 'guard'); const go = waves => { const z = E.act(t, 'guard', { id: t.play.id, waves }).state; return open({ ...z, eve: 1, guards: crew(24, 2) }, 'guard'); }, a = go(9), b = go(0); assert.ok(Math.abs(a.play.foe - (E.match(a) - .5)) < 1e-9, `둘째 밤 ${a.play.foe - E.match(a)}`); assert.ok(Math.abs(b.play.foe - (E.match(b) - 2)) < 1e-9, `첫 밤을 못 지키면 그대로 두 단계를 봐준다 ${b.play.foe - E.match(b)}`); }
   s = open(eve({ eve: 1, foe: 11, rec: kept, guards: crew(20, 2) }), 'guard'); assert.ok(Math.abs(s.play.foe - (E.match(s) - 1)) < 1e-9, '지킴이가 세진 첫 밤은 한 단계만 수월하다'); const won = E.act(s, 'guard', { id: s.play.id, waves: 9 }).state; assert.ok(Math.abs(won.foe - E.match(won)) < 1e-9 && won.foe > 12.5 && won.lost === 0, String(won.foe));
 });
 test('지켜 낸 밤의 도깨비불은 가마에 놓인 그릇의 확정 칸을 넷 채우고, 넘치면 위 단계로 간다. 못 지키면 없다', () => {

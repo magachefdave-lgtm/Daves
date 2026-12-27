@@ -11,7 +11,8 @@ export const start = async ({ w = 390, h = 844, dpr = 1, speed = 1, out = '.', s
   // 시계: speed배로 흐르고, day()로 날을 넘긴다. 게임은 고치지 않는다.
   await ctx.addInitScript(([K, seed]) => {
     const st = setTimeout, si = setInterval, pn = performance.now.bind(performance), raf = requestAnimationFrame, D = Date, off = () => +(localStorage.getItem('test.off') || 0), base = +(sessionStorage.getItem('test.t') || 0);
-    window.setTimeout = (f, ms = 0, ...a) => st(f, ms / K, ...a); window.setInterval = (f, ms, ...a) => si(f, ms / K, ...a); performance.now = () => pn() * K; window.requestAnimationFrame = f => raf(() => f(performance.now()));
+    window.setTimeout = (f, ms = 0, ...a) => st(f, ms / K, ...a); window.setInterval = (f, ms, ...a) => si(f, ms / K, ...a); let sub = null, prev = null, asks = [], id = 0; performance.now = () => sub ?? pn() * K; window.requestAnimationFrame = f => (asks.push([++id, f]), id); window.cancelAnimationFrame = i => { asks = asks.filter(a => a[0] !== i); };
+    const beat = () => { const end = pn() * K, from = Math.max(prev ?? end - 16, end - 600), n = Math.max(1, Math.ceil((end - from) / 48)); for (let i = 1; i <= n; i++) { sub = from + (end - from) * i / n; const now = asks; asks = []; for (const a of now) try { a[1](sub); } catch (e) { st(() => { throw e; }); } } sub = null; prev = end; raf(beat); }; raf(beat); // 맞굽기와 밤은 한 장면에 0.05초까지만 나아간다. 시계를 빨리 돌리면 그만큼 장면을 여러 번 그려야 제 빠르기로 흐른다
     window.Date = class extends D { constructor(...a) { a.length ? super(...a) : super(Date.now()); } static now() { return Math.round(D.now() + off() + pn() * (K - 1)); } };
     window.__clock = () => base + pn() * K; addEventListener('pagehide', () => sessionStorage.setItem('test.t', window.__clock()));
     if (seed) { let r = seed >>> 0; const rnd = () => { r = (r + 0x6D2B79F5) >>> 0; let t = r; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return (t ^ t >>> 14) >>> 0; }, get = crypto.getRandomValues.bind(crypto); crypto.getRandomValues = a => { get(a); for (let i = 0; i < a.length; i++) a[i] = rnd(); return a; }; Math.random = () => rnd() / 4294967296; }
@@ -32,37 +33,38 @@ export const start = async ({ w = 390, h = 844, dpr = 1, speed = 1, out = '.', s
   return g;
 };
 
-// 성향: save 다음 굽기 값의 몇 배가 남아야 더 굽는가(모자라면 판다), cover 갑발을 쓰는가, fix 이만큼 높아야 금으로 잇는다(기록에서 센 단계), think 누르기 전에 보는 시간(ms), ads 광고를 보는가
-export const KINDS = { casual: { save: 3, cover: 0, fix: 4, think: 700, ads: 0 }, greedy: { save: 1, cover: 0, fix: 6, think: 450, ads: 1 }, careful: { save: 8, cover: 1, fix: 5, think: 1300, ads: 0 } };
+// 성향: save 다음 굽기 값의 몇 배가 남아야 더 굽는가(모자라면 판다), cover 갑발을 쓰는가, fix 이만큼 높아야 금으로 잇는다(기록에서 센 단계), think 누르기 전에 보는 시간(ms), ads 광고를 보는가, post 빈자리가 있으면 지킴이로 세우는가
+export const KINDS = { casual: { save: 3, cover: 0, fix: 4, think: 700, ads: 0 }, greedy: { save: 1, cover: 0, fix: 6, think: 450, ads: 1 }, careful: { save: 8, cover: 1, fix: 5, think: 1300, ads: 0, post: 1 } };
 
 // 하룻밤의 손. 맞굽기는 이길 어림이 60%면 멈추고 세 번 이기면 챙긴다. 밤에는 굽고 합치고 이따금 불을 키운다. 창이 뜨면 첫 단추.
 const night = async (g, K) => {
   const { p, wait } = g; await wait(K.think);
   const see = await p.evaluate(() => { const run = JSON.parse(localStorage.getItem('geumgandal.v1.run') || '{}').s, box = document.querySelector('#modal[open]') || document.querySelector('#mode .play'), all = [...box.querySelectorAll('button')].filter(b => b.offsetParent && !b.disabled); document.querySelectorAll('[data-hand]').forEach(b => b.removeAttribute('data-hand')); all.forEach((b, i) => b.dataset.hand = i); return { duel: __game.mode === 'duel', modal: box.id === 'modal', all: all.map(b => b.innerText.replace(/\s+/g, ' ').trim()), phase: run?.phase, wins: run?.n, sure: run?.phase === 'bake' && Games.duel.rules.odds(run) }; });
   const at = r => see.all.findIndex(b => r.test(b)), any = (...rs) => rs.map(at).find(i => i >= 0) ?? -1, dice = Math.random();
-  const i = see.modal ? 0 : see.duel ? see.phase === 'bet' ? any(see.wins > 2 ? /챙겨/ : /다음 도깨비/, /챙겨/) : see.phase === 'bake' ? any(see.sure >= .6 ? /^멈추기/ : /굽기/, /^멈추기/) : 0 : any(dice < .55 ? /^굽기/ : dice < .93 ? /^합치기/ : /^불 키우기/, /^굽기/, /^합치기/);
+  const i = see.modal ? 0 : see.duel ? see.phase === 'bet' ? any(see.wins > 2 ? /챙겨/ : /다음 도깨비/, /챙겨/) : see.phase === 'bake' ? any(see.sure >= .6 ? /^(멈추기|작품 받기)/ : /굽기/, /^(멈추기|작품 받기)/) : 0 : any(dice < .55 ? /^굽기/ : dice < .93 ? /^합치기/ : /^불 키우기/, /^굽기/, /^합치기/);
   if (i < 0 || !see.all.length) { await wait(400); return null; }
   await p.locator(`[data-hand="${i}"]`).first().tap({ timeout: 2000 }).catch(() => {}); await wait(see.modal || see.duel ? 900 : 150); return `${see.duel ? '맞굽기' : '밤'}: ${see.all[i]}`;
 };
 
 // 화면에 보이는 것만 보고 다음 단추를 하나 누른다. 누른 것을 돌려준다.
 export const step = async (g, K) => {
-  if (await g.p.evaluate(() => __game.mode)) return night(g, K);
+  if (await g.p.evaluate(() => __game.mode)) { g.lap = await g.clock(); return night(g, K); } // 밤을 마친 때부터 3분을 센다
   const { p, wait } = g, see = await p.evaluate(() => { const vis = q => { const e = document.querySelector(q); return !!e && e.offsetParent !== null && !e.disabled; }, S = __game.state, T = Engine.view(S); return { busy: __game.busy, lock: !document.querySelector('#lock').hidden, dlg: document.querySelector('#dlg').open && document.querySelector('#dt').innerText, body: document.querySelector('#dbody').innerHTML.length, town: vis('#town') || !document.querySelector('#town').hidden, wreck: !document.querySelector('#wreck').hidden, event: !!T.mod, lv: T.pot.lv, base: T.pot.base, top: S.book.reduce((a, b, i) => b ? i : a, 0), gold: S.gold, coins: T.coins, cost: Engine.cost(T), fix: Engine.LV[T.pot.lv].fix, hit: Engine.quote(T).hit, lit: document.querySelector('#sell').innerText.includes('등불'), fire: vis('#fire'), sell: vis('#sell'), shard: vis('#fixShard'), ad: vis('#fixAd'), cover: vis('#cover') && document.querySelector('#cover').getAttribute('aria-pressed') === 'false', brk: Engine.odds(T).brk, day: S.day, pick: !!S.offer.length }; });
   if (see.busy) { await p.waitForFunction(() => !__game.busy, null, { polling: 10 }); return null; }
-  const tap = async (q, name = q, ms = 50) => { await wait(K.think); await p.locator(q).first().tap(); await wait(350); const twice = await p.evaluate(q => document.querySelector(q)?.classList.contains('armed') && !document.querySelector('#dlg').open, q); if (twice) { await wait(900); await p.locator(q).first().tap(); } await wait(ms); return name + (twice ? '(되묻기에 한 번 더)' : ''); }, has = q => p.locator(q).first().isVisible();
+  const tap = async (q, name = q, ms = 50) => { await wait(K.think); await p.locator(q).first().tap(); await wait(350); const twice = await p.evaluate(q => document.querySelector(q)?.classList.contains('armed') && document.querySelector(q).offsetParent !== null && !document.querySelector('#dlg').open, q); if (twice) { await wait(900); await p.locator(q).first().tap(); } await wait(ms); return name + (twice ? '(되묻기에 한 번 더)' : ''); }, has = q => p.locator(q).first().isVisible();
   if (see.lock) return tap('#take', '여기서 이어하기');
   if (see.dlg) {
     await wait(1200); // 창을 읽는 시간
     if (see.dlg === '비법 고르기') { await tap('.pick', '비법 하나'); return tap('[data-start]', '새 그릇 빚기'); }
     if (await has('[data-prize]')) return tap('[data-prize]', '순위 보상 받기');
     if (K.ads && see.dlg === '전시했습니다' && await has('[data-gift]:not([disabled])')) return tap('[data-gift]', '광고 보고 금', 6500);
-    if (await has('[data-do]')) return tap(see.hit ? '[data-do=sell]' : see.lit || !see.day.show ? '[data-do=show]' : see.coins < see.cost || see.lv > see.base + 2 && see.coins < K.save * see.cost || see.lv >= 30 ? '[data-do=sell]' : '[data-do=no]', '내놓기 창에서 고름');
+    if (K.post && await has('[data-do=post]:not(.on)') && (await p.locator('[data-do=post]').innerText()).includes('빈자리')) return tap('[data-do=post]', '빈자리에 지킴이로');
+    if (await has('[data-do]')) return tap(see.hit ? '[data-do=sell]' : (see.lit || !see.day.show) && await has('[data-do=show]') ? '[data-do=show]' : see.coins < see.cost || see.lv > see.base + 2 && see.coins < K.save * see.cost || see.lv >= 30 || !await has('[data-do=no]') ? '[data-do=sell]' : '[data-do=no]', '내놓기 창에서 고름');
     if (await has('#dbody .main:not([data-in])')) return tap('#dbody .main', `창 ‘${see.dlg}’의 큰 단추`);
     return tap('#dx', `창 ‘${see.dlg}’ 닫기`);
   }
   const due = await g.clock() - (g.lap ?? -1e9) > 3 * 6e4 && !see.event; // 가마에서 3분을 보내면 다시 하룻밤
-  if (see.town) { await wait(900); if (due && await has('#duty')) { g.lap = await g.clock() + 2e5; return tap('#duty', '하룻밤 시작', 900); } return tap('#walk', '마을의 큰 단추', 750); }
+  if (see.town) { await wait(900); if (due && await has('#duty')) return tap('#duty', '하룻밤 시작', 900); return tap('#walk', '마을의 큰 단추', 750); }
   if (due && !see.wreck && !see.pick && await has('#visit')) return tap('#visit', '마을로', 700);
   if (see.wreck) {
     const dear = see.lv >= Math.max(5, see.top - K.fix) && !see.event; await wait(700);
@@ -79,10 +81,10 @@ export const step = async (g, K) => {
 // 하루치. 보인 말과 일어난 일을 적고 체감 지표를 셈한다.
 export const live = async (g, K, minutes, o = {}) => {
   const log = [], frames = [], t0 = await g.clock(), stamp = t => `${String(Math.floor(t / 6e4)).padStart(2, '0')}:${String(Math.floor(t / 1e3) % 60).padStart(2, '0')}`, say = {}, m = { 누름: 0, 굽기: 0, 성공: 0, 제자리: 0, 깨짐: 0, 새작품: 0, 창: 0, 되묻기: 0, 진전: [] };
-  let S = await g.state(), last = 0, dead = 0, deadAt = 0, was = '';
+  let S = await g.state(), idle = 0, last = 0, dead = 0, deadAt = 0, was = '';
   for (let n = 0; n < 4000; n++) {
     const t = await g.clock() - t0; if (t > minutes * 6e4 && !S.at) break;
-    const act = await step(g, K); if (!act) continue; m.누름++; if (act.includes('되묻기')) m.되묻기++;
+    const act = await step(g, K); if (!act) { if (++idle > 60) throw new Error(`누를 줄 모르는 화면에 서 있음: ${(await g.text()).replace(/\s+/g, ' ').slice(0, 300)}`); continue; } idle = 0; m.누름++; if (act.includes('되묻기')) m.되묻기++;
     const N = await g.state(), L = await g.look(), now = await g.clock() - t0, top = s => s.book.reduce((a, b, i) => b ? i : a, 0), lv = s => (s.at ? s.daily.pot : s.pot), up = [], a = lv(S), b = lv(N);
     if (act === '굽기') { m.굽기++; const r = b.broken ? '깨짐' : b.lv > a.lv ? '성공' : '제자리'; m[r]++; up.push(`${r} +${a.lv}${r === '성공' ? `→+${b.lv}` : ''}`); }
     const got = total(N) - total(S); if (got > 0) { m.새작품 += got; up.push('새 작품'); }
