@@ -100,6 +100,7 @@ button.chip::after,#menu::after{content:"";position:absolute;inset:-4px 0}
 #road i{display:grid;place-items:center;min-height:19px;white-space:nowrap;font:700 12px/1 var(--display);background:#2c3166;color:#b9c6ee;box-shadow:inset 0 var(--px) #4d5aa0,inset 0 calc(var(--px)*-1) #1b1d44}#road .t1{background:#4b2d68;color:#d9c2f0;box-shadow:inset 0 var(--px) #7a4f9e,inset 0 calc(var(--px)*-1) #2b1840}#road .t2{background:#5c1f33;color:#f3bcc0;box-shadow:inset 0 var(--px) #93374c,inset 0 calc(var(--px)*-1) #33101d}#road b{display:grid;place-items:center;padding:0 5px;white-space:nowrap;font-size:12px;line-height:1;background:#1b5e4b;color:#bdf5da}#road b.t0{box-shadow:inset 0 var(--px) #2f8f72,inset 0 calc(var(--px)*-1) #0e352a}
 #road i.on{background:var(--gold);color:var(--ink);box-shadow:var(--bev)}#road i.goal{background:#d8303f;color:#fff;box-shadow:var(--bev),0 0 0 var(--px) #fff}#road i[style]{padding-bottom:calc(var(--px)*3);background-image:linear-gradient(90deg,var(--gold) var(--f),#160f28 0);background-repeat:no-repeat;background-position:0 100%;background-size:100% calc(var(--px)*3);box-shadow:inset 0 var(--px) #ffffff40}#road i.blue{background-color:#2b62b8;color:#fff}#road i.goal[style]{box-shadow:inset 0 var(--px) #ffffff59,0 0 0 var(--px) #fff}
 .pips{display:flex;gap:6px;max-width:54%}#feel i{flex:0 1 20px;width:20px;height:11px;background:#160f28;box-shadow:0 0 0 2px #7f86b8}
+#feel i.ic{flex:none;width:calc(var(--px)*16);height:calc(var(--px)*16);background:var(--i) 50%/contain no-repeat;box-shadow:none}
 #feel i.on{background:var(--gold);box-shadow:var(--bev),0 0 0 2px #fbff86}
 #pop{position:absolute;z-index:3;left:50%;top:calc(var(--top,58px) + 8px);translate:-50% 0;padding:9px 18px 11px;font:700 24px/1.25 var(--display);white-space:nowrap;text-align:center;opacity:0;pointer-events:none}
 #pop small{display:block;font:15px/1.4 var(--text)}#pop.k1{--s:var(--green)}#pop.k2{--s:var(--violet)}
@@ -132,10 +133,10 @@ button.chip::after,#menu::after{content:"";position:absolute;inset:-4px 0}
 .seal{display:inline-block;font:700 12px/1 var(--display);padding:4px 5px 4px 6px;white-space:nowrap;background:#694f62;color:#fff;box-shadow:var(--bev)}
 .g1{background:#165a4c}.g2{background:#4d65b4}.g3{background:#ae2334}.g4{background:var(--gold);color:var(--ink);box-shadow:var(--bev),0 0 0 var(--px) var(--ink)}.g5{background:#0b5e65;color:#8ff8e2;box-shadow:0 0 0 var(--px) #30e1b9}.g6{background:var(--ink);color:var(--gold);box-shadow:0 0 0 var(--px) var(--gold)}
 #odds{--e:calc(var(--px)*2);position:relative;display:flex;height:40px;border:var(--e) solid #160f28;background:#160f28;box-shadow:0 0 0 var(--px) #4d4a78;white-space:nowrap}
-#odds>div{display:grid;place-items:center;flex:var(--p) 0 0;min-width:var(--m,0);overflow:hidden;background:linear-gradient(var(--hi) var(--e),#0000 0 calc(100% - var(--e)*2),var(--lo) 0),var(--in,linear-gradient(#0000,#0000)) right/auto 100% no-repeat,var(--bg)}
+#odds>div{display:grid;place-items:center;flex:var(--p) 0 0;min-width:var(--m,0);overflow:hidden;background:linear-gradient(var(--hi) var(--e),#0000 0 calc(100% - var(--e)*2),var(--lo) 0),var(--bg)}
 #odds>div+div{border-left:var(--e) solid #160f28}
-#oUp{--bg:#f9c22b;--hi:#fbff86;--lo:#f79617;--m:112px;color:var(--ink)}#oStay{--bg:#d8bb8e;--hi:#f6e6c8;--lo:#ab947a;--m:90px;color:var(--ink)}#oBrk{--bg:#b33831;--hi:#ea4f36;--lo:#6e2727;--in:var(--crack);--m:78px;color:#fff;text-shadow:0 1px #6e2727}
-#oBrk.safe{--bg:#9babb2;--hi:#c7dcd0;--lo:#7f708a;--in:linear-gradient(#0000,#0000);color:var(--ink);text-shadow:none}
+#oUp{--bg:#f9c22b;--hi:#fbff86;--lo:#f79617;--m:112px;color:var(--ink)}#oStay{--bg:#d8bb8e;--hi:#f6e6c8;--lo:#ab947a;--m:90px;color:var(--ink)}#oBrk{--bg:#b33831;--hi:#ea4f36;--lo:#6e2727;--m:78px;color:#fff;text-shadow:0 1px #6e2727}
+#oBrk.safe{--bg:#9babb2;--hi:#c7dcd0;--lo:#7f708a;color:var(--ink);text-shadow:none}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #hint{position:relative}#say,#feel{position:absolute;inset:0;margin:0}#feel{display:flex;align-items:center;justify-content:center;gap:8px;min-height:0}#feel::after{content:"";position:absolute;inset:-6px 0}#say.small{font:12px/1.35 var(--display)}
 #say{line-height:1.3;display:grid;align-content:safe center;text-align:center;text-wrap:balance}#say,#feel{text-shadow:0 1px var(--ink),1px 0 var(--ink),-1px 0 var(--ink),0 2px var(--ink)}
@@ -212,7 +213,7 @@ dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:8px 16px}dt{white-sp
 
 @media (max-width:379px){h1{letter-spacing:-3px}header{gap:2px;padding-left:10px;padding-right:2px}.chip{padding:0 8px;gap:4px}#menu{width:40px}#oUp{--m:78px}#oStay{--m:92px}#oBrk{--m:75px}#panel{padding-inline:10px}#work:not(.solo) .btn{gap:5px;padding-inline:4px}#work:not(.solo) .btn::before{width:18px;height:18px}#work:not(.solo) #cover::before,#wreck span:last-child small{display:none}#wreck .btn{gap:6px}#wreck .btn span:last-child{font:12px/1.35 var(--display)}.main small{font:12px/1.4 var(--display);font-weight:400}}
 /* 마을: 그림이 화면을 채운다. 왼쪽 위에 마을 이름, 집마다 누를 수 있는 이름표, 아래에 집 한 칸과 큰 단추 하나 */
-:root.town .chip{display:none!important}#visit{padding:0 9px}#visit .dot{position:absolute;right:1px;top:1px;margin:0}#visit .ic{width:calc(var(--px)*20);height:calc(var(--px)*20)}
+:root.town .chip{display:none!important}:root.town header{pointer-events:none}:root.town #menu{pointer-events:auto}#visit{padding:0 9px}#visit .dot{position:absolute;right:1px;top:1px;margin:0}#visit .ic{width:calc(var(--px)*20);height:calc(var(--px)*20)}
 #town{position:absolute;z-index:1;inset:0;display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr);gap:8px;padding:env(safe-area-inset-top) max(14px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 12px) max(14px,env(safe-area-inset-left));background:#171a3d;user-select:none;-webkit-user-select:none}
 #land{position:absolute;left:0;top:0;image-rendering:pixelated}#foot{position:relative;grid-row:2;width:100%;max-width:520px;justify-self:center;display:grid;gap:8px}
 #sign{position:absolute;left:max(16px,env(safe-area-inset-left));top:calc(env(safe-area-inset-top) + 9px);text-shadow:0 2px var(--ink),2px 0 var(--ink),2px 2px var(--ink),-2px 0 var(--ink),0 -2px var(--ink);pointer-events:none}#sign h2{margin:0;font-size:24px;line-height:1.25;color:#fff}#sign span{font:700 12px/1.3 var(--display);color:var(--gold)}#town:not([data-kind=home]) :is(#sign,#day),#town[data-kind=near] #posts{display:none}#day:not(.on){--s:var(--dusk)}
@@ -222,7 +223,7 @@ dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:8px 16px}dt{white-sp
 /* 마을 어귀: 지킴이들이 돌받침에 서고 빈자리는 받침만 남는다. 맞은편에서 오늘 밤의 떼가 온다 */
 #view,#posts{grid-area:1/1}#posts{align-self:end;justify-self:center;position:relative;width:100%;max-width:520px;min-height:44px;display:flex;align-items:end;gap:calc(var(--px)*2)}#posts:disabled{pointer-events:none}
 .post,.foe{display:grid;justify-items:center;font:700 12px/1 var(--display);color:#fff}.post{flex:0 1 max(40px,calc(var(--px)*32))}.foe{flex:none;margin-left:auto}.post img{position:relative;margin:0 -9px calc(var(--px)*-3)}.foe img{margin-bottom:calc(var(--px)*-2)}
-.post b,.foe b{position:relative;width:100%;overflow:hidden;height:20px;padding:0 2px;display:grid;place-items:center;white-space:nowrap;background:#574d74;box-shadow:inset 0 calc(var(--px)*2) #b3abc9,inset 0 calc(var(--px)*-1) #3b3358,0 0 0 var(--px) var(--ink);padding-top:3px}.post.no b{background:#3b3358;color:#b3abc9;box-shadow:inset 0 calc(var(--px)*2) #6f6690,0 0 0 var(--px) var(--ink)}.foe b{padding:3px 6px 0;background:#ae2334;box-shadow:inset 0 calc(var(--px)*2) #ea4f36,inset 0 calc(var(--px)*-1) #6e2727,0 0 0 var(--px) var(--ink)}
+.post b,.foe b{position:relative;width:100%;overflow:hidden;height:20px;padding:0 2px;display:grid;place-items:center;white-space:nowrap;background:#574d74;box-shadow:inset 0 calc(var(--px)*2) #b3abc9,inset 0 calc(var(--px)*-1) #3b3358,0 0 0 var(--px) var(--ink);padding-top:3px}.post.all{flex:1}.post.no b{background:#3b3358;color:#b3abc9;box-shadow:inset 0 calc(var(--px)*2) #6f6690,0 0 0 var(--px) var(--ink)}.foe b{padding:3px 6px 0;background:#ae2334;box-shadow:inset 0 calc(var(--px)*2) #ea4f36,inset 0 calc(var(--px)*-1) #6e2727,0 0 0 var(--px) var(--ink)}
 #posts.horde{justify-content:center;gap:0}#posts.horde img{margin:0 calc(var(--px)*-3) calc(var(--px)*-6)}#posts.dare{justify-content:flex-end;padding-right:8px}#posts.dare img{margin-bottom:-14px}
 .gob{image-rendering:pixelated;display:block;animation:bob 1.1s steps(1) infinite}.gob:nth-child(2n){animation-delay:-.5s}@keyframes bob{50%{transform:translateY(calc(var(--px)*1))}}
 #duty.main{position:relative;padding-left:var(--gob)}#duty.btn .gob{display:none}#duty .gob{position:absolute;width:var(--gob)!important;height:var(--gob)!important;left:calc(var(--px)*2);bottom:calc(var(--px)*4)}
@@ -238,13 +239,13 @@ dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:8px 16px}dt{white-sp
 #panel{--panel:0px;grid-template-rows:none;align-content:safe center;padding-inline:clamp(16px,3vw,32px);gap:12px;overflow-y:auto;background:var(--soil);box-shadow:inset 4px 0 var(--ink),inset 8px 0 #694f62}#hint{min-height:40px}#top{margin-top:0}}
 @media (max-width:379px){#visit{padding:0 6px}#visit b{font-size:12px}#sign h2{font-size:18px}}
 @media (max-height:679px) and (max-width:799px){#town,#duo{gap:5px}#duo .btn{min-height:44px;padding-block:2px 5px}#town{padding-bottom:calc(env(safe-area-inset-bottom) + 8px)}#foot{gap:5px}#plot{padding:4px 10px 10px;gap:4px}}
-@media (max-height:600px) and (max-width:799px) and (orientation:portrait){#plot{padding:2px 10px 8px;gap:2px}#plot h3{font-size:18px}#plot p{font:12px/1.35 var(--display)}#parts .fr{height:calc(var(--px)*32 + 22px);padding-bottom:5px}#duty{min-height:56px}.post b,.foe b{height:17px;padding-top:2px}}
+@media (max-height:600px) and (max-width:799px) and (orientation:portrait){#plot{padding:2px 10px 8px;gap:2px}#plot h3{font-size:18px}#plot p{min-height:0;font:12px/1.35 var(--display)}#parts .fr{height:max(54px,calc(var(--px)*32 + 14px));padding-bottom:4px}#duty{min-height:56px}.post b,.foe b{height:17px;padding-top:2px}}
 @media (max-width:379px){#plot .tell{font:12px/1.35 var(--display)}}
 @media (min-width:800px){#plot{padding:14px 20px 20px}#parts{margin-inline:-6px}}
 @media (min-width:800px) and (orientation:landscape),(orientation:landscape) and (max-height:520px){#town{grid-template:minmax(0,1fr)/minmax(0,1fr) clamp(340px,38vw,460px);column-gap:0;padding-right:0;padding-block:0}#foot{grid-area:1/2;align-content:safe center;max-width:none;padding:12px max(clamp(16px,3vw,32px),env(safe-area-inset-right)) 12px clamp(16px,3vw,32px);background:var(--soil);box-shadow:inset 4px 0 var(--ink),inset 8px 0 #694f62}}
 @media (min-width:800px) and (orientation:landscape) and (min-height:521px){#goal{--h:108px}#menu{width:52px}}
 @media (min-width:800px) and (orientation:landscape){#cry b{font-size:72px}#top{flex-wrap:wrap;justify-content:center;row-gap:2px;padding-block:7px 10px}}
-@media (orientation:landscape) and (max-height:520px){#dbody:has(>#end){grid-template-columns:auto minmax(0,1fr)}#dbody>#end{grid-row:1/span 3;align-self:start;position:sticky;top:0}#dbody>#end~*{grid-column:2}#cry b{font-size:48px}#lot .px{width:calc(var(--work)*.5);height:calc(var(--work)*.5);margin:0}#lot br{display:none}#lot p b{margin-left:8px}#deals{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}#posts.dare img{margin-bottom:0}#panel{gap:4px;padding-block:4px}#work,#wreck{gap:4px}#work .btn{min-height:48px;padding-block:3px 6px}.main{min-height:60px}#odds{height:32px}#top{min-height:40px;flex-wrap:nowrap}#hint{min-height:50px}#wreck .btn,#wreck.many .btn{min-height:54px;padding-block:2px 5px}#wreck.many small{white-space:normal}#wreck:not(.many) span:last-child small{display:none}#work:not(.solo) .btn{padding-inline:4px}#work:not(.solo) .btn::before{display:none}}
+@media (orientation:landscape) and (max-height:520px){#dbody:has(>#end){grid-template-columns:auto minmax(0,1fr)}#dbody>#end{grid-row:1/span 3;align-self:start;position:sticky;top:0}#dbody>#end~*{grid-column:2}#cry b{font-size:48px}#plot h3.big{font-size:18px}#lot .px{width:calc(var(--work)*.5);height:calc(var(--work)*.5);margin:0}#lot br{display:none}#lot p b{margin-left:8px}#deals{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}#posts.dare img{margin-bottom:0}#panel{gap:4px;padding-block:4px}#work,#wreck{gap:4px}#work .btn{min-height:48px;padding-block:3px 6px}.main{min-height:60px}#odds{height:32px}#top{min-height:40px;flex-wrap:nowrap}#hint{min-height:50px}#wreck .btn,#wreck.many .btn{min-height:54px;padding-block:2px 5px}#wreck.many small{white-space:normal}#wreck:not(.many) span:last-child small{display:none}#work:not(.solo) .btn{padding-inline:4px}#work:not(.solo) .btn::before{display:none}}
 /* 아주 낮은 가로 화면: 윗줄의 냥과 금, 마을의 큰 단추가 잘리지 않게 */
 @media (orientation:landscape) and (max-height:340px){#day small,header .chip .ic{display:none}#day{min-height:44px}header .chip{padding-inline:6px}header .chip b{font-size:12px}#walk small{display:none}#duty small,#parts span{display:none}#parts .fr{height:calc(var(--px)*32 + 8px);padding-bottom:4px}#duty{min-height:52px}#walk.btn,#day.btn{min-height:44px;padding-block:2px 4px}#foot{grid-auto-rows:max-content;gap:4px;padding-block:3px}}
 @media (min-width:700px) and (min-height:900px) and (orientation:portrait){header,#panel,#goal,#sign,#foot,dialog{zoom:1.5}#goal{--h:100px}#pay .ic,.chip .ic{zoom:.6667;width:calc(var(--px)*16);height:calc(var(--px)*16)}#foot{max-width:none}#tags button{font-size:18px}dialog{max-height:60dvh}#cry b{font-size:72px}} /* 세로로 든 태블릿 */
@@ -630,7 +631,7 @@ const Engine = (() => {
   const canPost = s => !s.mod && !s.pot.broken && s.pot.lv > s.pot.base && !!stand(s);
   // 가마의 그릇이 지금 지킴이로 서면 누구 대신인가. { was: 물러날 지킴이, 빈자리면 null }, 설 수 없으면 null. show: 전시하는 때. 전시로 집이 다 서면 자리가 하나 늘어난 뒤에 선다
   const stand = (s, show) => { const h = s.town.at(-1), more = show && h && h.g.length === GIFT && !h.top && s.pot.lv >= ASK[s.town.length - 1][GIFT]; return s.guards.length < seats(s) + (more ? 1 : 0) ? { was: null } : tall(held(s)) > tall(s.guards.at(-1)) ? { was: s.guards.at(-1) } : null; };
-  // 맞굽기에서 오를 수 있는 끝: 최고 기록(처음에는 +10)까지. 새 기록은 가마에서만 난다
+  // 맞굽기에서 오를 수 있는 끝: 최고 기록(처음에는 +10)까지. 챙긴 작품은 기록에 남고, +10을 넘는 새 기록은 가마에서만 난다
   const roof = s => Math.min(MAX, Math.max(GOAL, top(s)));
   // 떼의 세기(foe)는 작품 단계로 잰다. match: 지금 지킴이에 걸맞은 떼. 가만히 보고만 있으면 못 막고, 함께 구우면 대개 막는다(test/nights.mjs로 맞춘 값. 첫 밤은 반 단계 더 봐준다). brawn: 지킴이 모두의 힘을 한 작품의 단계로 셈한 것
   const brawn = s => s.guards.length ? Math.log(s.guards.reduce((a, g) => a + 2.3 ** g[0] * (1 + .15 * g[2]), 0)) / Math.log(2.3) : 0, goalOf = s => Math.min(8, 4 + s.rec.kept);
@@ -1394,6 +1395,7 @@ const Draw = (() => {
     const CREW = [['boy', 0, 0, 1], ['aunt', 1, .36, .40], ['sunbi', 2, .48, .55], ['lady', 3, .655, .72], ['sir', 4, .79, .85]], YARD = [[184, 466], [198, 467]]; // 구간 사이를 사람 키만큼 띄워 서로 가리지 않는다. 0이 맨 아래, 1이 맨 위다. 아이는 길이 아니라 우물 옆 마당(YARD)을 오간다. 길 아래쪽은 내 가마가 차지한다
     const DUSK = new Map(), house0 = k => { if (!DUSK.has(k)) { const [, , , w, h] = spots[k], c = make(w, h), q = c.getContext('2d'); put(q, k, 0, 0); q.globalCompositeOperation = 'source-atop'; q.fillStyle = 'rgba(22,24,66,.42)'; q.fillRect(0, 0, w, h); DUSK.set(k, c); } return DUSK.get(k); }; // 불이 켜지기 전의 집은 어둡다
     let pool = null; const glow = () => { if (pool) return pool; const w = 150, h = 58; pool = make(w, h); const q = pool.getContext('2d'); for (let y = 0; y < h; y++) for (let k = 0; k < w; k++) { const d = Math.hypot((k + .5 - w / 2) / (w / 2), (y + .5 - h / 2) / (h / 2)), v = (1 - d) * 4 + dith(k, y) - .5; if (v >= 1) { q.fillStyle = `rgba(255,${v >= 3 ? 214 : 176},${v >= 3 ? 122 : 74},${Math.min(3, v | 0) * .15})`; q.fillRect(k, y, 1, 1); } } return pool; }; // 켜진 집 둘레 땅에 고이는 불빛
+    let lawn = null; const turf = () => { if (!lawn) { lawn = make(340, 48); lawn.getContext('2d').drawImage(IMG.town, 30, TOWN.h - 48, 340, 48, 0, 0, 340, 48); } return lawn; }; // 양옆의 나무와 그늘이 들지 않은 풀밭만
     const stepOf = h => !h ? 0 : Engine.built(h) ? 4 : h.g.length;
     const house = (i, st) => { if (st === 4) { put(x, `h${i}4`, ox + patch[i][0], oy + patch[i][1]); const [a, b] = spot[i]; x.globalCompositeOperation = 'lighter'; x.globalAlpha = calm() ? .9 : .84 + .12 * Math.sin(tick / 5 + i * 2) ; x.drawImage(glow(), ox + a - 75, oy + b - 30); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; } else if (st) x.drawImage(house0(`h${i}${st}`), Math.round(ox + patch[i][0]), Math.round(oy + patch[i][1])); };
     const folk = (k, u, dir, i) => { const w = i ? way : YARD, n = w.length - 1, j = Math.min(n - 1, Math.floor(u * n)), f = u * n - j, X = w[j][0] + (w[j + 1][0] - w[j][0]) * f, Y = w[j][1] + (w[j + 1][1] - w[j][1]) * f, still = calm() || ((tick / 40 + i * 2.3) % 9) < 3; put(x, still ? `${k}_s${(tick / 9 + i | 0) % 2}` : `${k}_w${(tick / 3 + i | 0) % 4}`, ox + X - 14 + (i % 2 ? 6 : -6), oy + Y - 32, dir > 0); };
@@ -1405,7 +1407,7 @@ const Draw = (() => {
       if (near) town[show.i] = up ? show.done ? 4 : show.step : show.was; if (kind === 'tale') town.fill(show.page ? 0 : 4);
       const fly = near && show.done ? Math.max(0, Math.min(1, (t - 1100) / 900)) : 1, sewn = kind === 'tale' ? show.page ? 0 : 7 : Math.min(6, town.filter(v => v === 4).length - (near && show.done && fly < 1 && up ? 1 : 0));
       const shake = near && !up && (t / 50 | 0) % 2 || kind === 'tale' && show.page === 1 && t < 700 && (t / 45 | 0) % 2 ? 2 : 0; ox += shake;
-      wide(x, IMG.town, ox, oy, W); for (let y = oy + TOWN.h; y < H; y += 48) wide(x, IMG.town, ox, y, W, TOWN.h - 48); // 그림이 모자라면 맨 아래 풀밭을 이어 그린다
+      wide(x, IMG.town, ox, oy, W); for (let y = oy + TOWN.h, i = 0; y < H; y += 48, i++) { x.save(); if (i % 2 === 0) { x.translate(0, y * 2 + 48); x.scale(1, -1); } wide(x, turf(), ox + 30, y, W); x.restore(); } // 그림이 모자라면 맨 아래 풀밭을 이어 그린다. 한 장씩 뒤집어 이은 자국이 없다
       if (kind !== 'tale') x.drawImage(IMG.town, 236, 473, 19, 19, ox + 216, oy + 473, 19, 19); // 아래 칸 위로 굴뚝 끝만 삐져나오지 않게 옆의 돌담으로 덮는다
       for (const e of [-1, 1]) { const at = e < 0 ? ox : ox + IMG.town.width; if (e < 0 ? at <= 0 : at >= W) continue; for (let j = 0; j < 8; j++) { const a = at - e * (56 - j * 8); x.fillStyle = `rgba(12,15,40,${j < 7 ? .22 : .8})`; x.fillRect(e < 0 ? 0 : a, 0, e < 0 ? a : W - a, H); } } // 그림보다 넓은 화면의 양옆은 어두운 나무 그늘로 덮는다. 거울처럼 접힌 자국이 보이지 않게
       const aside = oy + TOWN.top[5] < 75 && (kind !== 'tale' || !show.page), MX = Math.min(s.edge - 35, ox + MO[0] + (aside ? 87 : 0)), MY = Math.max(oy + MO[1], 42); s.kiln = oy + TOWN.kiln[1]; s.moon = kind !== 'tale' || oy + MO[1] > -56 ? [MX, MY] : null; const rise = () => s.moon && moon(x, 'M', MX, MY)(sewn); if (!aside) rise(); // 낮은 화면에서도 달은 온전히 보인다. 달맞이대에 가릴 만큼 낮으면 옆으로 비킨다
@@ -2291,7 +2293,7 @@ Games.guard = (() => {
   const clock = ms => { const s = Math.round(ms / 1000); return s < 60 ? `${s}초` : `${Math.floor(s / 60)}분 ${s % 60}초`; };
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
-  const tag = lv => `+${lv}`;
+  const tag = lv => `+${lv}`, some = k => k === 1 ? '하나' : `${n(k)}개`; // some: 작품을 센다. '1점'은 점수로 읽힌다
   // 읽는 소리에 맞춘 조사. josa(말, '이', '가')는 받침이 있으면 앞의 것을 붙인다
   const jong = w => (w.charCodeAt(w.length - 1) - 44032) % 28, josa = (w, a, b) => w + (jong(w) ? a : b), iga = w => josa(w, '이', '가'), euro = w => w + (jong(w) && jong(w) !== 8 ? '으로' : '로');
   const ro = lv => tag(lv) + ([0, 3, 6].includes(lv % 10) ? '으로' : '로'), eul = lv => tag(lv) + ([2, 4, 5, 9].includes(lv % 10) ? '를' : '을'), ga = lv => tag(lv) + ([2, 4, 5, 9].includes(lv % 10) ? '가' : '이');
@@ -2482,7 +2484,7 @@ Games.guard = (() => {
   const lead = town => town ? S.play || woke?.type === 'duel' ? 'duty' : picking() || ripeNow() ? 'walk' : poorNow() ? 'duty' : woke || !S.eve && sure(T) ? 'walk' : 'duty'
     : T.mod || picking() ? 'fire' : ripeNow() || T.pot.lv >= MAX ? 'sell' : poorNow() ? 'next' : 'fire';
   // 지켜 낸 밤의 도깨비불 덕에 반드시 오르는 끝 단계. 없으면 0. 생그릇의 첫 불은 본디 반드시 성공하므로 그것뿐일 때는 덕이라고 하지 않는다
-  const blest = () => { const from = T.pot.lv; let l = from; if (T.mod || picking()) return 0; while (l < S.flame && (!l || pity(T, l) > 0 && T.feel[l] >= pity(T, l))) l++; return l > Math.max(1, from) ? l : 0; };
+  const blest = () => { const from = T.pot.lv; let l = from; if (T.mod || T.pot.broken || picking()) return 0; while (l < S.flame && (!l || pity(T, l) > 0 && T.feel[l] >= pity(T, l))) l++; return l > Math.max(1, from) ? l : 0; };
   // 꼭 알아야 하는 안내. 없으면 빈 글자.
   const notice = () => {
     const lv = T.pot.lv, first = !S.gallery.length, peak = top(S), fine = T.pot.grade > 2 && `${GRADE[T.pot.grade].name}입니다. 오르면 등급을 새로 뽑고, 제자리면 등급이 남습니다.`;
@@ -2500,7 +2502,7 @@ Games.guard = (() => {
     if (pity(T) && T.feel[lv]) return ''; // 확정 칸이 하나라도 찼으면 덜 급한 말보다 그 칸을 보인다
     if (quote(T).hit) return '지금 건네도 되고, 더 구워 비싸게 건네도 됩니다.';
     if (lv && lv < MAX && lv % 10 === 0 && peak === lv) return `여기부터 ‘${TIER[tier(lv)]}’입니다. 오르기 어려워지는 대신 값이 크게 뜁니다.`;
-    if (first && lv >= GOAL) return '이제 전시할 수 있습니다. 전시하면 금과 비법을 받습니다.';
+    if (first && canShow(T)) return '이제 전시할 수 있습니다. 전시하면 금과 비법을 받습니다.';
     if (first && !T.run.fires) return '누를 때마다 한 번 굽습니다. 결과는 위 막대의 확률대로 나옵니다.';
     if (S.boon && !T.run.fires) return `지금 비법은 ${BOON[S.boon].name}입니다. ${BOON[S.boon].say}`;
     if (lv && lv === T.pot.base) return `솜씨가 늘어 +${lv}부터 빚습니다. 첫 굽기는 공짜입니다.`;
@@ -2709,7 +2711,7 @@ Games.guard = (() => {
   fire.addEventListener('click', e => { if (e.detail === 0 && !e.pointerType) tap(); }); // 화면 낭독기처럼 누름 없이 click만 보내는 도구
   document.addEventListener('visibilitychange', () => { if (document.hidden) { snd.ctx?.suspend?.(); Kit.snd.ctx?.suspend?.(); } else { last = performance.now(); drawDot(); if (T.mod && !busy) drawPanel(); dawn(); } });
 
-  const canPost = () => !T.mod && Engine.canPost(S), swift = () => quote(T).hit && T.pot.lv === ask(T).lv && T.pot.grade < 3, worthy = () => canPost() && !swift() && (!S.guards.length || T.pot.lv >= S.guards.at(-1)[0]); // swift: 부탁한 단계에 막 닿은 평범한 작품. 묻지 않고 건넨다. worthy: 지금 선 지킴이만큼 높은 작품. 빈자리가 있어도 그보다 낮으면 묻지 않고 판다
+  const canPost = () => !T.mod && Engine.canPost(S), swift = () => quote(T).hit && T.pot.lv === ask(T).lv && T.pot.grade < 3, postFrom = () => { const low = S.guards.at(-1)?.[0]; return !low ? 1 : S.guards.length < Engine.seats(S) ? Math.min(7, low) : low; }, worthy = () => canPost() && !swift() && T.pot.lv >= postFrom(); // swift: 부탁한 단계에 막 닿은 평범한 작품. 묻지 않고 건넨다. worthy: 지금 선 지킴이만큼 높은 작품. 빈자리가 있으면 +7부터도. +7은 팔 때 어차피 한 번 되묻는 단계라 누르는 수가 늘지 않고, 그 아래는 묻지 않고 판다
   const guard = f => () => { if (!busy && !locked) f(); };
   $('cover').onclick = guard(() => { if (go('cover')) { disarm(); drawPanel(); say(notice()); } else if (T.mod) say('오늘 받은 갑발을 다 썼습니다.'); else if (sure(T)) say(notice()); else if (LV[T.pot.lv].cover > S.gold && !S.gallery.length) say(`갑발에는 금 ${LV[T.pot.lv].cover}개가 필요합니다. 지금 ${S.gold}개 있습니다.`); else if (LV[T.pot.lv].cover > S.gold) shop(`갑발에 금 ${LV[T.pot.lv].cover}개가 필요합니다.`, LV[T.pot.lv].cover); });
   const bonus = (x, end = '담음') => x ? `지나온 ${tag(x[0])} ‘${FORMS[x[0]][x[1]][0]}’도 도감에 ${end}` : ''; // 높은 데서 시작한 대신 받은 아래 단계의 작품
@@ -2726,19 +2728,21 @@ Games.guard = (() => {
     if (kb && !inTown()) $('fire').focus({ preventScroll: true }); // 팔기 단추가 사라져도 자판 자리를 잃지 않게
   });
   // 지킴이로 세우고 새 그릇을 빚는다. 자리가 다 찼으면 가장 낮은 지킴이가 물러난다
-  const post = () => { const ev = go('post'); disarm(); if (!ev) return render(); dared = 0; snd.saved(); buzz([20, 30, 50]); pop('지킴이로 섰다', bonus(ev.extra) || (ev.was ? `${tag(ev.was[0])} ${FORMS[ev.was[0]][ev.was[1]][0]} 물러남` : `지킴이 ${S.guards.length}점이 마을을 지킴`)); render(); drawPot('rise'); };
-  // 내놓기: +10부터(지킴이로 세울 만하면 그 아래도) 건네기, 전시, 팔기, 세우기, 더 굽기 가운데 고른다. 받는 것은 단추 오른쪽에 크게, 그 밖의 일은 작게 적는다.
+  const post = () => { const ev = go('post'); disarm(); if (!ev) return render(); dared = 0; snd.saved(); buzz([20, 30, 50]); pop('지킴이로 섰다', ev.was ? `${tag(ev.was[0])} ${FORMS[ev.was[0]][ev.was[1]][0]} 물러남` : `지킴이 ${some(S.guards.length)}가 마을을 지킴`); render(); drawPot('rise'); if (ev.extra) say(bonus(ev.extra, '담았습니다.')); };
+  // 내놓기: +10부터(지킴이로 세울 만하면 그 아래도) 건네기, 전시, 팔기, 세우기, 더 굽기 가운데 고른다. 전시하면 지킴이로도 서므로 그때는 세우기를 따로 묻지 않는다. 받는 것은 단추 오른쪽에 크게, 그 밖의 일은 작게 적는다.
   const offer = () => {
-    const p = T.pot, q = quote(T), h = honor(S, day()), o = odds(T), light = lit(), a = ask(T), g = q.gold + roof(), all = h.gold + roof(1), poor = T.coins < cost(T), low = poor && !light && !q.hit, seat = canPost() && Engine.stand(S), up = Engine.stand(S, true), exact = short(q.won) === big(q.won) ? '' : ` ${big(q.won)}냥입니다.`;
+    const p = T.pot, q = quote(T), h = honor(S, day()), o = odds(T), light = lit(), a = ask(T), g = q.gold + roof(), all = h.gold + roof(1), poor = T.coins < cost(T), low = poor && !light && !q.hit, seat = canPost() && !canShow(T) && Engine.stand(S), up = Engine.stand(S, true), exact = short(q.won) === big(q.won) ? '' : ` ${big(q.won)}냥입니다.`;
     const row = (k, name, gain, say, good) => `<button class="btn pick deal${good ? ' on' : ''}" data-do="${k}"><span>${name}</span><b>${gain}</b><small>${say}</small></button>`;
-    hush(400); open('내놓기', `<div id="lot"><div class="fr">${show1(p)}</div><p>${seal(p.grade)}<br><b>${full1(p)} <span class="nw">${tag(p.lv)}</span></b></p></div><div id="deals">
+    hush(800); open('내놓기', `<div id="lot"><div class="fr">${show1(p)}</div><p>${seal(p.grade)}<br><b>${full1(p)} <span class="nw">${tag(p.lv)}</span></b></p></div><div id="deals">
       ${q.hit ? row('sell', '손님께 건네기', `${short(q.won)}냥`, `${whole() ? '사례가 들어 있습니다.' : `${HOUSES[site()]}의 ${josa(part(site(), a.i)[0], '이', '가')} 됩니다.`}${g ? ` 금 ${g}개도 받습니다.` : ''}${exact}`, 1) : ''}
       ${!canShow(T) ? '' : row('show', '전시하기', all ? `금 ${all}개` : '새 비법', `${all ? `${[h.first && '오늘 첫 전시', h.fresh && `처음 전시하는 ${tag(p.lv)}`, roof(1) && '집 완성'].filter(Boolean).join(', ')}. ` : '금은 없고(오늘 이미 전시했고, 전시해 본 단계입니다) 새 비법을 고릅니다. '}${light ? `${HOUSES[site()]}의 등불이 됩니다. ` : ''}${all ? '새 비법도 고릅니다.' : ''}${up ? ` 지킴이로도 ${up.was ? `서고 ${ga(up.was[0])} 물러납니다.` : '섭니다.'}` : ''}`, light && !q.hit)}
       ${q.hit ? '' : row('sell', '팔기', `${short(q.won)}냥`, `바로 냥을 받습니다.${exact}`, low)}
       ${seat ? row('post', '지킴이로 세우기', seat.was ? `${tag(seat.was[0])} 대신` : '빈자리에', `${seat.was ? `${iga(FORMS[seat.was[0]][seat.was[1]][0])} 물러납니다.` : '밤마다 마을을 지킵니다.'} 냥도 금도 받지 않습니다.${q.hit ? ' 부탁은 그대로 남습니다.' : ''}`) : ''}
       ${p.lv < MAX && !poor ? row('no', '더 굽기', `성공 ${o.up}%`, `${ro(p.lv + 1)} 오를 확률입니다.${o.brk ? ` 깨질 확률 ${o.brk}%` : ''}`) : ''}</div>
       <p class="note">${poor && !light ? `다음 장작에 ${big(cost(T) - T.coins)}냥이 모자랍니다. 냥은 ${q.hit ? '건네면' : '팔거나 밤을 지키면'} 들어옵니다.` : '무엇을 고르든 가진 냥은 그대로 남습니다.'}</p>`);
-    on('[data-do]', e => { const k = e.dataset.do; hush(450); dlg.close(); if (busy || locked || k === 'no') return; ({ show: exhibit, post, sell })[k](); });
+    on('[data-do]', e => { const k = e.dataset.do;
+      if ((q.hit || light) && !e.matches('.on,.armed') && (k === 'post' || k === 'sell')) { e.style.minHeight = `${e.offsetHeight}px`; e.classList.add('armed'); e.children[0].textContent = `한 번 더 누르면 ${k === 'post' ? '세웁니다' : '팝니다'}`; e.children[1].remove(); return hush(400); } // 부탁이나 등불을 두고 가는 선택은 되묻는다
+      hush(450); dlg.close(); if (busy || locked || k === 'no') return; ({ show: exhibit, post, sell })[k](); });
   };
   $('fixGold').onclick = guard(() => {
     const need = LV[T.pot.lv].fix;
@@ -2784,7 +2788,7 @@ Games.guard = (() => {
   const mini = p => `<img class="mi" alt="" src="${Draw.small(p)}">`;
   const card = (i, o = {}) => {
     const h = S.town[i] || { g: [], top: null }, [c, t] = state(i), mine = i === site() && !built(h), next = h.g.length;
-    return `<h3${o.head ? ' class="big"' : ''}>${o.head || `${HOUSES[i]}<small class="${c}">${t}</small><small class="seat">지킴이 +1</small>`}</h3><p${o.tell ? ' class="tell"' : ''}>${o.tell || `${o.note || ''} ${built(h) ? '덕분에' : '다 지으면'} <b>${o.note && !built(h) ? '지킴이 자리가 늘고 ' : ''}${AID[i].say}</b>`}</p><div id="parts">${[0, 1, 2, 3].map(k => { const p = k < GIFT ? h.g[k] : h.top, on = mine && k === next; return `<div class="fr ${k === o.fresh ? 'ok new' : p ? 'ok' : on ? 'now' : ''}">${p ? mini(p) : `<b class="big">${tag(ASK[i][k])}</b>`}<span>${part(i, k)[0]}</span></div>`; }).join('')}</div>`;
+    return `<h3${o.head ? ' class="big"' : ''}>${o.head ? `${o.head}${o.tell ? `<small class="${c}">${HOUSES[i]}</small>` : ''}` : `${HOUSES[i]}<small class="${c}">${t}</small><small class="seat">지킴이 +1</small>`}</h3><p${o.tell ? ' class="tell"' : ''}>${o.tell || `${o.note || ''} ${built(h) ? '덕분에' : '다 지으면'} <b>${o.note && !built(h) ? '지킴이 자리가 늘고 ' : ''}${AID[i].say}</b>`}</p><div id="parts">${[0, 1, 2, 3].map(k => { const p = k < GIFT ? h.g[k] : h.top, on = mine && k === next; return `<div class="fr ${k === o.fresh ? 'ok new' : p ? 'ok' : on ? 'now' : ''}">${p ? mini(p) : `<b class="big">${tag(ASK[i][k])}</b>`}<span>${part(i, k)[0]}</span></div>`; }).join('')}</div>`;
   };
   const showTown = (kind, o = {}) => {
     endCry(); const done = S.town.filter(built).length; $('town').hidden = false; $('town').dataset.kind = kind; $('panel').inert = $('goal').inert = true; root.classList.add('town'); stage.off = true;
@@ -2797,17 +2801,18 @@ Games.guard = (() => {
   const gobs = new Image(), gob1 = new Map(), gob = (k, css = '') => { const [x, y, w, h] = GOB.spots[k]; if (!gob1.has(k)) { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(gobs, x, y, w, h, 0, 0, w, h); gob1.set(k, c.toDataURL()); } return `<img class="gob" alt="" src="${gob1.get(k)}" style="width:calc(var(--px)*${w});height:calc(var(--px)*${h});${css}">`; };
   // 마을 어귀: 지킴이와 오늘 밤의 떼를 나란히 세워, 지금 지킴이로 될지 한눈에 견준다. 이야기에서는 도깨비들이 선다
   const horde = () => { const d = Engine.foeOf(S) - Engine.match(S); return !S.guards.length ? '도깨비 떼' : d > .9 ? '센 떼' : d < -.9 ? '약한 떼' : '걸맞은 떼'; }; // 지금 지킴이에 견준 말. 한 번 지켜 내면 반 단계 세지고, 못 지키면 한 단계 약해진다
+  // 자리가 다섯을 넘으면 높은 셋만 세우고 나머지는 수로 적는다. 다 세우면 그림이 겹치고 뒤의 가마를 가린다
   const drawPosts = (kind, page) => {
-    const e = $('posts'), tale = kind === 'tale', free = Engine.seats(S) - S.guards.length; e.disabled = tale; e.className = tale ? ['', 'horde', 'dare'][page] : '';
-    e.innerHTML = tale ? ['', [0, 2, 5, 4, 1].map(k => gob(`dw${k}_0`)).join(''), gob('dk0_1')][page] : `${S.guards.map(g => `<span class="post">${mini(g)}<b>${tag(g[0])}</b></span>`).join('')}${Array(free).fill(`<span class="post no"><b>${Engine.seats(S) < 6 ? '빈자리' : ''}</b></span>`).join('')}<span class="foe">${gob(`dw${S.rec.kept % 5}_0`)}<b>${horde()}</b></span>`;
-    e.setAttribute('aria-label', tale ? '도깨비' : `지킴이 ${S.guards.length}점${S.guards.length ? `(${S.guards.map(g => tag(g[0])).join(', ')})` : ''}, 빈자리 ${free}곳. 오늘 밤 ${horde()}`);
+    const e = $('posts'), tale = kind === 'tale', seats = Engine.seats(S), few = seats > 5, free = seats - S.guards.length; e.disabled = tale; e.className = tale ? ['', 'horde', 'dare'][page] : '';
+    e.innerHTML = tale ? ['', [0, 2, 5, 4, 1].map(k => gob(`dw${k}_0`)).join(''), gob('dk0_1')][page] : `${(few ? S.guards.slice(0, 3) : S.guards).map(g => `<span class="post">${mini(g)}<b>${tag(g[0])}</b></span>`).join('')}${few ? `<span class="post all"><b>지킴이 ${S.guards.length}/${seats}</b></span>` : Array(free).fill('<span class="post no"><b>빈자리</b></span>').join('')}<span class="foe">${gob(`dw${S.rec.kept % 5}_0`)}<b>${horde()}</b></span>`;
+    e.setAttribute('aria-label', tale ? '도깨비' : `지킴이 ${some(S.guards.length)}${S.guards.length ? `(${S.guards.map(g => tag(g[0])).join(', ')})` : ''}, 빈자리 ${free}곳. 오늘 밤 ${horde()}`);
   };
   $('posts').onclick = guard(() => { hush(400); watch(); });
   // 지금 차례의 놀이. 마을의 가장 큰 단추다
   const dutyName = () => S.eve ? '밤 지키기' : '맞굽기';
   const dutyText = () => {
     const low = S.guards.at(-1)?.[0], full = S.guards.length >= Engine.seats(S);
-    return S.play ? [`${dutyName()} 이어서`, '하던 판이 그대로 있습니다'] : S.eve ? [`${S.rec.kept ? `${S.rec.kept + 1}번째` : '첫'} 밤 지키기`, `떼 ${Engine.goalOf(S)}번을 막으면 아침`] : ['도깨비와 맞굽기', !full ? '이기면 작품이 지킴이로' : low < Engine.roof(S) ? `${tag(low + 1)}부터 새 지킴이` : '이긴 작품은 냥으로 바뀝니다'];
+    return S.play ? [`${dutyName()} 이어서`, '하던 판이 그대로 있습니다'] : S.eve ? [`${S.rec.kept ? `${S.rec.kept + 1}번째` : '첫'} 밤 지키기`, `떼 ${Engine.goalOf(S)}번을 막으면 아침`] : ['도깨비와 맞굽기', !full ? '이기면 작품이 지킴이로' : low < Engine.roof(S) ? `${tag(low + 1)}부터 새 지킴이` : S.guards.at(-1)[2] < GRADE.length - 1 ? `등급 좋은 ${tag(low)}만 새 지킴이` : '이긴 작품은 냥으로 바뀝니다'];
   };
   const drawDuty = () => { const [a, b] = dutyText();
     $('duty').innerHTML = `${gob(S.eve ? 'dk4_0' : 'dk0_1')}<span>${a}<small>${b}</small></span>`;
@@ -2823,16 +2828,18 @@ Games.guard = (() => {
     if (!S.told) return story(); const rest = picking() || T.pot.broken, q = !rest && ask(T), hit = !rest && quote(T).hit;
     const job = picking() ? '비법 고르기' : T.pot.broken ? `깨진 ${tag(T.pot.lv)} 살펴보기` : hit ? '다 구운 작품 건네기' : lit() ? `다 구운 ${tag(T.pot.lv)} 전시하기` : T.pot.lv > T.pot.base ? `굽던 ${tag(T.pot.lv)} 이어서 굽기` : q ? `${whole() ? '부탁받은' : `${part(site(), q.i)[0]}에 쓸`} ${tag(Math.max(q.lv, T.pot.lv + 1))} 굽기` : `등불이 될 ${tag(Math.max(goal(S), T.pot.lv + 1))} 굽기`;
     after = null; sel = site();
-    plot = () => { $('plot').innerHTML = card(sel, { tell: woke && sel === site() ? morning(job) : '' }); }; plot();
+    plot = () => { $('plot').innerHTML = card(sel, woke && sel === site() ? morning(job) : {}); }; plot();
     label($('walk'), '가마로 가기', !woke && blest() ? `도깨비불로 ${tag(blest())}까지 반드시 성공` : job); drawDuty();
     drawDot(); showTown('home');
   };
-  // 놀이에서 돌아온 마을의 두 줄: 무엇을 받았고, 다음은 무엇인가. 받지 않은 것은 적지 않는다
+  // 놀이에서 돌아온 마을의 카드: 제목은 어떻게 되었나, 글은 무엇을 받았고 다음은 무엇인가. 받지 않은 것은 적지 않는다
   const morning = job => {
-    const { type, wins, taken, joined = [], left = [], sold = [], coins, won, gold, ember, soft } = woke, go = lead(1) === 'walk';
-    if (type === 'duel') return `${wins ? `맞굽기에서 <b>${wins}번</b> 이${taken ? `겼지만 ${eul(taken[0])} 빼앗겼습니다` : '겼습니다'}.` : '맞굽기에서 한 번도 이기지 못했습니다.'}${joined.length ? ` <b>지킴이 ${joined.length}점</b>이 새로 ${left.length && !sold.length ? `서고 ${left.slice(0, -1).map(g => `${tag(g[0])}, `).join('')}${ga(left.at(-1)[0])} 물러났습니다` : '섰습니다'}.` : ''}${sold.length ? ` ${joined.length ? '자리에 못 든 작품은' : '딴 작품은 지킴이보다 낮아'} <b>${big(coins)}냥</b>에 팔렸습니다.` : ''}${joined.length || sold.length ? '' : ' 이제 밤을 지킬 차례입니다.'}`;
-    if (!won) return `${coins ? `다 막지는 못했지만 <b>${big(coins)}냥</b>을 벌었습니다.` : '이번 밤에는 떼를 막지 못했습니다.'}${soft ? ' 다음 떼는 조금 약합니다.' : ''}${go ? ' 가마에서 <b>더 높이 구워</b> 보세요.' : ''}`;
-    return `마을을 지켜 <b>${big(coins)}냥</b>${gold ? `${ember ? ',' : '과'} <b>금 ${gold}개</b>` : ''}${ember ? `${gold ? '와' : '과'} <b>도깨비불</b>을` : gold ? '를' : '을'} 얻었습니다.${picking() ? ' 비법을 고르면 새 그릇에 도깨비불이 붙습니다.' : !go ? ' 장작값이 모자라니 맞굽기부터 하세요.' : blest() ? ` 가마에서 <b>${tag(blest())}까지 반드시 성공</b>합니다.` : ember ? ` 가마의 <b>확정 칸이 ${ember}칸</b> 찼습니다.` : ` 다음은 가마에서 <b>${job}</b>.`}`;
+    const { type, wins, taken, joined = [], left = [], sold = [], coins, won, gold, ember, soft, sure } = woke, go = lead(1) === 'walk';
+    if (type === 'duel') return { head: wins ? `맞굽기에서 ${wins}번 이겼다` : '맞굽기에서 졌다', tell: [!wins ? '한 번도 이기지 못했습니다.' : taken && `마지막에 져 ${eul(taken[0])} 빼앗겼습니다.`,
+      joined.length && `<b>지킴이 ${some(joined.length)}</b>가 새로 ${left.length ? `서고 ${left.length > 2 ? `지킴이 ${left.length}개가` : `${left.slice(0, -1).map(g => `${tag(g[0])}, `).join('')}${ga(left.at(-1)[0])}`} 물러났습니다` : '섰습니다'}.`,
+      sold.length ? `${joined.length ? '자리에 못 든 작품은' : '딴 작품은 지킴이보다 낮아'} <b>${big(coins)}냥</b>에 팔렸습니다.` : !joined.length && '이제 밤을 지킬 차례입니다.'].filter(Boolean).join(' ') };
+    if (!won) return { head: '밤을 지키지 못했다', tell: `${coins ? `막은 만큼 <b>${big(coins)}냥</b>을 벌었습니다.` : '떼를 한 번도 막지 못했습니다.'}${soft ? ' 다음 떼는 조금 약합니다.' : ''}${go ? ' 가마에서 <b>더 높이 구워</b> 보세요.' : ''}` };
+    return { head: '마을을 지켜 냈다!', tell: `<b>${big(coins)}냥</b>${gold ? `${ember ? ',' : '과'} <b>금 ${gold}개</b>` : ''}${ember ? `${gold ? '와' : '과'} <b>도깨비불</b>을` : gold ? '를' : '을'} 얻었습니다.${picking() ? ' 비법을 고르면 새 그릇에 도깨비불이 붙습니다.' : !go ? ' 장작값이 모자라니 맞굽기부터 하세요.' : sure ? ` 가마에서 <b>${tag(sure)}까지 반드시 성공</b>합니다.` : ember ? ` 가마의 <b>확정 칸이 ${ember}칸</b> 찼습니다.` : ` 다음은 가마에서 <b>${job}</b>.`}` };
   };
   const leaveTown = () => { if (!inTown()) return; after = woke = null; $('town').hidden = true; land.off(); root.classList.remove('town'); $('panel').inert = $('goal').inert = false; stage.off = false; fit(); stage.poke(); if (!dlg.open) [lead(), 'fire', 'fixGold', 'fixShard', 'sell', 'sweep', 'menu'].map($).find(b => b && !b.disabled && b.offsetParent)?.focus({ preventScroll: true }); };
   // 이야기: 왜 마을을 짓는가. 처음 켠 사람과, 이 이야기가 없던 때부터 하던 사람에게 한 번 보여 준다.
@@ -2850,20 +2857,20 @@ Games.guard = (() => {
     hush(700); setTimeout(() => { done ? snd.up(12) : snd.log(2, step + 1); buzz(done ? [30, 40, 60, 40, 90] : [15, 30, 40]); }, calm.matches ? 0 : 420);
     $('walk').focus({ preventScroll: true });
   };
-  $('walk').onclick = guard(() => { snd.wake(); hush(600); rest = performance.now() + 600; const f = after, lit1 = woke?.ember; after = null; if (f) return f(); if (picking()) return prep(); leaveTown(); if (lit1) blaze(); });
+  $('walk').onclick = guard(() => { snd.wake(); hush(600); rest = performance.now() + 600; const f = after, lit1 = woke?.ember; after = null; if (f) f(); else if (picking()) return prep(); else { leaveTown(); if (lit1) blaze(); } if (!inTown() && !mode) hush(900); }); // 이 단추 자리에 가마의 팔기가 온다. 굽기는 rest만 보므로 더 빨리 받는다
   const blaze = () => { snd.up(5); pop('도깨비불이 붙었다!', blest() ? `${tag(blest())}까지 반드시 성공` : '확정 칸이 찼습니다'); }; // 밤에 얻은 불이 가마에서 무엇이 되었는지 들어선 순간 알린다
   $('visit').onclick = guard(() => { disarm(); goHome(); $('walk').focus({ preventScroll: true }); });
   new ResizeObserver(lay).observe($('view')); addEventListener('resize', lay);
 
   // ── 하룻밤: 초저녁의 맞굽기, 깊은 밤의 지키기 ─────────────────
   // 놀이는 src/duel.js와 src/guard.js에 있다. 여기서는 판을 열고 닫고, 결과를 저장에 적는다. 놀이가 보는 것은 host뿐이다.
-  // host.play: { id, seed, b 바닥 단계, n 몇 번째, goal 막을 떼 }, host.guards: 지킴이, homes: 집 여섯 채가 저마다 다 지어졌나, reap(딴 작품들): 지금 챙기면 무엇이 지킴이가 되고 얼마를 받나, load()/save(판): 하던 판(껐다 켜도 이어진다), end(결과): 끝난 판을 적고 받은 것을 돌려준다(다른 창이 앞서 갔으면 null), leave(): 마을로(판은 남는다), next(): 끝난 뒤의 다음 걸음
+  // host.play: { id, seed, b 바닥 단계, n 몇 번째, goal 막을 떼 }, host.guards: 지킴이, homes: 집 여섯 채가 저마다 다 지어졌나, reap(딴 작품들): 지금 챙기면 무엇이 지킴이가 되고 얼마를 받나, load()/save(판): 하던 판(껐다 켜도 이어진다), end(결과): 끝난 판을 적고 받은 것을 돌려준다(다른 창이 앞서 갔으면 null. soft: 다음 떼가 이번보다 약한가, sure: 지켜 낸 불로 가마에서 반드시 오르는 끝 단계, 없으면 0), leave(): 마을로(판은 남는다), next(): 끝난 뒤의 다음 걸음
   const RUN = KEY + '.run'; let tape = ''; // tape: 이 창이 마지막으로 적은 판. 저장이 막힌 창에서도 마을에 다녀오면 이어진다
   const host = (k, { ...play }) => { const pick = raw => { try { const r = JSON.parse(raw); return r?.id === play.id && r.k === k ? r : null; } catch { return null; } }; let turn = pick(disk.read(RUN))?.n || 0; return { // turn: 몇 번째로 적은 판인가. 다른 창이 앞서 갔으면 덮어쓰지 않고 멈춘다
     play, guards: S.guards.map(g => [...g]), seats: Engine.seats(S), homes: S.town.map(Engine.built), first: k === 'duel' ? !S.rec.duels : !S.rec.nights, rec: { ...S.rec }, wage: Engine.wage(play.b), fee: Engine.fee, spoil: Engine.spoil, reap: won => Engine.reap(S, won),
     load() { const [r] = [pick(disk.read(RUN)), pick(tape)].filter(Boolean).sort((a, b) => (b.n || 0) - (a.n || 0)); turn = r?.n || 0; return r ? r.s : null; },
     save(s) { if (locked || S.play?.id !== play.id) return; const at = /^{"id":(\d+),"n":(\d+),/.exec(disk.read(RUN)); if (+at?.[1] === play.id && +at[2] > turn) return lock(); tape = JSON.stringify({ id: play.id, n: ++turn, k, s }); try { localStorage.setItem(RUN, tape); } catch { /* 저장이 막힌 창: 껐다 켜면 이번 판만 처음부터다 */ } },
-    end(r) { const ev = go(k, { ...r, id: play.id }); if (ev) { woke = { ...ev, soft: S.foe < play.foe }; tape = ''; try { localStorage.removeItem(RUN); } catch { /* 없으면 그만 */ } } return ev; },
+    end(r) { const ev = go(k, { ...r, id: play.id }); if (ev) { woke = Object.assign(ev, { soft: k === 'guard' && Engine.foeOf(S) < play.foe, sure: ev.won ? blest() : 0 }); tape = ''; try { localStorage.removeItem(RUN); } catch { /* 없으면 그만 */ } } return ev; },
     leave() { hush(450); home(); }, next() { hush(450); if (k !== 'duel' || !S.eve) return home(); shutMode(); openMode(); if (!mode) home(); },
   }; };
   const turnOf = () => S.eve ? 'guard' : 'duel';
@@ -2946,7 +2953,7 @@ Games.guard = (() => {
   // 다음에 노릴 만한 것 하나: 가장 가까운 도감 능력이나 도감 줄
   const aim = (boon = S.boon) => {
     const from = skill({ ...S, boon }), a = KIND.map((_, i) => ({ i, k: (PERK_AT.find(x => x > found(S, i)) || 0) - found(S, i) })).filter(x => x.k > 0).sort((a, b) => a.k - b.k)[0], b = LV.map((_, lv) => ({ lv, k: [0, 1, 2, 3, 4, 5, 6, 7, 8].filter(f => !seen(S, lv, f)).length })).filter(x => x.lv >= ROW_FROM && x.k).sort((a, b) => (a.lv < from) - (b.lv < from) || a.k - b.k || a.lv - b.lv)[0]; // 구워서 닿는 줄이 먼저다
-    return a && (!b || a.k <= b.k) ? `${KIND[a.i]} ${a.k}점을 더 모으면 ${perkText(a.i, perk(S, a.i) + PERK[a.i])}` : b ? `도감의 ${tag(b.lv)} 작품 ${b.k}가지를 더 모으면 금 ${ROW}개${b.lv < from ? '(새로 빚을 때 하나씩 담깁니다)' : ''}` : top(S) < MAX ? `최고 기록 ${tag(top(S) + 1)}에 오르기` : '작품의 열여섯 가지 모습 모으기';
+    return a && (!b || a.k <= b.k) ? `${KIND[a.i]} ${a.k}가지를 더 모으면 ${perkText(a.i, perk(S, a.i) + PERK[a.i])}` : b ? `도감의 ${tag(b.lv)} 작품 ${b.k}가지를 더 모으면 금 ${ROW}개${b.lv < from ? '(새로 빚을 때 하나씩 담깁니다)' : ''}` : top(S) < MAX ? `최고 기록 ${tag(top(S) + 1)}에 오르기` : '작품의 열여섯 가지 모습 모으기';
   };
   // 비법 고르기. 고르기 전에 닫아도 굽기 단추가 다시 이 창을 연다.
   const prep = (boon = 0) => {
@@ -2975,8 +2982,8 @@ Games.guard = (() => {
   // 밤가마: 맡긴 작품은 다음 날(한국 날짜)부터 꺼낼 수 있다. 게임을 켤 때나 돌아왔을 때 저절로 열린다.
   // 예전 판에서 온 사람에게 한 번만: 무엇이 새로 생겼고 무엇이 그대로인지
   const changes = () => {
-    const m = S.guards.length, rows = [[gob('dk0_1'), '도깨비와 맞굽기', '누가 더 높이 굽나 겨룹니다. 이기면 그 작품이 내 것이 됩니다.'], [gob('dk4_0'), '밤 지키기', `밤에는 도깨비 떼가 몰려옵니다. 막아 내면 냥을 벌고, 가마의 확정 칸이 ${Engine.EMBER}칸 찹니다.`], [m ? `<span class="wide">${mini(S.guards[0])}</span>` : gob('dk3_1'), '지킴이', `${m ? `${S.gallery.length >= m ? '전시한' : S.gallery.length ? '전시했거나 집에 건넨' : '집에 건넨'} 작품 가운데 높은 ${m}점이 벌써 마을을 지키고 있습니다.` : '맞굽기에서 따내거나 가마에서 구운 작품이 마을을 지킵니다.'} ${whole() ? `여섯 채를 다 지어 자리 ${Engine.seats(S)}곳이 모두 열려 있습니다.` : '집이 설 때마다 자리가 하나 늡니다.'}`]];
-    open('새로 생긴 것', `<p><b>전시한 작품 ${n(S.gallery.length)}점, 도감 ${total()}점, 금 ${n(S.gold)}개는 그대로입니다.</b></p>${rows.map(([pic, a, b]) => `<div class="item">${pic}<span>${a}<small>${b}</small></span></div>`).join('')}<p class="note">가마의 확률과 값, 집과 부탁, 오늘의 가마는 달라지지 않았습니다. 기다리는 시간도, 자는 동안 빼앗기는 것도 없습니다.</p><div class="foot"><button class="main" data-ok>${T.mod ? '가마로 가기' : '마을 보기'}</button></div>`, () => { if (go('read')) render(); });
+    const m = S.guards.length, rows = [[gob('dk0_1'), '도깨비와 맞굽기', '누가 더 높이 굽나 겨룹니다. 이기면 그 작품이 내 것이 됩니다.'], [gob('dk4_0'), '밤 지키기', `밤에는 도깨비 떼가 몰려옵니다. 막아 내면 냥을 벌고, 가마의 확정 칸이 ${Engine.EMBER}칸 찹니다.`], [m ? `<span class="wide">${mini(S.guards[0])}</span>` : gob('dk3_1'), '지킴이', `${m ? `${S.gallery.length >= m ? '전시한' : S.gallery.length ? '전시했거나 집에 건넨' : '집에 건넨'} 작품 가운데 높은 ${some(m)}가 벌써 마을을 지키고 있습니다.` : '맞굽기에서 따내거나 가마에서 구운 작품이 마을을 지킵니다.'} ${whole() ? `여섯 채를 다 지어 자리 ${Engine.seats(S)}곳이 모두 열려 있습니다.` : '집이 설 때마다 자리가 하나 늡니다.'}`]];
+    open('새로 생긴 것', `<p><b>전시한 작품 ${some(S.gallery.length)}, 도감 ${total()}가지, 금 ${n(S.gold)}개는 그대로입니다.</b></p>${rows.map(([pic, a, b]) => `<div class="item">${pic}<span>${a}<small>${b}</small></span></div>`).join('')}<p class="note">가마의 확률과 값, 집과 부탁, 오늘의 가마는 달라지지 않았습니다. 기다리는 시간도, 자는 동안 빼앗기는 것도 없습니다.</p><div class="foot"><button class="main" data-ok>${T.mod ? '가마로 가기' : '마을 보기'}</button></div>`, () => { if (go('read')) render(); });
     on('[data-ok]', () => dlg.close());
   };
   // 지킴이 창: 누가 서 있고, 자리가 몇이고, 어떻게 느는지
@@ -2984,7 +2991,7 @@ Games.guard = (() => {
     const free = Engine.seats(S) - S.guards.length, left = HOUSES.length - S.town.filter(built).length, low = S.guards.at(-1)?.[0], who = ([lv, form, grade, skin]) => `${seal(grade)} ${full1({ lv, form, skin })} ${tag(lv)}`;
     open('지킴이', `<p>${S.guards.length ? `밤이 오면 이 작품들이 나서서 마을을 지킵니다. 싸우다 깨져도 아침이면 돌아옵니다. ${S.eve ? '오늘' : '다음'} 밤에는 <b>${horde()}</b>가 옵니다.` : '아직 지킴이가 없습니다. 도깨비와 맞굽기에서 이겨 첫 지킴이를 얻어 보세요.'}</p><div id="shelf" class="kin">${S.guards.map((g, i) => `<button type="button" class="fr${i ? '' : ' on'}" data-kin="${i}" aria-label="${full1({ lv: g[0], form: g[1], skin: g[3] })} ${tag(g[0])}">${mini(g)}<b>${tag(g[0])}</b></button>`).join('')}${Array(free).fill('<div class="fr no"><span>빈자리</span></div>').join('')}</div>${S.guards.length ? `<p id="whom" role="status">${who(S.guards[0])}</p>` : ''}
       <p class="note">${left ? '집이 한 채 설 때마다 한 자리씩 늡니다.' : '여섯 채를 다 지어 자리도 모두 열렸습니다.'} 자리가 다 차면 더 높은 작품이 가장 낮은 지킴이를 대신합니다.</p>
-      <h3>지킴이가 되는 길</h3><div id="ways">${[['', '도깨비와 맞굽기', free ? '이겨서 따낸 작품이 빈자리에 섭니다.' : `${tag(low)}보다 높은 작품을 따내면 그 자리에 섭니다.`], ['lamp', '전시', `${tag(GOAL)}부터 전시할 수 있고, ${free ? '전시한 작품은' : '가장 낮은 지킴이보다 높으면'} 지킴이로도 섭니다.`], ['flame', '가마에서 세우기', S.guards.length ? '지금 지킴이만큼 높이 구우면 ‘지킴이로 세우기’를 고를 수 있습니다.' : '구운 작품을 팔지 않고 ‘지킴이로 세우기’를 고릅니다.']].map(([k, a, b], i) => `<div class="item">${i ? `<i class="ic" style="--i:var(--${k})"></i>` : gob('dw0_0')}<span>${a}<small>${b}</small></span></div>`).join('')}</div>
+      <h3>지킴이가 되는 길</h3><div id="ways">${[['', '도깨비와 맞굽기', free ? '이겨서 따낸 작품이 빈자리에 섭니다.' : `${tag(low)}보다 높거나 등급이 더 좋은 작품을 따내면 그 자리에 섭니다.`], ['lamp', '전시', `${tag(GOAL)}부터 전시할 수 있고, ${free ? '전시한 작품은' : '가장 낮은 지킴이보다 좋으면'} 지킴이로도 섭니다.`], ['flame', '가마에서 세우기', !low ? '구운 작품을 팔지 않고 ‘지킴이로 세우기’를 고릅니다.' : `${free ? `빈자리에는 ${tag(postFrom())}부터` : '가장 낮은 지킴이보다 좋은 작품은'} ‘지킴이로 세우기’를 고를 수 있습니다.`]].slice(0, free || low < GOAL ? 3 : 2).map(([k, a, b], i) => `<div class="item">${i ? `<i class="ic" style="--i:var(--${k})"></i>` : gob('dw0_0')}<span>${a}<small>${b}</small></span></div>`).join('')}</div>
       <h3>지금까지</h3><dl><dt>지킨 밤</dt><dd>${n(S.rec.kept)}번</dd><dt>한 밤에 막은 떼</dt><dd>${n(S.rec.wave)}번</dd><dt>맞굽기 최고 연승</dt><dd>${n(S.rec.wins)}번</dd></dl><button class="main" data-ok>마을로</button>`);
     on('[data-ok]', () => dlg.close()); on('[data-kin]', e => { $('dbody').querySelectorAll('[data-kin]').forEach(b => b.classList.toggle('on', b === e)); $('whom').innerHTML = who(S.guards[+e.dataset.kin]); });
   };
@@ -3028,7 +3035,7 @@ Games.guard = (() => {
     on('[data-show]', () => boast(g)); on('[data-back]', () => shelf());
   };
   const shelf = all => {
-    open('전시장', `<div class="row"><button class="btn ${all ? '' : 'on'}" data-mine aria-pressed="${!all}">내 작품</button><button class="btn ${all ? 'on' : ''}" data-all aria-pressed="${!!all}">모두의 걸작</button></div>${all ? '<div id="people"></div>' : S.gallery.length ? `<div id="shelf">${S.gallery.map((g, i) => [g, i]).sort((a, b) => b[0].worth - a[0].worth).map(([g, i]) => { const d = new Date(g.at); return figure(g, `${d.getMonth() + 1}월 ${d.getDate()}일`, 0, i); }).join('')}</div>${S.gallery.length < Engine.SHELF ? '' : `<p class="note">전시장은 ${Engine.SHELF}점까지입니다. 새로 전시하면 이미 걸린 작품 가운데 감정가가 가장 낮은 것을 내립니다.</p>`}` : '<p>아직 전시한 그릇이 없습니다. +10부터 전시할 수 있습니다. 첫 작품을 남겨 보세요.</p>'}`);
+    open('전시장', `<div class="row"><button class="btn ${all ? '' : 'on'}" data-mine aria-pressed="${!all}">내 작품</button><button class="btn ${all ? 'on' : ''}" data-all aria-pressed="${!!all}">모두의 걸작</button></div>${all ? '<div id="people"></div>' : S.gallery.length ? `<div id="shelf">${S.gallery.map((g, i) => [g, i]).sort((a, b) => b[0].worth - a[0].worth).map(([g, i]) => { const d = new Date(g.at); return figure(g, `${d.getMonth() + 1}월 ${d.getDate()}일`, 0, i); }).join('')}</div>${S.gallery.length < Engine.SHELF ? '' : `<p class="note">전시장은 ${Engine.SHELF}개까지입니다. 새로 전시하면 이미 걸린 작품 가운데 감정가가 가장 낮은 것을 내립니다.</p>`}` : '<p>아직 전시한 그릇이 없습니다. +10부터 전시할 수 있습니다. 첫 작품을 남겨 보세요.</p>'}`);
     on('[data-mine]', () => shelf()); on('[data-all]', () => shelf(true)); on('[data-g]', e => piece(S.gallery[+e.dataset.g]));
     if (all) people(c => [c.where('worth', '>', 0).orderBy('worth', 'desc').limit(30)], es => es.filter(e => e.piece).sort((a, b) => b.piece.worth - a.piece.worth).map((e, i) => figure(e.piece, `${nickOf(e.nick)}${e.me ? ' (나)' : ''}`, i + 1)).join(''), 'shelf', '아직 걸린 작품이 없습니다. 첫 걸작의 주인이 되어 보세요.', () => shelf(true));
   };
@@ -3132,9 +3139,9 @@ Games.guard = (() => {
   const wore = (lv, f) => S.skins[lv * 9 + f], worn = (lv, f) => SKIN.filter((_, i) => wore(lv, f) >> i & 1).length;
   const book = (page = tier(Math.max(0, T.pot.lv - 1))) => { // page: 난이도. 270가지를 한꺼번에 그리면 느려서 열 단계씩 보여 준다
     open('도감', `<p>다음 목표: <b>${aim()}</b></p><p class="note">단계마다 아홉 가지입니다. 아홉 가지가 다 나오기 전에는 같은 것이 나오지 않고, 다시 나올 때는 다른 모습으로 나옵니다.</p>
-      <div id="perks">${KIND.map((k, i) => { const c = found(S, i), v = perk(S, i), next = PERK_AT.find(x => x > c); return `<div class="perk fr k${i}"><b>${k}</b><b>${c}/${MAX * 3}</b><small>${v ? perkText(i, v) : '아직 능력 없음'}</small><small>${next ? `${next - c}점 더 모으면 ${perkText(i, v + PERK[i])}` : '능력을 모두 얻었습니다'}</small></div>`; }).join('')}</div>
+      <div id="perks">${KIND.map((k, i) => { const c = found(S, i), v = perk(S, i), next = PERK_AT.find(x => x > c); return `<div class="perk fr k${i}"><b>${k}</b><b>${c}/${MAX * 3}</b><small>${v ? perkText(i, v) : '아직 능력 없음'}</small><small>${next ? `${next - c}가지 더 모으면 ${perkText(i, v + PERK[i])}` : '능력을 모두 얻었습니다'}</small></div>`; }).join('')}</div>
       <div class="row">${TIER.map((t, i) => `<button class="btn ${i === page ? 'on' : ''}" data-page="${i}" aria-pressed="${i === page}">${t}<small>${LV.slice(i * 10 + 1, i * 10 + 11).reduce((a, _, k) => a + [0, 1, 2, 3, 4, 5, 6, 7, 8].filter(f => seen(S, i * 10 + 1 + k, f)).length, 0)}/90</small></button>`).join('')}</div>
-      <div id="cards">${LV.slice(page * 10 + 1, page * 10 + 11).map((_, i) => { const lv = page * 10 + 1 + i, fs = [0, 1, 2, 3, 4, 5, 6, 7, 8]; return `<h3>${tag(lv)}<small>${fs.filter(f => seen(S, lv, f)).length}/9</small></h3>${fs.map(f => { const ok = seen(S, lv, f), g = S.marks[lv * 9 + f]; return `<button type="button" class="fr k${f % 3} ${ok ? '' : 'un'}" data-card="${lv},${f}">${view(lv, [], f, ok ? g : 0)}<span>${ok ? FORMS[lv][f][0] : '아직 못 본 것'}</span>${ok ? `<small>${seal(g)}${worn(lv, f)}/${SKIN.length}</small>` : ''}</button>`; }).join('')}`; }).join('')}</div><p class="note">종류마다 ${PERK_AT.join(', ')}점을 모을 때 능력이 오르고 계속 남습니다. ${tag(ROW_FROM)}부터는 한 줄을 다 채울 때마다 금 ${ROW}개를 받습니다. 도장은 지금까지 가장 좋았던 등급, 숫자는 열여섯 가지 모습 가운데 본 것입니다.</p>`);
+      <div id="cards">${LV.slice(page * 10 + 1, page * 10 + 11).map((_, i) => { const lv = page * 10 + 1 + i, fs = [0, 1, 2, 3, 4, 5, 6, 7, 8]; return `<h3>${tag(lv)}<small>${fs.filter(f => seen(S, lv, f)).length}/9</small></h3>${fs.map(f => { const ok = seen(S, lv, f), g = S.marks[lv * 9 + f]; return `<button type="button" class="fr k${f % 3} ${ok ? '' : 'un'}" data-card="${lv},${f}">${view(lv, [], f, ok ? g : 0)}<span>${ok ? FORMS[lv][f][0] : '아직 못 본 것'}</span>${ok ? `<small>${seal(g)}${worn(lv, f)}/${SKIN.length}</small>` : ''}</button>`; }).join('')}`; }).join('')}</div><p class="note">종류마다 ${PERK_AT.join(', ')}가지를 모을 때 능력이 오르고 계속 남습니다. ${tag(ROW_FROM)}부터는 한 줄을 다 채울 때마다 금 ${ROW}개를 받습니다. 도장은 지금까지 가장 좋았던 등급, 숫자는 열여섯 가지 모습 가운데 본 것입니다.</p>`);
     on('[data-page]', e => { book(+e.dataset.page); $('dbody').querySelector(`[data-page="${e.dataset.page}"]`).focus({ preventScroll: true }); });
     on('[data-card]', e => {
       const [lv, f] = e.dataset.card.split(',').map(Number), ok = seen(S, lv, f), y = e.getBoundingClientRect().top, g = S.marks[lv * 9 + f];
@@ -3159,11 +3166,11 @@ Games.guard = (() => {
       <table><thead><tr><th>집</th><th>부탁 셋, 전시</th></tr></thead><tbody>${HOUSES.map((h, i) => `<tr${!T.mod && !whole() && i === site() ? ' class="now"' : ''}><td>${h}<br><span class="note">${AID[i].say}</span></td><td>${ASK[i].map(tag).join(', ')}</td></tr>`).join('')}</tbody></table>
       <p class="note">집이 돕는 일은 다 지은 뒤부터 늘 이어지고, 위의 확률과 값에 이미 반영되어 있습니다. 오늘의 가마에는 쓰지 않습니다.</p>
       <h3>비법</h3><p class="note">전시할 때마다 아홉 가지 가운데 셋(장터를 다 지으면 넷)이 같은 확률로 나오고, 하나를 골라 다음 전시 때까지 씁니다. 둘째 작품부터는 광고를 보고 하루 한 번 다시 뽑을 수 있고, 처음 나온 것을 뺀 나머지에서 같은 확률로 나옵니다. ${BOON.slice(1).map(b => `${b.name}: ${b.say}`).join(' ')}</p>
-      <h3>지킴이와 밤</h3><table><thead><tr><th>지은 집</th>${[0, 1, 2, 3, 4, 5, 6].map(i => `<th>${i}채</th>`).join('')}</tr></thead><tbody><tr><td>지킴이 자리</td>${[2, 3, 4, 5, 6, 7, 8].map(i => `<td>${i}</td>`).join('')}</tr></tbody></table>
+      <h3>지킴이와 밤</h3><table><thead><tr><th>지은 집</th>${[0, 1, 2, 3, 4, 5, 6].map(i => `<th>${i}채</th>`).join('')}</tr></thead><tbody><tr><td>자리</td>${[2, 3, 4, 5, 6, 7, 8].map(i => `<td>${i}</td>`).join('')}</tr></tbody></table>
       <p class="note">맞굽기에서 따낸 작품, 전시한 작품, 가마에서 세운 작품이 단계가 높은 것부터(같으면 등급이 높은 것부터) 섭니다. 더 높은 작품에 밀려 물러난 지킴이는 값을 받지 않습니다.</p>
-      <table><thead><tr><th>밤에 한 일</th><th>받는 것</th></tr></thead><tbody>${[['떼를 한 번 막을 때마다', `${big(Engine.wage(skill(S)))}냥`], ['정한 만큼 다 막아 지켜 내면', '그만큼 한 번 더'], ['지켜 낸 도깨비불', `확정 칸 ${Engine.EMBER}칸`], [`${Engine.NIGHT_GOLD}의 배수째 밤을 지키면`, '금 1개']].map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</tbody></table>
+      <table><thead><tr><th>밤에 한 일</th><th>받는 것</th></tr></thead><tbody>${[['떼를 한 번 막을 때마다', `${big(Engine.wage(skill(S)))}냥`], ['정한 만큼 다 막아 지켜 내면', '그만큼 한 번 더'], ['지켜 낸 도깨비불', `확정 칸 ${Engine.EMBER}칸`], [`${Engine.NIGHT_GOLD}의 배수째 밤을 지키면`, '금 1개']].map(([a, b]) => `<tr><td>${a}</td><td class="nw">${b}</td></tr>`).join('')}</tbody></table>
       <p class="note">막을 떼는 네 번에서 시작해 밤을 지킬 때마다 한 번씩, 여덟 번까지 늡니다. 떼는 지금 지킴이에 걸맞은 세기로 처음 오고, 지켜 내면 세지고 못 지키면 한 단계 약해집니다. 도깨비불은 가마에 놓인 그릇의 칸부터 채우고, 넘치면 위 단계로 갑니다.</p>
-      <table><thead><tr><th>맞굽기</th><th></th></tr></thead><tbody>${[['오를 수 있는 끝', `최고 기록(지금 ${tag(Engine.roof(S))})`], ['자리에 못 든 작품', '파는 값에 등급의 배'], ['지면', '가장 값진 하나를 빼앗김']].map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</tbody></table><p class="note">최고 기록이 ${tag(GOAL)}보다 낮을 때는 ${tag(GOAL)}까지 오릅니다. 새 기록은 가마에서만 납니다.</p>
+      <table><thead><tr><th>맞굽기</th><th></th></tr></thead><tbody>${[['오를 수 있는 끝', `최고 기록(지금 ${tag(Engine.roof(S))})`], ['자리에 못 든 작품', '파는 값에 등급의 배'], ['지면', '가장 값진 하나를 빼앗김']].map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</tbody></table><p class="note">최고 기록이 ${tag(GOAL)}보다 낮을 때는 ${tag(GOAL)}까지 오릅니다. 챙긴 작품은 도감과 기록에 남습니다. ${tag(GOAL)}을 넘는 새 기록은 가마에서만 납니다.</p>
       <h3>밤가마</h3><p class="note">전시한 작품 하나가 저절로 들어가고, 다음 날(한국 시각) 꺼내면 등급이 한 단계 오릅니다. ${GRADE[3].name}까지만 오르고, 늦게 꺼내도 사라지지 않습니다.</p>
       <h3>금을 거저 받는 곳</h3><p class="note">하루 첫 전시에 ${Engine.DONE_GOLD}개, 처음 전시하는 단계마다 ${Engine.NEW_GOLD}개, 집마다 셋째 부탁에 ${Engine.ASK_GOLD}개와 집이 설 때 ${Engine.HOUSE_GOLD}개, 도감의 ${tag(ROW_FROM)} 이상 한 줄을 다 채울 때마다 ${ROW}개, ${Engine.NIGHT_GOLD}의 배수째 밤을 지킬 때 1개, 오늘의 가마를 마칠 때 ${DAY_GOLD}개와 순위 보상 1~5개, 둘째 작품부터 전시한 뒤 광고를 보면 ${Engine.AD_GOLD}개(하루 ${Engine.AD_GOLD_DAY}번).</p>`);
     $('dbody').querySelector('.now')?.scrollIntoView({ block: 'nearest' });
@@ -3171,11 +3178,11 @@ Games.guard = (() => {
   const record = () => {
     const dl = a => `<dl>${a.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`;
     open('내 기록', `<h3>${T.mod ? '오늘의 가마' : '지난 전시 뒤로'}</h3>${dl([['시간', clock(T.run.ms)], ['굽기', `${n(T.run.fires)}번`], ['깨짐', `${n(T.run.breaks)}번`], ['이음', `${n(T.run.fixes)}번`], ['쓴 금', `${n(T.run.goldUsed)}개`]])}
-      <h3>지금까지</h3>${dl([['가장 높은 단계', tag(top(S))], ['전시한 작품', `${n(S.gallery.length)}점`], ['들어준 부탁', `${n(S.served)}번`], ['지킨 밤', `${n(S.rec.kept)}번`], ['한 밤에 막은 떼', `${n(S.rec.wave)}번`], ['맞굽기 최고 연승', `${n(S.rec.wins)}번`], ['오늘의 가마', `${n(S.days)}번, 최고 ${big(S.dayBest)}냥`], ['메달', `금 ${S.medals[0]}, 은 ${S.medals[1]}, 동 ${S.medals[2]}`], ['굽기', `${n(S.total.fires)}번`], ['깨짐', `${n(S.total.breaks)}번`], ['이음', `${n(S.total.fixes)}번`], ['가진 조각', `${n(S.shards)}개`], ['시간', clock(S.total.ms)], ['본 광고(모의)', `${n(S.total.ads)}번`], ['모의 결제', `${n(S.total.won)}원`]])}`);
+      <h3>지금까지</h3>${dl([['가장 높은 단계', tag(top(S))], ['전시한 작품', some(S.gallery.length)], ['들어준 부탁', `${n(S.served)}번`], ['지킨 밤', `${n(S.rec.kept)}번`], ['한 밤에 막은 떼', `${n(S.rec.wave)}번`], ['맞굽기 최고 연승', `${n(S.rec.wins)}번`], ['오늘의 가마', `${n(S.days)}번, 최고 ${big(S.dayBest)}냥`], ['메달', `금 ${S.medals[0]}, 은 ${S.medals[1]}, 동 ${S.medals[2]}`], ['굽기', `${n(S.total.fires)}번`], ['깨짐', `${n(S.total.breaks)}번`], ['이음', `${n(S.total.fixes)}번`], ['가진 조각', `${n(S.shards)}개`], ['시간', clock(S.total.ms)], ['본 광고(모의)', `${n(S.total.ads)}번`], ['모의 결제', `${n(S.total.won)}원`]])}`);
   };
   const menu = () => {
     const place = cloud.saved ? '이 기기와 내 claude.ai 계정에 저장됩니다. 다른 기기에서 열어도 이어집니다.' : kept() ? '이 기기에 저장됩니다. 언제 꺼도 이어집니다.' : '이 브라우저가 저장을 막고 있습니다.';
-    open('차림표', `${[['event', '오늘의 가마', `${modOf(today()).name}, ${modOf(today()).say}`], ['book', '도감', `${MAX * 9}점 중 ${total()}점`], ['shelf', '전시장', `내 작품 ${S.gallery.length}점, 모두의 걸작`], ...T.mod ? [] : [['town', '마을', `집 ${S.town.filter(built).length}/6채, 지킴이 ${S.guards.length}점`]], ...!picking() && S.boon ? [['rule', '지금 걸린 규칙', `비법 ${BOON[S.boon].name}`]] : [], ['thread', '불꽃과 이음 색', `${THREAD[S.thread].name}, 금으로 바꾸기`], ['table', '확률과 값', '모든 단계의 확률과 규칙 공개'], ['record', '내 기록', `최고 ${tag(top(S))}, 굽기 ${n(S.total.fires)}번`], ['shop', '금 얻기', `지금 ${n(S.gold)}개`], ['mute', snd.on ? '소리 끄기' : '소리 켜기', ''], ['reset', '모두 지우고 처음부터', '되돌릴 수 없습니다']].map(([k, a, b]) => `<button class="item" data-go="${k}"><i class="ic" style="--i:var(--${{ event: 'flame', book: 'tome', shelf: 'lamp', town: 'hut', rule: 'moonbit', thread: 'glue', table: 'coin', record: 'check', shop: 'nugget', mute: 'horn', reset: 'broom' }[k]})"></i><span>${a}${k === 'event' && todo() ? '<i class="dot"></i>' : ''}${b ? `<small>${b}</small>` : ''}</span></button>`).join('')}<p class="note">${place}</p><claude-share></claude-share>`);
+    open('차림표', `${[['event', '오늘의 가마', `${modOf(today()).name}, ${modOf(today()).say}`], ['book', '도감', `${MAX * 9}가지 중 ${total()}가지`], ['shelf', '전시장', `내 작품 ${some(S.gallery.length)}, 모두의 걸작`], ...T.mod ? [] : [['town', '마을', `집 ${S.town.filter(built).length}/6채, 지킴이 ${some(S.guards.length)}`]], ...!picking() && S.boon ? [['rule', '지금 걸린 규칙', `비법 ${BOON[S.boon].name}`]] : [], ['thread', '불꽃과 이음 색', `${THREAD[S.thread].name}, 금으로 바꾸기`], ['table', '확률과 값', '모든 단계의 확률과 규칙 공개'], ['record', '내 기록', `최고 ${tag(top(S))}, 굽기 ${n(S.total.fires)}번`], ['shop', '금 얻기', `지금 ${n(S.gold)}개`], ['mute', snd.on ? '소리 끄기' : '소리 켜기', ''], ['reset', '모두 지우고 처음부터', '되돌릴 수 없습니다']].map(([k, a, b]) => `<button class="item" data-go="${k}"><i class="ic" style="--i:var(--${{ event: 'flame', book: 'tome', shelf: 'lamp', town: 'hut', rule: 'moonbit', thread: 'glue', table: 'coin', record: 'check', shop: 'nugget', mute: 'horn', reset: 'broom' }[k]})"></i><span>${a}${k === 'event' && todo() ? '<i class="dot"></i>' : ''}${b ? `<small>${b}</small>` : ''}</span></button>`).join('')}<p class="note">${place}</p><claude-share></claude-share>`);
     on('[data-go]', e => ({ event: () => event(), book: () => book(), table, shelf: () => shelf(), town: () => { dlg.close(); goHome(); }, rule: rules, thread: threads, record, shop: () => shop(), mute: () => { snd.on = !snd.on; try { localStorage.setItem(KEY + '.mute', snd.on ? '0' : '1'); } catch { /* 저장 불가 */ } if (snd.on) snd.coin(); menu(); }, reset }[e.dataset.go])());
   };
   const reset = () => {
