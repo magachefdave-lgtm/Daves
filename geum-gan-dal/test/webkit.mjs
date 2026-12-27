@@ -5,7 +5,7 @@ import { writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 import E from './engine.mjs';
-const html = readFileSync(new URL('../index.html', import.meta.url)), shots = process.argv[2];
+const html = readFileSync(process.env.GAME || new URL('../index.html', import.meta.url)), shots = process.argv[2];
 const web = createServer((q, r) => { r.setHeader('content-type', 'text/html; charset=utf-8'); r.end(html); }).listen(8391);
 const drv = spawn('WebKitWebDriver', ['--port=8390'], { stdio: 'ignore', env: { ...process.env, WEBKIT_DISABLE_DMABUF_RENDERER: '1' } }); // 그래픽 장치가 없는 컴퓨터에서는 이것이 없으면 WebKit이 바로 꺼진다
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -20,7 +20,8 @@ const ok = (c, n, m = '') => { c ? pass++ : fail++; console.log(`${c ? 'ok  ' : 
 const S = () => run('return JSON.parse(JSON.stringify(__game.state))');
 const idle = async () => { while (await run('return __game.busy')) await sleep(60); };
 const load = async town => { await wd('POST', '/url', { url: 'http://127.0.0.1:8391/' }); while (!await run('return !!window.__game')) await sleep(50); if (!town) await run('__game.skip()'); };
-const put = async f => { await run(`const s=JSON.parse(JSON.stringify(__game.state));${f};s.rev++;localStorage.setItem('geumgandal.v1',JSON.stringify(s))`); await load(); };
+// 지킴이 자리는 가장 높은 작품으로 채워 둔다. 자리가 비면 팔기 전에 세울지 묻는다(night.mjs에서 본다)
+const put = async f => { await run(`const s=JSON.parse(JSON.stringify(__game.state));${f};s.guards=Array(8).fill([30,0,6,0]);s.rev++;localStorage.setItem('geumgandal.v1',JSON.stringify(s))`); await load(); };
 const shot = async n => shots && writeFileSync(`${shots}/webkit-${n}.png`, Buffer.from(await wd('GET', '/screenshot'), 'base64'));
 const center = id => run('const r=document.querySelector(arguments[0]).getBoundingClientRect();return [Math.round(r.x+r.width/2),Math.round(r.y+r.height/2)]', id);
 const press = async (id, ms) => { const [x, y] = await center(id); await wd('POST', '/actions', { actions: [{ type: 'pointer', id: 'm', parameters: { pointerType: 'mouse' }, actions: [{ type: 'pointerMove', duration: 0, x, y }, { type: 'pointerDown', button: 0 }, { type: 'pause', duration: ms }, { type: 'pointerUp', button: 0 }] }] }); };
@@ -37,7 +38,10 @@ try {
   sid = (await wd('POST', '/session', { capabilities: { alwaysMatch: { 'webkitgtk:browserOptions': { binary: '/usr/lib/x86_64-linux-gnu/webkit2gtk-4.1/MiniBrowser', args: ['--automation'] } } } })).sessionId;
   await wd('POST', '/window/rect', { width: 393, height: 800 });
   await load(true); ok(await run('return [...document.fonts].every(f=>f.status==="loaded")'), '픽셀 글꼴이 열림', await run('return JSON.stringify([...document.fonts].map(f=>f.family+f.weight+f.status))')); ok(await run('return !document.querySelector("#town").hidden&&document.querySelector("#walk").getBoundingClientRect().bottom<=innerHeight&&document.querySelector("#land").getContext("2d").getImageData(9,9,1,1).data[3]===255'), '켜면 마을이 그려짐'); await sleep(300); await shot('town');
-  for (let i = 0; i < 4; i++) { await press('#walk', 30); await sleep(750); if (i === 2) { ok(await run('return document.querySelectorAll("#tags button").length===6&&document.querySelector("#plot").textContent.includes("지금 짓는 집")'), '이야기 세 쪽 다음에 마을'); await shot('home'); } } ok(await run('return document.querySelector("#town").hidden'), '가마로 가기'); await load();
+  for (let i = 0; i < 3; i++) { if (i === 2) await shot('tale'); await press('#walk', 30); await sleep(750); } ok(await run('return __game.mode==="duel"&&!!document.querySelector("#mode canvas")&&document.querySelector("#town").hidden'), '이야기 세 쪽 다음에 곧바로 첫 맞굽기'); await shot('duel'); await press('#back', 30); await sleep(500);
+  ok(await run('return document.querySelectorAll("#tags button").length===6&&document.querySelector("#plot").textContent.includes("지금 짓는 집")&&document.querySelector("#duty").textContent.includes("이어서")&&!__game.mode'), '나오면 마을, 큰 단추는 이어서'); await shot('home');
+  await press('#duty', 30); await sleep(700); await run('history.back()'); await sleep(500); ok(await run('return !document.querySelector("#town").hidden&&!__game.mode'), '뒤로 가기도 마을로 감'); await press('#posts', 30); await sleep(500); ok(await run('return document.querySelector("#dt").textContent==="지킴이"'), '지킴이 창'); await shot('watch'); await run('document.querySelector("#dx").click()'); await sleep(500);
+  await press('#walk', 30); await sleep(750); ok(await run('return document.querySelector("#town").hidden'), '가마로 가기'); await load();
   console.log(await run('return navigator.userAgent'), await run('return innerWidth+"x"+innerHeight'));
   await run('window.__err=[];addEventListener("error",e=>__err.push(e.message))');
   await bake();

@@ -7,3 +7,5 @@
 .out{text-shadow:0 2px var(--ink),2px 0 var(--ink),2px 2px var(--ink),-2px 0 var(--ink),0 -2px var(--ink)}
 #modal{--s:var(--plum);width:min(400px,calc(100% - 24px));max-height:86dvh;padding:18px 18px 16px;color:var(--cream);background:none;overflow:auto}#modal::backdrop{background:#0d0b1fb8}
 #modal h2{margin:0 0 8px;font-size:24px;line-height:1.25;text-align:center}#modal :is(.btn,.main){width:100%;margin-top:8px}#modal p{text-align:center;margin:0}
+/* 놀이에 들고 날 때: 어두운 막이 가운데서부터 동그랗게 열린다(0.28초). 누름은 막지 않는다 */
+#veil{position:absolute;z-index:7;inset:0;overflow:hidden;pointer-events:none;visibility:hidden}#veil.on{visibility:visible}#veil::before{content:"";position:absolute;left:50%;top:50%;width:150vmax;height:150vmax;translate:-50% -50%;border-radius:50%;box-shadow:0 0 0 100vmax #120c24}#veil.on::before{animation:iris .28s steps(7)}@keyframes iris{from{width:0;height:0}}
