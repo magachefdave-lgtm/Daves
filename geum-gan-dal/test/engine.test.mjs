@@ -828,7 +828,7 @@ test('맞굽기: 지면 가장 값진 작품만 빼앗기고, 좋은 것은 지�
   const r = E.act(s, 'duel', { id, won, lost: true }); assert.deepEqual(r.ev.taken, [10, 5, 6, 0]); // 고대 등급이라 +12 평작보다 값지다
   assert.deepEqual(r.state.guards, [[12, 2, 0, 0], [11, 0, 0, 0]]); assert.deepEqual(r.ev.left, [[7, 0, 0, 0]]); assert.equal(r.state.coins - s.coins, E.LV[9].sell + E.LV[8].sell); assert.equal(r.ev.wins, 4);
   assert.ok(r.state.book[12] >> 2 & 1); assert.ok(!(r.state.book[10] >> 5 & 1)); assert.equal(r.ev.fresh.length, 2);
-  assert.equal(E.act(s, 'duel', { id, won }).ev.taken, null); assert.equal(E.act(s, 'duel', { id, won: [[31, 0, 0, 0]] }), null); assert.equal(E.act(s, 'duel', { id, won: 'x' }), null);
+  assert.equal(E.act(s, 'duel', { id, won }).ev.taken, null); assert.equal(E.act(s, 'duel', { id, won: [[31, 0, 0, 0]] }), null); assert.equal(E.act(s, 'duel', { id, won: 'x' }), null); assert.equal(s.play.cap, 21); assert.equal(E.act(s, 'duel', { id, won: [[22, 0, 0, 0]] }), null); // 기록보다 한 단계 위까지
   assert.equal(E.act(s, 'duel', { id, won: [], lost: true }).state.eve, 1);
 });
 test('지키기: 못 지켜도 막은 만큼 냥을 받고 같은 밤이 다시 오며, 지켜 내면 다음 밤으로 가고, 다섯째 밤에만 금 하나', () => {

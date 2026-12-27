@@ -520,8 +520,8 @@ const Engine = (() => {
   const enlist = (s, g) => { s.guards = [...s.guards, g].sort((a, b) => tall(b) - tall(a)).slice(0, seats(s)); return s.guards.includes(g); }; // 자리가 다 찼으면 가장 낮은 것이 물러난다
   const held = s => [s.pot.lv, s.pot.form, s.pot.grade, s.pot.skin];
   const canPost = s => !s.mod && !s.pot.broken && s.pot.lv > s.pot.base && (s.guards.length < seats(s) || tall(held(s)) > tall(s.guards.at(-1)));
-  // 맞굽기의 바닥(den)은 최고 기록보다 한참 아래라, 여러 번 이어 이겨야 기록 가까운 작품을 따낸다. 기록을 올리는 것은 가마의 일이다.
-  const DEN = 12, den = s => Math.max(0, top(s) - DEN);
+  // 맞굽기에서 오를 수 있는 끝: 최고 기록보다 한 단계 위(처음에는 +10)까지. 길게 이겨도 가마의 일을 건너뛰지는 못한다
+  const roof = s => Math.min(MAX, Math.max(GOAL, top(s) + 1));
   // foe: n번째 밤에 오는 떼의 세기. 작품 단계로 재고, 지키는 이의 솜씨가 이보다 높으면 그만큼 쉽다. goal: 이만큼 막으면 마을을 지킨 것. 처음 몇 밤은 짧다
   const foe = n => n < 4 ? 0 : Math.round(220 * (1 - Math.exp((3 - n) / 70))) / 10, goalOf = s => Math.min(8, 3 + s.rec.kept);
   const WAGE = .5, wage = b => Math.round(LV[Math.min(MAX, b + 4)].sell * WAGE), NIGHT_GOLD = 5; // 떼 하나를 막고 받는 냥. 지켜 내면 목표만큼 한 번 더. 다섯째 밤마다 금 하나
@@ -618,13 +618,13 @@ const Engine = (() => {
     // 맞굽기나 지키기 한 판을 연다. 난수의 씨앗을 저장에 적어, 껐다 켜도 같은 판이다.
     begin(s, { k }) {
       if (s.play || k !== (s.eve ? 'guard' : 'duel')) return null;
-      s.play = { k, id: s.rev + 1, seed: Math.floor(deal(s) * 4294967296), b: s.eve ? skill(s) : den(s), n: s.eve ? s.nth + 1 : s.rec.duels + 1, goal: s.eve ? goalOf(s) : 0 };
+      s.play = { k, id: s.rev + 1, seed: Math.floor(deal(s) * 4294967296), b: skill(s), cap: s.eve ? MAX : roof(s), n: s.eve ? s.nth + 1 : s.rec.duels + 1, goal: s.eve ? goalOf(s) : 0 };
       return { type: 'begin' };
     },
     // 맞굽기를 마친다. won: 이겨서 따낸 작품들. 지킴이가 되지 못한 것은 값을 받고 판다. 판 번호(id)가 맞아야 해서 두 번 받을 수 없다.
     duel(s, { id, won, lost }) {
       if (s.play?.k !== 'duel' || s.play.id !== id || !Array.isArray(won) || won.length > 99) return null;
-      const all = won.map(piece); if (all.includes(null)) return null;
+      const all = won.map(piece); if (all.some(g => !g || g[0] > s.play.cap)) return null;
       const { taken, kept } = spoil(all, lost), was = s.guards; for (const g of kept) enlist(s, g);
       const joined = s.guards.filter(g => kept.includes(g)), sold = kept.filter(g => !joined.includes(g)), coins = sold.reduce((a, g) => a + fee(g), 0), fresh = kept.filter(g => note1(s, g)), rec = all.length > s.rec.wins;
       s.coins += coins; s.rec.duels++; s.rec.wins = Math.max(s.rec.wins, all.length); s.eve = 1; s.play = null;
@@ -812,12 +812,12 @@ const Engine = (() => {
       const line = a => a.sort((x, y) => tall(y) - tall(x)), old1 = !Array.isArray(s.guards), pl = s.play;
       o.guards = (old1 ? [...line(o.gallery.map(g => piece([g.lv, g.form, g.grade, g.skin])).filter(Boolean)), ...line(town.flatMap(h => [...h.g, h.top]).filter(Boolean).filter(w => !o.gallery.some(g => g.lv === w[0] && g.form === w[1])))].map(g => [...g]) : line(s.guards.map(piece).filter(Boolean))).slice(0, seats(o)); line(o.guards);
       o.rec = nums(f.rec, s.rec); o.eve = s.eve === 1 ? 1 : 0; o.nth = int(s.nth, 1e6); if (old1) while (foe(o.nth + 2) < skill(o) && o.nth < 500) o.nth++;
-      o.play = pl && pl.k === (o.eve ? 'guard' : 'duel') && num(pl.id) && num(pl.seed) && pl.n > 0 && Number.isInteger(pl.n) ? { k: pl.k, id: pl.id, seed: pl.seed >>> 0, b: int(pl.b, MAX), n: pl.n, goal: pl.k === 'guard' ? int(pl.goal, 8) || 8 : 0 } : null;
+      o.play = pl && pl.k === (o.eve ? 'guard' : 'duel') && num(pl.id) && num(pl.seed) && pl.n > 0 && Number.isInteger(pl.n) ? { k: pl.k, id: pl.id, seed: pl.seed >>> 0, b: int(pl.b, MAX), cap: int(pl.cap, MAX) || MAX, n: pl.n, goal: pl.k === 'guard' ? int(pl.goal, 8) || 8 : 0 } : null;
       o.thread = THREAD[s.thread] && o.threads >> s.thread & 1 ? s.thread : 0;
       return { ...f, ...o };
     } catch { return null; }
   };
-  return { seats, fee, canPost, den, foe, goalOf, wage, spoil, held, NIGHT_GOLD, NEWS, HOUSE, GIFT, ASK, TIP, ASK_GOLD, HOUSE_GOLD, NEW_GOLD, AID, TIER, tier, aid, ask, goal, SKIN, built, PEAK, CLIMB, BOON, SHELF, SHARD, shard, scrap, THREAD, ROW, ROW_FROM, canGift, canRedraw, canStick, canCover, canShow, honor, rule, pity, quote, LV, KIND, FORMS, GRADE, grades, FIRES, CAPS, DAY_GOLD, DAY_P, prize, bots, modOf, firesOf, view, replay, PERK, PERK_AT, seen, found, perk, top, rate, GOAL, MAX, START, SEAM, SEAM_MAX, AD_FIX, AD_DROP, AD_FIX_FROM, AD_GOLD, AD_GOLD_DAY, DONE_GOLD, CAP, SKU, create, act, load, odds, price, cost, sure, skill, rand };
+  return { seats, fee, canPost, roof, foe, goalOf, wage, spoil, held, NIGHT_GOLD, NEWS, HOUSE, GIFT, ASK, TIP, ASK_GOLD, HOUSE_GOLD, NEW_GOLD, AID, TIER, tier, aid, ask, goal, SKIN, built, PEAK, CLIMB, BOON, SHELF, SHARD, shard, scrap, THREAD, ROW, ROW_FROM, canGift, canRedraw, canStick, canCover, canShow, honor, rule, pity, quote, LV, KIND, FORMS, GRADE, grades, FIRES, CAPS, DAY_GOLD, DAY_P, prize, bots, modOf, firesOf, view, replay, PERK, PERK_AT, seen, found, perk, top, rate, GOAL, MAX, START, SEAM, SEAM_MAX, AD_FIX, AD_DROP, AD_FIX_FROM, AD_GOLD, AD_GOLD_DAY, DONE_GOLD, CAP, SKU, create, act, load, odds, price, cost, sure, skill, rand };
 })();
 </script>
 <script id="art">
