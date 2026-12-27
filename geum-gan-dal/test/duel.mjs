@@ -52,9 +52,14 @@ await part('들어서며 두 번', async () => { // 마을 단추를 두 번 누
 });
 await part('이긴 뒤의 단추', async () => {
   await open('', "s.phase='bake';s.me.lv=6;s.foe.out=1;s.turn=3;s.n=1;s.won=[[4,2,0,0]]"); const r = await js(() => { const [a, b] = ['stop', 'bake'].map(k => document.querySelector(`[data-a=${k}]`)), [x, y] = [a, b].map(e => e.getBoundingClientRect()); return { big: a.className.includes('main') && !b.className.includes('main'), right: x.left > y.right - 1, wide: x.width >= y.width, t: a.innerText }; }); ok(r.big && r.right && r.t.includes('작품 받기'), '도깨비가 깨지면 굽던 자리의 큰 통나무는 작품 받기', JSON.stringify(r));
-  for (const gap of [400, 800, 1300]) { // 연타한 손: 작품 받기 다음 화면의 같은 자리는 챙기기라, 딴 작품이 걸리지 않는다
-    await open('', "s.phase='bake';s.me.lv=6;s.foe.out=1;s.turn=3;s.n=1;s.won=[[4,2,0,0]]"); await wait(400); const at = await js(() => { const r = document.querySelector('[data-a=stop]').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }), seen = []; for (let t = 0; t < 3600 && !seen.includes('over'); t += gap) { await p.touchscreen.tap(...at); await wait(gap); seen.push(await js(() => window.__try?.state.phase || 'over')); }
-    ok(!seen.includes('pick') && seen.includes('over') && await js(() => __try.state.won.length === 2 && !!__try.state.end.cash), `이긴 뒤 ${gap / 1000}초 박자로 계속 눌러도 다음 도깨비로 끌려가지 않고 작품을 챙김`, seen.join(' '));
+  for (const [w, h] of [[390, 844], [320, 568], [375, 548], [844, 390], [568, 320]]) { // 굽던 단추 줄의 어디를 누르던 손이든 다음 화면에서는 챙기기 위에 있다
+    await p.setViewportSize({ width: w, height: h }); await open('', "s.phase='bake';s.turn=2"); const area = q => js(q => { const r = document.querySelector(q).getBoundingClientRect(); return [r.left, r.right, r.top, r.bottom].map(Math.round); }, q), a = await area('.duel .acts'); await set(bet([[4, 2, 0, 0]])); await wait(100); const c = await area('[data-a=cash]');
+    ok(c[0] <= a[0] && c[1] >= a[1] && c[2] <= a[2] && c[3] >= a[3], `${w}×${h}: 굽던 단추가 있던 자리는 모두 챙기기 단추`, JSON.stringify([a, c]));
+  }
+  await p.setViewportSize({ width: 320, height: 568 });
+  for (const [name, state, x, gap] of [['작품 받기', 's.foe.out=1', .7, 400], ['작품 받기', 's.foe.out=1', .7, 800], ['작품 받기', 's.foe.out=1', .7, 1300], ['멈추기', 's.foe.lv=1;s.foe.out=0', .15, 800], ['멈추기', 's.foe.lv=1;s.foe.out=0', .15, 1000]]) { // 같은 자리를 같은 박자로 계속 눌러도 딴 작품이 걸리지 않는다
+    await open('', `s.phase='bake';s.cap=30;s.me.lv=9;s.turn=3;s.n=1;s.tools=[];s.won=[[4,2,0,0]];${state}`); await wait(400); const at = await js(x => { const r = document.querySelector('.duel .acts').getBoundingClientRect(); return [r.x + r.width * x, r.y + r.height / 2]; }, x), seen = []; for (let t = 0; t < 14000 && !['over', 'pick'].includes(seen.at(-1)); t += gap) { await p.touchscreen.tap(...at); await wait(gap); seen.push(await js(() => window.__try?.state.phase || 'over')); }
+    ok(seen.at(-1) === 'over' && await js(() => __try.state.won.length === 2 && !!__try.state.end.cash), `'${name}' 자리를 ${gap / 1000}초 박자로 계속 눌러도 다음 도깨비로 끌려가지 않고 작품을 챙김`, seen.join(' '));
   }
   await open('', "s.phase='bake';s.me.lv=6;s.foe.out=1;s.turn=3;s.n=1;s.won=[[4,2,0,0]]"); await set("s.foe.out=0;s.foe.lv=3"); ok(await js(() => document.querySelector('[data-a=bake]').className.includes('main') && !document.querySelector('.won')), '다음 도깨비 앞에서는 굽기가 다시 큰 통나무');
 });
