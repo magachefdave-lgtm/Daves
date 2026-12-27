@@ -838,6 +838,14 @@ test('지키기: 못 지켜도 막은 만큼 냥을 받고 같은 밤이 다시 
   assert.equal(win.state.coins - s.coins, (5 + goal) * w); assert.equal(win.state.nth, 5); assert.equal(win.state.gold, s.gold + 1); assert.equal(E.goalOf(win.state), 4); assert.equal(E.goalOf(lose.state), 3);
   const next = open({ ...win.state, eve: 1 }, 'guard'); assert.equal(E.act(next, 'guard', { id: next.play.id, waves: 9 }).state.gold, next.gold);
 });
+test('지켜 낸 밤의 도깨비불은 가마에 놓인 그릇의 확정 칸을 넷 채우고, 넘치면 위 단계로 간다. 못 지키면 없다', () => {
+  const night = (more, waves = 9) => { const s = open(hold(eve({ eve: 1, nth: 1, ...more }), more.lv ?? 15, more.pot), 'guard'); return [s, E.act(s, 'guard', { id: s.play.id, waves })]; }, sum = s => s.feel.reduce((a, b) => a + b, 0);
+  let [s, r] = night({}); assert.equal(r.ev.ember, 4); assert.equal(r.state.feel[15] - s.feel[15], 4); assert.equal(sum(r.state) - sum(s), 4);
+  const feel = Array(31).fill(0); feel[15] = E.LV[15].pity - 1; [s, r] = night({ feel }); assert.equal(r.state.feel[15], E.LV[15].pity); assert.equal(r.state.feel[16], 3);
+  [s, r] = night({}, 0); assert.equal(r.ev.ember, 0); assert.equal(sum(r.state), sum(s));
+  [s, r] = night({ lv: 30 }); assert.equal(r.ev.ember, 0); // 끝까지 구운 그릇에는 채울 칸이 없다
+  const x = show(eve(), { lv: 14 }).state; assert.ok(x.offer.length); s = open({ ...x, eve: 1 }, 'guard'); r = E.act(s, 'guard', { id: s.play.id, waves: 9 }); assert.equal(r.state.feel[E.skill(s)] - s.feel[E.skill(s)], 4); // 비법을 고르기 전
+});
 test('지킴이: 자리는 둘에서 집마다 하나씩 늘고, 전시하거나 가마에서 바로 세울 수 있고, 가장 낮은 것이 물러난다', () => {
   assert.equal(E.seats(eve()), 2); assert.equal(E.seats(eve({ town: HOUSES(6) })), 8);
   const s = hold(eve({ guards: [[9, 0, 0, 0], [5, 0, 0, 0]] }), 7); assert.ok(E.canPost(s)); const r = E.act(s, 'post');

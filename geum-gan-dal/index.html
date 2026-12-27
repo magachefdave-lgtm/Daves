@@ -525,6 +525,8 @@ const Engine = (() => {
   // foe: n번째 밤에 오는 떼의 세기. 작품 단계로 재고, 지키는 이의 솜씨가 이보다 높으면 그만큼 쉽다. goal: 이만큼 막으면 마을을 지킨 것. 처음 몇 밤은 짧다
   const foe = n => n < 4 ? 0 : Math.round(220 * (1 - Math.exp((3 - n) / 70))) / 10, goalOf = s => Math.min(8, 3 + s.rec.kept);
   const WAGE = .5, wage = b => Math.round(LV[Math.min(MAX, b + 4)].sell * WAGE), NIGHT_GOLD = 5; // 떼 하나를 막고 받는 냥. 지켜 내면 목표만큼 한 번 더. 다섯째 밤마다 금 하나
+  // 지켜 낸 밤의 도깨비불: 가마에 놓인 그릇의 확정 칸을 EMBER칸 채운다. 넘치면 바로 위 단계로 간다(비법을 고르기 전이라 그릇이 없으면 새 그릇이 시작할 단계부터)
+  const EMBER = 4, stoke = s => { let n = EMBER; for (let l = s.offer.length ? skill(s) : s.pot.lv; n > 0 && l < MAX; l++) { const m = Math.min(n, Math.max(0, pity(s, l) - s.feel[l])); s.feel[l] += m; n -= m; } return EMBER - n; };
   const spoil = (won, lost) => { const best = lost && won.length ? won.reduce((a, g) => fee(g) >= fee(a) ? g : a) : null; return { taken: best, kept: won.filter(g => g !== best) }; }; // 지면 가장 값진 작품을 도깨비가 가져간다
 
   // 새 그릇을 빚는다. 높은 곳에서 시작하면 아래 단계의 작품을 볼 일이 없으므로, 지나친 단계에서 못 본 것 하나를 도감에 담아 준다.
@@ -634,8 +636,8 @@ const Engine = (() => {
     guard(s, { id, waves }) {
       if (s.play?.k !== 'guard' || s.play.id !== id || !(Number.isInteger(waves) && waves >= 0 && waves < 1000)) return null;
       const { n, b, goal } = s.play, won = waves >= goal, coins = wage(b) * (waves + (won ? goal : 0)), gold = won && n % NIGHT_GOLD === 0 ? 1 : 0, rec = waves > s.rec.wave;
-      s.coins += coins; s.gold += gold; s.rec.nights++; s.rec.wave = Math.max(s.rec.wave, waves); if (won) { s.rec.kept++; s.nth = Math.max(s.nth, n); } s.eve = 0; s.play = null;
-      return { type: 'guard', n, waves, goal, won, coins, gold, rec };
+      s.coins += coins; s.gold += gold; s.rec.nights++; s.rec.wave = Math.max(s.rec.wave, waves); if (won) { s.rec.kept++; s.nth = Math.max(s.nth, n); } const ember = won ? stoke(s) : 0; s.eve = 0; s.play = null;
+      return { type: 'guard', n, waves, goal, won, coins, gold, ember, rec };
     },
     // 밤가마: 전시한 작품을 하룻밤 두면 등급이 한 단계 오른다(보물까지). 늦게 와도 그대로 있다.
     morning(s, { today }) {
@@ -817,7 +819,7 @@ const Engine = (() => {
       return { ...f, ...o };
     } catch { return null; }
   };
-  return { seats, fee, canPost, roof, foe, goalOf, wage, spoil, held, NIGHT_GOLD, NEWS, HOUSE, GIFT, ASK, TIP, ASK_GOLD, HOUSE_GOLD, NEW_GOLD, AID, TIER, tier, aid, ask, goal, SKIN, built, PEAK, CLIMB, BOON, SHELF, SHARD, shard, scrap, THREAD, ROW, ROW_FROM, canGift, canRedraw, canStick, canCover, canShow, honor, rule, pity, quote, LV, KIND, FORMS, GRADE, grades, FIRES, CAPS, DAY_GOLD, DAY_P, prize, bots, modOf, firesOf, view, replay, PERK, PERK_AT, seen, found, perk, top, rate, GOAL, MAX, START, SEAM, SEAM_MAX, AD_FIX, AD_DROP, AD_FIX_FROM, AD_GOLD, AD_GOLD_DAY, DONE_GOLD, CAP, SKU, create, act, load, odds, price, cost, sure, skill, rand };
+  return { seats, fee, canPost, roof, foe, goalOf, wage, EMBER, spoil, held, NIGHT_GOLD, EMBER, NEWS, HOUSE, GIFT, ASK, TIP, ASK_GOLD, HOUSE_GOLD, NEW_GOLD, AID, TIER, tier, aid, ask, goal, SKIN, built, PEAK, CLIMB, BOON, SHELF, SHARD, shard, scrap, THREAD, ROW, ROW_FROM, canGift, canRedraw, canStick, canCover, canShow, honor, rule, pity, quote, LV, KIND, FORMS, GRADE, grades, FIRES, CAPS, DAY_GOLD, DAY_P, prize, bots, modOf, firesOf, view, replay, PERK, PERK_AT, seen, found, perk, top, rate, GOAL, MAX, START, SEAM, SEAM_MAX, AD_FIX, AD_DROP, AD_FIX_FROM, AD_GOLD, AD_GOLD_DAY, DONE_GOLD, CAP, SKU, create, act, load, odds, price, cost, sure, skill, rand };
 })();
 </script>
 <script id="art">
