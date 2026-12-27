@@ -1964,7 +1964,7 @@ Games.guard = (() => {
     t: ['......kkk', '....kkwwk', '...kwwck.', '..kwwcck.', '.kwwcck..', '.kwcck...', '.kckk....', 'kk.......', 'k........'], w: ['.kkkkkkk.', 'kyylyyok.', 'kyylyyokk', 'kyylyyoko', 'kyylyyoko', 'kyylyyokk', 'kyylyyok.', 'kyyyyyok.', '.kkkkkkk.'] };
   let on = null;
   const start = (k, host) => {
-    const { make, el, $, calm, snd, fx: mkFx, text, mini, white, box, nameOf, ask, big, GRADE } = k, { n: NTH, goal: GOAL, b: LOW } = host.play, vis = lv => Math.min(30, LOW + lv), pay = w => host.wage * (w + (w >= GOAL ? GOAL : 0)), P = Math.PI, seedQ = +new URLSearchParams(location.search).get('seed'); let S, view, dead = false, raf = 0, last = 0, acc = 0, clock = 0;
+    const { make, el, $, calm, snd, fx: mkFx, text, mini, white, box, nameOf, ask, big, GRADE } = k, { n: nth, goal: GOAL, b: LOW } = host.play, NTH = nth > 1 ? `${nth}번째` : '첫 번째', vis = lv => Math.min(30, LOW + lv), pay = w => host.wage * (w + (w >= GOAL ? GOAL : 0)), P = Math.PI, seedQ = +new URLSearchParams(location.search).get('seed'); let S, view, dead = false, raf = 0, last = 0, acc = 0, clock = 0;
     const cv = make(1, 1), fx = mkFx(), G = {}; k.root.classList.add('guard');
     const foot = el(`<div class="foot"><p class="tip paper" hidden></p><div class="line"><b class="coin"></b><button class="goal" type="button"></button><div class="say" hidden></div><button class="sell btn" type="button" hidden></button><button class="dare btn" type="button" hidden>덤벼!<small>이기면 비법</small></button></div><p class="odds"></p><div class="keys"><button class="btn mix" type="button"></button><button class="main fire" type="button"></button><button class="btn heat" type="button"></button></div></div>`), wavy = el('<b class="chip wave"></b>'), fast = el('<button class="chip fast" type="button"></button>'), dawnB = el('<button class="chip dawn" type="button" hidden><b>아침 맞기</b></button>');
     k.root.append(cv, foot); k.slot.append(wavy, dawnB, fast); const [tip, purse, goalB, say, sellB, dareB, oddsP, mixB, fireB, heatB] = ['.tip', '.coin', '.goal', '.say', '.sell', '.dare', '.odds', '.mix', '.fire', '.heat'].map(q => $(q, foot));
@@ -2065,14 +2065,14 @@ Games.guard = (() => {
     // ── 끝 ── 다 막으면 고르고, 지면 한 번 더 잇거나 그만둔다. 끝난 상태를 먼저 적고 host.end를 부른다. 사이에 꺼져도 다시 켜면 같은 결과가 나온다
     const talk = async (...a) => { talking = true; drag = null; const s = S, n = await open(...a); talking = false; return dead || s !== S ? -1 : n; };
     const morning = async () => { if (dead || S.end || S.over || !S.won) return; if (talking) return later(.3, morning); const first = S.won === 1, h = Rules.held(S), best = Math.max(was, h);
-      const n = await talk(first ? `${NTH}번째 밤을 지켰다!` : '이만 아침을 맞을까요?', scene(true), [['아침 맞기', `${big(pay(h))}냥 받기`, 'main'], [first ? '더 버티기' : '조금 더 버틸래요', first ? `떼마다 ${big(host.wage)}냥 더. 져도 그대로 받아요<br>최고 기록 ${best}떼` : `${h}떼 막음. 최고 기록 ${best}떼`, 'btn']]);
+      const n = await talk(first ? `${NTH} 밤을 지켰다!` : '이만 아침을 맞을까요?', scene(true), [['아침 맞기', `${big(pay(h))}냥 받기`, 'main'], [first ? '더 버티기' : '조금 더 버틸래요', first ? `떼마다 ${big(host.wage)}냥 더. 져도 그대로 받아요<br>최고 기록 ${best}떼` : `${h}떼 막음. 최고 기록 ${best}떼`, 'btn']]);
       if (n === 0) return finish(); if (n < 0) return; if (first) { Rules.stay(S); big_('더 버틴다!', '언제든 아침을 맞을 수 있어요', '#f9c22b', 1.4); snd.drum(); } keep(); draw_(); };
     const lost = async () => { if (dead || !S.over || S.end) return; if (S.mended) return finish(); if (talking) return later(.3, lost); const h = Rules.held(S), left = S.foes.length + S.queue.length;
       const n = await talk('항아리가 와장창!', `${scene(false, 5)}<p>${S.won ? `<b>${h}떼</b>를 막았습니다` : `목표까지 <b>${GOAL - h}떼</b>${left && left < 9 ? `. 이번 떼는 ${left}마리만 남았어요` : ''}`}</p>`, [['한 번 더 잇기', '항아리 다섯으로 이어서 (한 판에 한 번)', 'btn on'], [S.won ? '아침 맞기' : '오늘은 여기까지', pay(h) ? `${big(pay(h))}냥 받기` : '막은 떼가 없어 받을 냥이 없어요', 'btn']]); if (n < 0) return; if (n) return finish();
       for (const f of S.foes) if (f.k !== 5) hear('kill', f, 0); Rules.mend(S); fx.flash('#f9c22b', .8); fx.ring(jx(), jy() - 20, 160, '#f9c22b'); fx.burst(jx(), jy() - 20, { n: 60, colors: ['#f9c22b', '#fbff86', '#fff'], speed: 160, life: .9 }); snd.great(); big_('금 간 항아리를 이었다!', `항아리 ${S.lives}`, '#f9c22b', 1.3); V.red = 0; hold = null; keep(); draw_(); };
-    const finish = async () => { if (dead || over_) return; over_ = true; S.end = true; S.pick = null; keep(); const ev = host.end({ waves: Rules.held(S) }); draw_(); if (!ev) return; const { won, waves, coins, gold, rec, n, ember } = ev, y = won ? null : why();
+    const finish = async () => { if (dead || over_) return; over_ = true; S.end = true; S.pick = null; keep(); const ev = host.end({ waves: Rules.held(S) }); draw_(); if (!ev) return; const { won, waves, coins, gold, rec, ember } = ev, y = won ? null : why();
       if (won) { fx.flash('#ffe9a8', .7); snd.win(); } later(.1, () => snd.coin());
-      await talk(won ? `${n}번째 밤을 지켰다!` : '내일 밤 다시 온다', `${scene(won, y?.k)}<p class="got"><b>+${big(coins)}냥</b>${gold ? `<b class="au">금 +${gold}</b>` : ''}</p><p><small>${won ? `도깨비 떼 ${waves}번을 막았습니다` : `떼 ${waves}/${GOAL}까지 막았습니다. 다음에는 조금 약한 떼가 옵니다`}${rec ? '. <b style="color:var(--gold)">새 기록!</b>' : ''}</small></p>${ember ? `<p class="glow"><i style="background-image:url(${k.icon('flame').toDataURL()})"></i>가마에 도깨비불! <b>확정 칸 ${ember}칸</b></p>` : ''}${praise()}${y ? `<p class="paper why">${y.a}<br>${y.b}</p>` : ''}`, [['마을로 돌아가기', '', 'main']]); if (!dead) host.next(); };
+      await talk(won ? `${NTH} 밤을 지켰다!` : '내일 밤 다시 온다', `${scene(won, y?.k)}<p class="got"><b>+${big(coins)}냥</b>${gold ? `<b class="au">금 +${gold}</b>` : ''}</p><p><small>${won ? `도깨비 떼 ${waves}번을 막았습니다` : `떼 ${waves}/${GOAL}까지 막았습니다. 다음에는 조금 약한 떼가 옵니다`}${rec ? '. <b style="color:var(--gold)">새 기록!</b>' : ''}</small></p>${ember ? `<p class="glow"><i style="background-image:url(${k.icon('flame').toDataURL()})"></i>가마에 도깨비불! <b>확정 칸 ${ember}칸</b></p>` : ''}${praise()}${y ? `<p class="paper why">${y.a}<br>${y.b}</p>` : ''}`, [['마을로 돌아가기', '', 'main']]); if (!dead) host.next(); };
 
     // ── 누르기 ──
     const go = () => { if (intro) seat(true); if (hold) { hold = null; big_('다시 시작!', '', '#f6e6c8', .6); } }, nope = (t, X_ = kx(), Y_ = G.end - 10) => { if (clock - V.nopeT > .25) { V.nopeT = clock; fx.word(X_, Y_, t, { color: '#ff9a8a', life: .9 }); } snd.stay(); };
@@ -2194,7 +2194,7 @@ Games.guard = (() => {
     // 지킴이들이 하나씩 걸어 나와 제 이름을 댄다. 누르면 모두 바로 선다
     const seat = all => { const { list } = intro; do { const i = list.shift(); if (i === undefined) { intro = null; S.met = true; keep(); if (all) V.show = null; nightfall(); return; } const u = S.cells[i], land = () => { V.hide[i] = 0; V.pop[i] = .3; fx.ring(cellX(i), cellY(i), G.cw, '#f9c22b'); fx.burst(cellX(i), cellY(i), { n: 14, colors: ['#f9c22b', '#fff'], speed: 80, up: 20 }); }; if (all) { V.hide[i] = 0; V.pop[i] = .3; continue; } V.fly.push({ x0: -14, y0: G.end - 24, x1: cellX(i), y1: cellY(i), t: 0, life: .28, art: artOf(u), done: land }); reveal_(u); intro.t = intro.gap; } while (all); };
     const reveal_ = u => { V.show = { u, rank: 2, head: `${GRADE[u.gr].name} 지킴이`, t: .1, life: intro.gap + .25 }; snd.drum(); snd.up(1 + u.who); k.buzz(15); };
-    const nightfall = () => big_(`${NTH}번째 밤`, `떼 ${GOAL}번을 막으면 아침이 와요`, '#f6e6c8', host.first ? 2.4 : 1.6);
+    const nightfall = () => big_(`${NTH} 밤`, `떼 ${GOAL}번을 막으면 아침이 와요`, '#f6e6c8', host.first ? 2.4 : 1.6);
     const rest = () => { if (document.hidden) { keep(); drag = null; cancelAnimationFrame(raf); raf = 0; if (S.fired && !S.over && !S.pick) hold = 1; } else if (!raf && !dead) { last = performance.now(); raf = requestAnimationFrame(loop); } }; // 숨으면 멈추고, 돌아오면 손을 댈 때까지 기다린다
     document.addEventListener('visibilitychange', rest); window.addEventListener('pagehide', keep);
     on = { stop() { keep(); dead = true; cancelAnimationFrame(raf); view.stop(); document.removeEventListener('visibilitychange', rest); window.removeEventListener('pagehide', keep); on = null; if (window.__try?.id === k.id) delete window.__try; } };
@@ -2721,7 +2721,7 @@ Games.guard = (() => {
   // 지금 차례의 놀이. 마을의 가장 큰 단추다
   const dutyName = () => S.eve ? '밤 지키기' : '맞굽기';
   const drawDuty = () => {
-    const [a, b] = S.play ? [`${dutyName()} 이어서`, '하던 판이 그대로 있습니다'] : S.eve ? [`${S.rec.kept + 1}번째 밤 지키기`, `떼 ${Engine.goalOf(S)}번을 막으면 아침`] : ['도깨비와 맞굽기', '이기면 작품이 지킴이로'];
+    const [a, b] = S.play ? [`${dutyName()} 이어서`, '하던 판이 그대로 있습니다'] : S.eve ? [`${S.rec.kept ? S.rec.kept + 1 : '첫 '}번째 밤 지키기`, `떼 ${Engine.goalOf(S)}번을 막으면 아침`] : ['도깨비와 맞굽기', '이기면 작품이 지킴이로'];
     $('duty').innerHTML = `${gob(S.eve ? 'dk4_0' : 'dk0_1')}<span>${a}<small>${b}</small></span>`;
   };
   $('duty').onclick = guard(() => { snd.wake(); hush(400); openMode(); });
