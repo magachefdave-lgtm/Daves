@@ -246,7 +246,7 @@ Games.guard = (() => {
       const t = Rules.trio(S), w = S.leaks.reduce((m, n, i) => n > S.leaks[m] ? i : m, 0), who = w === 5 || w === 4 ? '큰 도깨비가' : `${CROWD[w % 6]}이`, lack = t && t.n === 2 && t.near && t.lv >= S.heat ? t.at.indexOf(-1) : -1, rich = S.coin > Rules.price(S) * 4, room = host.seats - S.crew.length, least = Math.min(30, ...S.crew.map(g => g[0]));
       const a = lack >= 0 ? `전설까지 <b>+${vis(t.lv)} ${HUE[lack]}</b> 하나가 모자랐어요` : `${who} 항아리를 가장 많이 깼어요`;
       const ways = [ // 바로 앞 밤과 같은 말은 건너뛴다. 마을에서 할 일을 먼저, 밤에 할 일을 다음에
-        room > 0 && ['room', `지킴이 자리가 <b>${room}개</b> 비어 있어요. 가마에서 구운 작품을 지킴이로 세워 보세요`],
+        room > 0 && ['room', `지킴이 자리가 <b>${room}개</b> 비어 있어요. 가마에서 <b>+7</b> 이상으로 구워 지킴이로 세워 보세요`],
         room <= 0 && least < 30 && ['tall', `가마에서 <b>+${least}보다 높이</b> 구워 가장 낮은 지킴이와 바꿔 세워 보세요`],
         host.seats < 8 && ['home', '마을에 집을 한 채 지으면 지킴이 자리가 하나 늘어요'],
         !S.forged && ['forge', '바닥 색이 다른 셋을 같은 숫자로 모아 전설을 빚어 보세요'],
