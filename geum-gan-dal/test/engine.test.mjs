@@ -857,6 +857,7 @@ test('지켜 낸 밤의 도깨비불은 가마에 놓인 그릇의 확정 칸을
   const x = show(eve(), { lv: 14 }).state; assert.ok(x.offer.length); s = open({ ...x, eve: 1 }, 'guard'); r = E.act(s, 'guard', { id: s.play.id, waves: 9 }); assert.equal(r.ev.ember, 4); assert.equal(sum(r.state), sum(s)); assert.equal(E.load(JSON.stringify(r.state)).ember, 4); // 비법을 고르기 전이면 새 그릇을 빚을 때까지 기다린다
   for (const boon of E.BOON.keys()) { if (!boon) continue; const y = E.act({ ...r.state, offer: [boon, 0, 0] }, 'start', { boon }).state; assert.equal(sum(y) - sum(s), 4, String(boon)); assert.ok(y.feel[y.pot.lv] > s.feel[y.pot.lv], '새 그릇이 선 단계에 찬다'); assert.equal(y.ember, 0); }
   [s, r] = night({ lv: 15 }); assert.equal(r.state.flame, 16); const up = E.act({ ...r.state, pot: { ...r.state.pot, lv: 15 }, feel: r.state.feel.map(() => 99), coins: 1e12 }, 'fire'); assert.equal(up.ev.type, 'up'); assert.equal(up.state.flame, 0); // 불이 닿은 단계를 지나면 '도깨비불 덕분'이라는 말도 끝난다
+  const sold = E.act({ ...r.state, offer: [] }, 'sell'); assert.ok(sold && sold.state.flame === 0 && sold.state.feel[15] === r.state.feel[15]); // 그릇을 내놓으면 새 그릇의 칸을 도깨비불 덕분이라 하지 않는다. 채운 칸은 남는다
 });
 test('지킴이: 자리는 둘에서 집마다 하나씩 늘고, 전시하거나 가마에서 바로 세울 수 있고, 가장 낮은 것이 물러난다', () => {
   assert.equal(E.seats(eve()), 2); assert.equal(E.seats(eve({ town: HOUSES(6) })), 8);

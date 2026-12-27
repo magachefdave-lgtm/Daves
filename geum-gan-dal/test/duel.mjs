@@ -11,7 +11,7 @@ const js = (f, a) => p.evaluate(f, a), wait = (ms = 450) => p.waitForTimeout(ms)
 const open = async (patch, state) => {
   await p.waitForFunction(() => window.__game); if (await js(() => __game.mode)) { await p.click('#back'); await wait(200); }
   await js(([k, f]) => { const s = JSON.parse(JSON.stringify(__game.state)); s.told = true; s.total.fires = s.run.fires = 9; s.night = null; s.offer = []; s.guards = []; s.eve = 0; s.play = null; s.rec.duels = 3; new Function('s', f)(s); s.rev++; localStorage.setItem(k, JSON.stringify(s)); }, [KEY, patch]);
-  await p.reload(); await p.waitForFunction(() => window.__game); await js(() => __game.night()); await p.waitForFunction(() => window.__try); if (state) await set(state);
+  await p.reload(); await p.waitForFunction(() => window.__game); await js(() => __game.night()); await p.waitForFunction(() => window.__try); if (state) await set(state); await wait(500); // 열리고 0.75초 동안은 누름을 받지 않는다
 };
 const set = async state => { await js(f => __try.set(new Function('s', f)), state); await wait(); };
 const part = async (name, f) => { try { await f(); } catch (e) { ok(false, `${name} 시험이 끝까지 돌지 못함`, e.message.split('\n')[0]); } };
@@ -44,12 +44,22 @@ await part('두 번 누름', async () => {
   await open('', bet([[4, 2, 0, 0]])); await tap('[data-a=on]'); await wait(600); await tap('[data-p="2"]'); ok(await js(() => __try.state.phase) === 'pick', '다음 도깨비를 두 번 눌러도 상이 골라지지 않음', await js(() => __try.state.phase));
   await open('', bet([[4, 2, 0, 0]])); await js(() => __try.set(() => 0)); for (let i = 0; i < 5 && await js(() => __try.mode === 'bet'); i++) { await tap('[data-a=cash]'); await wait(600); } ok(await js(() => __try.mode) === 'over', '0.6초 간격으로 눌러도 끝내 듣는다');
 });
+await part('들어서며 두 번', async () => { // 마을 단추를 두 번 누른 손이 하던 판을 끝내지 않는다
+  for (const [name, state, key, phase] of [['깨진 화면', "s.me.lv=4;s.me.out=1;s.phase='broke';s.n=1;s.won=[[4,2,0,0]];s.why='깨짐'", 'lose', 'broke'], ['챙기는 화면', bet([[4, 2, 0, 0]]), 'on', 'bet'], ['굽는 화면', "s.phase='bake';s.turn=2", 'stop', 'bake']]) {
+    await open('', state); await p.click('#back'); await wait(700); await js(() => __game.night()); await p.waitForFunction(() => window.__try); await wait(420); await tap(`[data-a=${key}]`); await wait(150); const held = await js(() => __try.state.phase); await wait(900); await tap(`[data-a=${key}]`); await wait(900);
+    ok(held === phase && await js(() => __try.state.phase) !== phase, `${name}: 열리자마자 누른 것은 막고, 잠시 뒤에는 받음`, JSON.stringify([held, await js(() => __try.state.phase)]));
+  }
+});
+await part('이긴 뒤의 단추', async () => {
+  await open('', "s.phase='bake';s.me.lv=6;s.foe.out=1;s.turn=3;s.n=1;s.won=[[4,2,0,0]]"); const r = await js(() => { const [a, b] = ['stop', 'bake'].map(k => document.querySelector(`[data-a=${k}]`)), [x, y] = [a, b].map(e => e.getBoundingClientRect()); return { big: a.className.includes('main') && !b.className.includes('main'), right: x.left > y.right - 1, wide: x.width >= y.width, t: a.innerText }; }); ok(r.big && r.right && r.t.includes('작품 받기'), '도깨비가 깨지면 굽던 자리의 큰 통나무는 작품 받기', JSON.stringify(r));
+  await set("s.foe.out=0;s.foe.lv=3"); ok(await js(() => document.querySelector('[data-a=bake]').className.includes('main') && !document.querySelector('.won')), '다음 도깨비 앞에서는 굽기가 다시 큰 통나무');
+});
 await part('도구', async () => {
   await open('', "s.turn=1;s.tools=['swap','powder'];s.foe.lv=s.me.lv"); ok(await p.locator('[data-t="0"]').isDisabled() && (await foot()).includes('단계가 같아요'), '단계가 같으면 바꿔치기를 못 씀', await foot());
   await set('s.me.lv=s.cap-s.b-1'); ok((await p.locator('[data-t="1"]').innerText()).includes('한 번에 +1'), '화약은 남은 칸만큼만 약속함', await foot());
 });
 await part('큰 작품', async () => { // 가장 넓은 작품이 144칸
-  await p.setViewportSize({ width: 412, height: 915 }); await open('s.book[30]=1', 's.me.lv=s.foe.lv=s.cap-s.b-2;s.me.form=s.foe.form=6;s.turn=2'); const w = await js(() => document.querySelector('.duel canvas').width); ok(w >= 288, '412에서 큰 작품 둘이 겹치지 않게 배율을 낮춤', w); await p.setViewportSize({ width: 320, height: 568 });
+  await p.setViewportSize({ width: 412, height: 915 }); await open('s.book[30]=1', 's.me.lv=s.foe.lv=s.cap-s.b-2;s.me.form=s.foe.form=6;s.turn=2'); const w = await js(() => document.querySelector('.duel canvas').width); await set('s.me.lv=s.foe.lv=1;s.me.form=s.foe.form=0'); const small = await js(() => document.querySelector('.duel canvas').width); ok(w === small && w < 300, '412에서 큰 작품 둘이 서도 화면이 작아지지 않음', JSON.stringify([w, small])); await p.setViewportSize({ width: 320, height: 568 });
 });
 await part('진 판의 말', async () => {
   await open('', "s.me.lv=4;s.me.out=1;s.phase='broke';s.why='깨질 확률 20%에 걸었다'"); await shot('깨짐'); const b = await js(() => ({ last: [...document.querySelectorAll('.duel .foot button')].at(-1).dataset.a, tall: [...document.querySelectorAll('.duel .foot button')].at(-1).offsetHeight, color: getComputedStyle(document.querySelector('.duel h2')).color, gold: getComputedStyle(document.querySelector('.duel h2')).getPropertyValue('--gold') }));
