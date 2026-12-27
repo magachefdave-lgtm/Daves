@@ -29,4 +29,4 @@
 .duel .bake i{font-style:normal}@media(max-width:359px){.duel .won .bake{flex-grow:1.1}.duel .btn.on{padding-inline:4px}.duel .main.on{padding-left:calc(var(--px)*6)}.duel .bet [data-a=on]{gap:10px}.duel .stop{flex-grow:.87}}
 /* 눕힌 화면: 무대는 왼쪽, 단추는 오른쪽(duel.js의 flat과 같은 조건) */
 @media(max-height:420px) and (min-width:560px){.duel .foot{left:auto;width:46%;max-width:420px}.duel h2{font-size:20px}.duel .bet [data-a=on]{min-height:46px;padding-block:2px 6px}.duel .foot[data-m=bet] .sub{display:none}.duel .lot canvas{width:36px;height:36px;margin:0 -18px}}
-@media(max-height:600px){#mode .next canvas{display:none}#mode .next p{margin-block:2px}}@media(max-height:340px){.duel .foot[data-m=bet] h2{font-size:17px}.duel .next b{font-size:14px}.duel .bet [data-a=on]{gap:6px;font-size:15px}}
+@media(max-height:600px){#mode .next canvas{display:none}#mode .next p{margin-block:2px}}@media(max-height:340px){.duel .pile{display:none}.duel .foot[data-m=bet] h2{font-size:17px}.duel .next b{font-size:14px}.duel .bet [data-a=on]{gap:6px;font-size:15px}}
