@@ -53,6 +53,11 @@ await part('두 창', async () => {
   ok(await seen(a, '#lock') && await js(a, () => __game.mode === null && N.stop === 1 && H.end({ won: [], lost: true }) === null), '다른 창이 이어받으면 이 창의 놀이는 닫히고 아무것도 받지 못함');
   await b.click('#duty'); await wait(b); ok(await js(b, () => H.load()?.at === 3), '이어받은 창에서 하던 판이 이어짐'); await js(b, () => H.end({ won: [[3, 0, 0, 0]], lost: false })); await wait(b, 200);
   await a.click('#take'); await wait(a); ok(await seen(a, '#town') && (await text(a, '#duty')).includes('밤 지키기') && (await S(a)).guards.length === 1, '다시 이어받으면 마을에서 다음 차례', await text(a, '#duty')); await ctx.close();
+  // 이미 열린 판을 두 창에서 함께 들어감: 놀이 도중의 저장은 rev를 올리지 않는다
+  const { ctx: c2, p: c } = await open(); await put(c, HOME + "s.play={k:'duel',id:5,seed:1,b:0,cap:10,n:3,goal:0,foe:0};"); const d = await tab(c2); await c.click('#duty'); await d.click('#duty'); await wait(c); ok(await js(c, () => __game.mode) === 'duel' && await js(d, () => __game.mode) === 'duel', '같은 판을 두 창이 함께 엶');
+  await js(c, () => { H.save({ at: 1 }); H.save({ at: 'lost' }); }); await wait(d); ok(await seen(d, '#lock') && !(await seen(c, '#lock')), '한 창이 앞서 가면 다른 창은 멈춤'); await js(d, () => H.save({ at: 0 })); ok(await js(c, () => H.load().at) === 'lost', '멈춘 창은 앞선 진행을 덮어쓰지 못함');
+  await js(c, () => { const r = JSON.parse(localStorage.getItem('geumgandal.v1.run')); localStorage.setItem('geumgandal.v1.run', JSON.stringify({ ...r, n: r.n + 5 })); H.save({ at: 2 }); }); ok(await seen(c, '#lock') && await js(c, () => JSON.parse(localStorage.getItem('geumgandal.v1.run')).s.at) === 'lost', '소식을 못 들은 창도 적기 전에 알아차리고 멈춤'); await c2.close();
+  const { ctx: c3, p: e } = await open(); await put(e, HOME); await js(e, () => { Storage.prototype.setItem = () => { throw new DOMException('x', 'QuotaExceededError'); }; }); await e.click('#duty'); await wait(e); await js(e, () => H.save({ at: 'lost' })); await e.click('#back'); await wait(e); await e.click('#duty'); await wait(e); ok(await js(e, () => H.load()?.at) === 'lost', '저장이 막힌 창에서도 마을에 다녀온다고 판이 물러지지 않음'); await c3.close();
 });
 await part('예전 저장', async () => {
   const { ctx, p } = await open(); await put(p, HOME + `s.news=4;s.gold=33;s.gallery=[${G},{...${G},lv:12,at:2}];delete s.guards;delete s.eve;delete s.foe;delete s.play;delete s.rec;`);
