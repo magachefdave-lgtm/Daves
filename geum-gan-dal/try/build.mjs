@@ -14,6 +14,7 @@ const html = `<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <title>금 간 달 시험판 셋</title>
+<meta name="claude:search" content="금 간 달 게임의 새 놀이 방식을 고르기 위한 시험판 셋. 도깨비와 맞굽기, 도깨비 떼 막기, 와르르 항아리를 한 화면에서 골라 1~2분씩 해 볼 수 있다. 지금 게임과 저장은 따로다. 확률형 강화, 픽셀 그림, 휴대폰용.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14204a">
 <style>${skin}</style>
