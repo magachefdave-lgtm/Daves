@@ -8,7 +8,10 @@ const src = readFileSync(at('src/duel.js'), 'utf8');
 const R = new Function('Games', 'Engine', src + ';return Games.duel.rules')({}, Engine);
 const rng = seed => { let a = seed >>> 0; const f = () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; return f; };
 const roof = R.roof, vis = (s, lv) => Math.min(30, s.b + lv);
-const check = s => { assert.ok(s.me.lv >= 1 && s.me.lv <= roof(s) && s.foe.lv >= 1 && s.foe.lv <= roof(s), JSON.stringify([s.b, s.me.lv, s.foe.lv])); for (const o of [R.myOdds(s), R.foeOdds(s)]) assert.ok(Math.abs(o.up + o.two + o.three + o.stay + o.crack - 100) < 1e-9 && Object.values(o).every(v => v >= 0)); assert.equal(s.won.length, s.n); };
+// 규칙이 만들 수 있는 판은 모두 저장 검사(sound)를 지나 다시 열려야 한다
+const sound = new Function('b', 'host', 'roof', 'Engine', 'TOOLS', 'ARTS', 'GIFT', `const { GRADE } = Engine; ${src.match(/const sound = o => [^]*?catch { return false; } };/)[0]} return sound;`), GIFTS = Object.fromEntries([...src.match(/GIFT = {([^}]*)}/)[1].matchAll(/(\w+):/g)].map(m => [m[1], 1]));
+const opens = s => sound(s.b, { play: { cap: s.cap } }, R.roof, Engine, R.TOOLS, R.ARTS, GIFTS)(JSON.parse(JSON.stringify({ hope: 50, ...s }))); // hope(이길 확률)는 화면이 붙인다
+const check = s => { assert.ok(s.me.lv >= 1 && s.me.lv <= roof(s) && s.foe.lv >= 1 && s.foe.lv <= roof(s), JSON.stringify([s.b, s.me.lv, s.foe.lv])); for (const o of [R.myOdds(s), R.foeOdds(s)]) assert.ok(Math.abs(o.up + o.two + o.three + o.stay + o.crack - 100) < 1e-9 && Object.values(o).every(v => v >= 0)); assert.equal(s.won.length, s.n); assert.ok(opens(s), `다시 열리지 않는 판: ${JSON.stringify(s).slice(0, 900)}`); };
 // 손: stop(s) → 멈출까. tools: 도구를 쓰나. bank: 언제 챙기나(없으면 질 때까지)
 const play = (seed, b, hand, first = false, end = 30) => {
   const r = rng(seed), s = R.fresh(r, first, b, end); let turns = 0;

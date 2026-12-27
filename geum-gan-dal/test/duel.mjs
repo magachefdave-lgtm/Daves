@@ -32,7 +32,7 @@ await part('욕심내기', async () => {
   await open('s.book[24]=1'); for (const [lv, tag] of [[6, '+22'], [7, '+23']]) { // 23단계는 값이 네 자리 '만'이라 가장 길다
     await set(`s.phase='bake';s.me.lv=${lv};s.foe.out=1;s.turn=3`); await shot(`욕심-${tag}`);
     const r = await js(() => { const b = document.querySelector('[data-a=bake]'), q = b.getBoundingClientRect(), pad = parseFloat(getComputedStyle(b).paddingRight), e = b.querySelector('em').getBoundingClientRect(), small = b.querySelector('small'), range = document.createRange(); range.selectNodeContents(small); return { t: small.innerText, over: b.scrollWidth - b.clientWidth, em: q.right - pad - e.right, all: q.right - pad - range.getBoundingClientRect().right, left: range.getBoundingClientRect().left - q.left }; });
-    ok(/깨짐 \d+%/.test(r.t) && r.t.includes('팔면') && r.over <= 0 && r.em >= 0 && r.all >= 0 && r.left > 0, `320에서 ${tag} 욕심내기의 깨질 확률이 단추 안에 다 보임`, JSON.stringify(r));
+    ok(/깨짐 \d+%/.test(r.t) && /\+\d+면 .*냥부터/.test(r.t) && r.over <= 0 && r.em >= 0 && r.all >= 0 && r.left > 0, `320에서 ${tag} 욕심내기의 깨질 확률이 단추 안에 다 보임`, JSON.stringify(r));
   }
   await set("s.phase='bake';s.foe.out=0;s.me.lv=s.cap-s.b;s.turn=4"); ok(/\+24까지[^]*가마/.test(await p.locator('[data-a=bake]').innerText()) && await p.locator('[data-a=bake]').isDisabled(), '끝에 닿으면 더 높이는 가마에서라고 알림', await foot());
 });
@@ -52,7 +52,11 @@ await part('들어서며 두 번', async () => { // 마을 단추를 두 번 누
 });
 await part('이긴 뒤의 단추', async () => {
   await open('', "s.phase='bake';s.me.lv=6;s.foe.out=1;s.turn=3;s.n=1;s.won=[[4,2,0,0]]"); const r = await js(() => { const [a, b] = ['stop', 'bake'].map(k => document.querySelector(`[data-a=${k}]`)), [x, y] = [a, b].map(e => e.getBoundingClientRect()); return { big: a.className.includes('main') && !b.className.includes('main'), right: x.left > y.right - 1, wide: x.width >= y.width, t: a.innerText }; }); ok(r.big && r.right && r.t.includes('작품 받기'), '도깨비가 깨지면 굽던 자리의 큰 통나무는 작품 받기', JSON.stringify(r));
-  await set("s.foe.out=0;s.foe.lv=3"); ok(await js(() => document.querySelector('[data-a=bake]').className.includes('main') && !document.querySelector('.won')), '다음 도깨비 앞에서는 굽기가 다시 큰 통나무');
+  for (const gap of [400, 800, 1300]) { // 연타한 손: 작품 받기 다음 화면의 같은 자리는 챙기기라, 딴 작품이 걸리지 않는다
+    await open('', "s.phase='bake';s.me.lv=6;s.foe.out=1;s.turn=3;s.n=1;s.won=[[4,2,0,0]]"); await wait(400); const at = await js(() => { const r = document.querySelector('[data-a=stop]').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }), seen = []; for (let t = 0; t < 3600 && !seen.includes('over'); t += gap) { await p.touchscreen.tap(...at); await wait(gap); seen.push(await js(() => window.__try?.state.phase || 'over')); }
+    ok(!seen.includes('pick') && seen.includes('over') && await js(() => __try.state.won.length === 2 && !!__try.state.end.cash), `이긴 뒤 ${gap / 1000}초 박자로 계속 눌러도 다음 도깨비로 끌려가지 않고 작품을 챙김`, seen.join(' '));
+  }
+  await open('', "s.phase='bake';s.me.lv=6;s.foe.out=1;s.turn=3;s.n=1;s.won=[[4,2,0,0]]"); await set("s.foe.out=0;s.foe.lv=3"); ok(await js(() => document.querySelector('[data-a=bake]').className.includes('main') && !document.querySelector('.won')), '다음 도깨비 앞에서는 굽기가 다시 큰 통나무');
 });
 await part('도구', async () => {
   await open('', "s.turn=1;s.tools=['swap','powder'];s.foe.lv=s.me.lv"); ok(await p.locator('[data-t="0"]').isDisabled() && (await foot()).includes('단계가 같아요'), '단계가 같으면 바꿔치기를 못 씀', await foot());

@@ -25,6 +25,6 @@
 .duelchip b{font-size:14px}.duelchip{padding:0 8px}
 .duel .dead .acts,.duel .dead .tools{filter:saturate(.35) brightness(.6)}
 @media(max-width:379px){.duel h2{font-size:20px}}
-.duel .bake i{font-style:normal}@media(max-width:359px){.duel .won .bake{flex-grow:1.1}.duel .btn.on{padding-inline:4px}.duel .main.on{padding-left:calc(var(--px)*3)}.duel .stop{flex-grow:.87}.duel .bake i{display:none}}
+.duel .bake i{font-style:normal}@media(max-width:359px){.duel .won .bake{flex-grow:1.1}.duel .btn.on{padding-inline:4px}.duel .main.on{padding-left:calc(var(--px)*3)}.duel .stop{flex-grow:.87}}
 /* 눕힌 화면: 무대는 왼쪽, 단추는 오른쪽(duel.js의 flat과 같은 조건) */
 @media(max-height:420px) and (min-width:560px){.duel .foot{left:auto;width:46%;max-width:420px}.duel h2{font-size:20px}.duel .bet>*{min-height:74px;padding-block:2px 6px}}
