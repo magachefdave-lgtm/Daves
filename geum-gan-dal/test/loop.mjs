@@ -34,7 +34,7 @@ const want = (lv, top) => EAGER * ([.55, .5, .35, .25, .15, .08][top - lv] ?? .0
 // 지키기는 지킴이 힘의 합(작품 단계로 잰 것)과 떼의 세기로 어림한다. 보통 손으로 밤 수천 판을 돌려 맞춘 곡선이다(test/nights.mjs의 손과 규칙). NIGHT=하는 시간 가운데 하룻밤에 쓰는 몫(가정). 0이면 하룻밤이 없던 판처럼 잰다.
 const NIGHT = +(process.env.NIGHT ?? .5), DUELS = JSON.parse(readFileSync(new URL('./duels.json', import.meta.url), 'utf8'));
 export const force = (s, b) => Math.log(s.guards.reduce((a, g) => a + 2.3 ** g[0] * (1 + .15 * g[2]), 70 * 2.3 ** b)) / Math.log(2.3); // 70: 빈손이어도 밤에 구워서 바닥보다 다섯 단계 위의 힘만큼 버틴다
-export const holds = (s, b, foe, goal) => 1 / (1 + Math.exp(-2.2 * (force(s, b) - b - Math.max(-1, Math.min(6, foe - b)) - 1.5 - .6 * goal)));
+export const holds = (s, b, foe, goal) => 1 / (1 + Math.exp(-3.2 * (force(s, b) - b - Math.max(-1, Math.min(6, foe - b)) - 3.2 - .5 * goal)));
 const date = d => new Date(Date.UTC(2027, 0, 1 + d)).toISOString().slice(0, 10);
 
 // 한 사람이 days일 동안 매일 한다. 그만두는 것은 뒤에서 따로 셈한다. 돌려주는 log의 하루에는 번 돈과 광고, 새로 본 작품, 잃은 것, 닿은 단계가 들어 있다.

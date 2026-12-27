@@ -2,7 +2,7 @@
 Games.guard = (() => {
   // 규칙. 화면 없이도 돌아간다(모의에 쓴다). 자리 한 칸 = 1, 마당은 x 0~4, y 0~2
   const Rules = (() => {
-    const T = { price: 20, rise: 1, dear: 1.3, start: 120, heat: 60, heatUp: 1.6, grow: 2.3, hp: 305, pow: 1.4, hpUp: 1.55, coin: 90, coinUp: 20, lives: 10, gap: 17, long: 1.6, back: 2.5, from: [1, 2, 2, 2, 3], mini: .45, grade: .15, same: [103, 60], diff: [68, 35], dare: [2.5, 3], bolt: [3.6, .9], cheer: .5, shout: [9, 1.3], head: [0, 1.5, 1.25], spot: [6, 3, 4] };
+    const T = { price: 20, rise: 1, dear: 1.3, start: 120, heat: 60, heatUp: 1.6, grow: 2.3, hp: 305, pow: 1.4, hpUp: 1.55, coin: 90, coinUp: 20, lives: 10, gap: 17, long: 1.6, back: 2.5, from: [1, 2, 2, 2, 3], mini: .45, grade: .15, same: [103, 60], diff: [68, 35], dare: [2.5, 3], bolt: [3.6, .9], cheer: .5, shout: [9, 1.3], head: [0, 1.5, 1.25], spot: [6, 3, 4], mend: [.2, .6] };
     const COLS = 5, ROWS = 3, SIZE = COLS * ROWS, LANE = [[-.86, -1.1], [-.86, 2.9], [4.86, 2.9], [4.86, -.5]];
     const SEG = LANE.slice(1).map((b, i) => Math.abs(b[0] - LANE[i][0]) + Math.abs(b[1] - LANE[i][1])), LEN = SEG.reduce((a, b) => a + b);
     const at = (d, o = 0) => { let i = 0; while (i < 2 && d > SEG[i]) d -= SEG[i++]; const [x, y] = LANE[i]; return i === 0 ? [x + o, y + d] : i === 1 ? [x + d, y - o] : [x - o, y - d]; };
@@ -69,7 +69,7 @@ Games.guard = (() => {
     const choose = (s, i, out) => { const k = s.pick?.[i]; if (!k) return null; s.pick = null; s.perk[k] = has(s, k) + 1; if (k === 'life') s.lives += 4; if (k === 'gift') { for (let n = 0; n < 3; n++) { const r = fire(s, true); r.u ? out?.push(r) : s.coin += 40; } } return k; };
     const held = s => Math.min(s.wave, ...s.foes.map(f => f.w - 1), ...s.queue.map(q => q.w - 1)); // 막아 낸 떼: 도깨비가 모두 없어진 떼까지만 센다
     const stay = s => { if (s.won === 1) { s.won = 2; s.next = 4; } }; // 지켜 낸 뒤 더 버티기
-    const mend = s => { if (!s.over || s.mended) return false; s.over = false; s.mended = true; s.lives = 5; s.shots = []; if (s.bet) s.bet.n++; for (const f of s.foes) if (f.k === 5) { f.d = 0; f.h *= .6; } s.foes = s.foes.filter(f => f.k === 5); s.next = Math.max(s.next, 4); return true; };
+    const mend = s => { if (!s.over || s.mended) return false; s.over = false; s.mended = true; s.lives = 5; s.shots = []; if (s.bet) s.bet.n++; for (const f of s.foes) { f.d *= T.mend[0]; f.h *= T.mend[1]; f.im = f.st = 0; } s.next = Math.max(s.next, 4); return true; }; // 남은 도깨비는 사라지지 않고 길 들머리로 밀려난다. 지우면 막은 떼로 세어져 진 밤이 거저 이긴 밤이 된다
     const near = (i, j) => i !== j && Math.abs(i % COLS - j % COLS) < 2 && Math.abs((i / COLS | 0) - (j / COLS | 0)) < 2;
     const cheer = (s, i) => 1 + s.cells.reduce((a, u, j) => a + (u?.g && u.b === 1 && near(i, j) ? T.cheer : 0), 0);
     const prime = (s, i, u = s.cells[i]) => !!u && s.spot?.b === u.b && s.spot.at.includes(i); // 명당에 제 갈래가 섰나
@@ -101,7 +101,8 @@ Games.guard = (() => {
       }
       if (spent) s.shots = s.shots.filter(q => !q.end); s.foes = s.foes.filter(f => !f.dead);
       if (s.bet && !s.queue.some(q => q.bet) && !s.foes.some(f => f.bet)) { const won = !s.bet.n; s.bet = null; s.dared = s.wave; if (won) s.owe++; say('bet', won); }
-      if (s.owe && !s.pick) { s.owe--; const bag = PERKS.slice(); s.pick = [0, 0, 0].map(() => bag.splice(roll(s) * bag.length | 0, 1)[0]); say('pick'); }
+      if (s.owe && !s.pick && !(last && !s.queue.length && !s.foes.length)) { // 마지막 떼를 다 막았으면 재주보다 '지켰다'가 먼저다. 더 버티면 그때 고른다
+        s.owe--; const bag = PERKS.slice(); s.pick = [0, 0, 0].map(() => bag.splice(roll(s) * bag.length | 0, 1)[0]); say('pick'); }
     };
     return { held, stay, mine, rank, T, COLS, ROWS, SIZE, LANE, LEN, ARM, KIND, PERKS, at, fresh, step, fire, merge, fits, pair, swap, sell, stoke, canDare, dare, need, prime, trio, forge, near, choose, mend, chance, odds, price, heatPrice, worth, free, has, power, might, order };
   })();
