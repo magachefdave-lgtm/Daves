@@ -880,3 +880,14 @@ test('밤이 없던 때의 저장: 전시한 작품이 높은 것부터 첫 지�
   const bad = E.load({ ...plain(eve()), guards: [[99, 0, 0, 0], 'x', [5, 77, 99, 99], null, [6, 0, 0, 0], [4, 0, 0, 0]], eve: 'x', foe: -3, play: { k: 'guard', id: 1, seed: 2, b: 3, n: 1 }, rec: { wins: 'x' } });
   assert.deepEqual(bad.guards, [[6, 0, 0, 0], [5, 0, 0, 0]]); assert.equal(bad.eve, 0); assert.equal(bad.foe, 0); assert.equal(bad.play, null); assert.equal(bad.rec.wins, 0);
 });
+test('오늘 한 일: 처음 본 작품, 지킨 밤, 내 가마에서 구워 올린 가장 높은 단계를 날마다 새로 센다', () => {
+  const D = { day: '2026-1-1', today: '2026-01-01' }, find = (s, type) => { for (let i = 1; ; i++) { const r = E.act({ ...s, rng: i }, 'fire', D); if (r?.ev.type === type) return r; } };
+  let s = { ...E.create(3), coins: 1e9 }, r = find(s, 'up'); assert.deepEqual([r.state.tally.found, r.state.tally.top, r.state.tally.kept], [1, 1, 0]); r = find(r.state, 'up'); assert.deepEqual([r.state.tally.found, r.state.tally.top], [2, 2]);
+  assert.deepEqual(E.load(JSON.stringify(r.state)).tally, r.state.tally, '다시 열어도 같다'); const next = E.act(r.state, 'fire', { ...D, day: '2026-1-2' }).state.tally; assert.ok(next.found < 2 && next.d === '2026-1-2', '날이 바뀌면 새로 센다');
+  const e = E.act(r.state, 'enter', D).state; let t = e; for (let i = 0; i < 12; i++) t = E.act(t, t.daily.pot.broken ? 'sweep' : 'fire', D)?.state || t; assert.equal(t.tally.top, 2, '오늘의 가마에서 구운 단계는 내 가마의 최고가 아니다');
+  const n = eve(), g = E.act({ ...n, eve: 1 }, 'begin', { k: 'guard' }).state, w = E.act(g, 'guard', { id: g.play.id, waves: g.play.goal, ...D }).state, l = E.act(g, 'guard', { id: g.play.id, waves: 0, ...D }).state; assert.equal(w.tally.kept, 1); assert.equal(l.tally.kept, 0);
+  for (const raw of Object.values(OLD)) { const o = E.load(raw); assert.ok([o.tally.found, o.tally.kept, o.tally.top].every(x => x === 0), '예전 저장은 0부터'); }
+  // 하루 한도는 한도를 쓰는 행동에서만 새로 열린다. 기기 날짜를 옮겨 굽기만 하고 돌아와도 다시 열리지 않는다
+  for (const other of ['2026-1-2', '2025-12-31']) { const full = { d: D.day, ads: 2, won: 30000, draw: 1, fix: 1, show: 3 }, back = ['fire', 'cover'].reduce((s, a) => E.act(s, a, { ...D, day: other })?.state || s, { ...s, gold: 9, day: full }); assert.deepEqual(back.day, full); assert.equal(E.act(back, 'buy', { ...D, id: 'g5' }), null); }
+  assert.deepEqual(E.load({ ...plain(s), tally: { d: D.day, found: 1e300, kept: -2, top: 2.5 } }).tally, { d: D.day, found: 0, kept: 0, top: 0 }, '이상한 값은 0으로');
+});

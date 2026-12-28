@@ -216,7 +216,7 @@ dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:8px 16px}dt{white-sp
 :root.town .chip{display:none!important}:root.town header{pointer-events:none}:root.town #menu{pointer-events:auto}#visit{padding:0 9px}#visit .dot{position:absolute;right:1px;top:1px;margin:0}#visit .ic{width:calc(var(--px)*20);height:calc(var(--px)*20)}
 #town{position:absolute;z-index:1;inset:0;display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr);gap:8px;padding:env(safe-area-inset-top) max(14px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 12px) max(14px,env(safe-area-inset-left));background:#171a3d;user-select:none;-webkit-user-select:none}
 #land{position:absolute;left:0;top:0;image-rendering:pixelated}#foot{position:relative;grid-row:2;width:100%;max-width:520px;justify-self:center;display:grid;gap:8px}
-#sign{position:absolute;left:max(16px,env(safe-area-inset-left));top:calc(env(safe-area-inset-top) + 9px);text-shadow:0 2px var(--ink),2px 0 var(--ink),2px 2px var(--ink),-2px 0 var(--ink),0 -2px var(--ink);pointer-events:none}#sign h2{margin:0;font-size:24px;line-height:1.25;color:#fff}#sign span{font:700 12px/1.3 var(--display);color:var(--gold)}#town:not([data-kind=home]) :is(#sign,#day),#town[data-kind=near] #posts{display:none}#day:not(.on){--s:var(--dusk)}
+#sign{position:absolute;left:max(16px,env(safe-area-inset-left));top:calc(env(safe-area-inset-top) + 9px);text-shadow:0 2px var(--ink),2px 0 var(--ink),2px 2px var(--ink),-2px 0 var(--ink),0 -2px var(--ink);pointer-events:none}#sign h2{margin:0;font-size:24px;line-height:1.25;color:#fff}#sign span{display:block;font:700 12px/1.3 var(--display);color:var(--gold)}#sign #did{color:#fff}#count i{font-style:normal;color:#fff}@media (max-height:639px),(max-width:340px){#sign #did,#count i{display:none}}#town:not([data-kind=home]) :is(#sign,#day),#town[data-kind=near] #posts{display:none}#day:not(.on){--s:var(--dusk)}
 #tags{position:absolute;inset:0;pointer-events:none}#tags button{position:absolute;pointer-events:auto;translate:-50% 0;min-height:0;padding:3px 6px 4px;font:700 12px/1.2 var(--display);white-space:nowrap;background:#241c44;color:#c3c9ee;box-shadow:var(--bev),0 0 0 2px #120c24}#tags button::after{content:"";position:absolute;inset:-52px -26px -8px}#tags .now{background:#d8303f;color:#fff}#tags .on{background:var(--gold);color:var(--ink)}#tags .sel{outline:2px solid #fff;outline-offset:3px}
 #plot{padding:6px 12px 12px;display:grid;gap:5px}#plot h3{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;font-size:24px;line-height:1.25;color:#fff}#plot h3 small{font:700 12px/1 var(--display);padding:4px 6px;background:#d8303f;color:#fff}#plot h3 .on{background:var(--gold);color:var(--ink)}#plot h3 .no{background:#4d4a78}#plot h3 .seat{background:#574d74;box-shadow:inset 0 2px #b3abc9}#plot h3.big{color:var(--gold)}#plot p{margin:0;min-height:2.7em;line-height:1.35;text-wrap:pretty}#plot p b{font:inherit;color:var(--gold)}
 #parts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}#parts .fr{--s:var(--dark);height:calc(var(--px)*32 + 26px);padding:2px 0 8px;display:grid;grid-template-rows:minmax(0,1fr) auto;place-items:center;font:700 12px/1.2 var(--display);color:#b9c6ee}#parts .ok{--s:var(--blue);color:#fff}#parts .now{--s:var(--paper);--c:var(--paperC);--w:var(--paperW);color:var(--ink)}#parts .now .big{color:#ae2334}#parts .new{--s:var(--gold9);color:var(--ink)}#parts .new .mi{animation:drop .46s steps(1)}@keyframes drop{0%{transform:translateY(-14px);filter:brightness(0) invert(1)}25%{transform:translateY(-6px);filter:brightness(2.2)}45%{transform:none;filter:brightness(1.6)}62%{transform:translateY(-5px);filter:none}80%{transform:translateY(-2px)}}.mi{width:calc(var(--px)*32);height:calc(var(--px)*32);image-rendering:pixelated}
@@ -344,6 +344,7 @@ i.pic{font:700 15px/30px var(--display);text-align:center;color:var(--c);border-
 @media(max-height:480px){#modal:has(.leg,.perk){width:min(620px,calc(100% - 24px));max-height:96dvh;padding:10px 16px}#modal:has(.leg) h2{margin:0}#modal:has(.leg) button{margin-top:5px}#modal:has(.scene){width:min(600px,calc(100% - 24px));max-height:96dvh;padding:8px 16px}#modal:has(.scene) h2{margin:0;font-size:19px}#modal .scene{width:94px;height:45px;margin-bottom:2px}#modal .why{margin-top:4px;padding:4px 10px}#modal:has(.scene) button{margin-top:4px}} /* 눕힌 화면에서도 두 단추가 보이게 */
 /* 눕힌 화면: 조작 칸이 오른쪽에 서고 마당이 높이를 다 쓴다 */
 @media(orientation:landscape) and (max-height:600px){.guard .foot{inset:0 0 0 auto;width:calc(324px + max(8px,env(safe-area-inset-right)));display:flex;flex-direction:column;justify-content:flex-end;padding-top:calc(env(safe-area-inset-top) + 56px);border-top:0;border-left:3px solid #140e1f;box-shadow:inset 3px 0 #46345c}.guard .line,.guard .keys{width:100%}.guard .line{height:auto;flex-wrap:wrap}.guard .coin{width:100%;justify-content:center}.guard .odds{height:40px;line-height:40px}.guard .keys button{min-height:120px}.guard .tip{bottom:auto;top:calc(env(safe-area-inset-top) + 60px)}}
+@media(orientation:landscape) and (max-height:360px){.guard .tip{--l:max(8px,528px - 100vw);top:calc(env(safe-area-inset-top) + 8px);left:var(--l);transform:none;max-width:calc(100% - 76px - var(--l));padding:3px 10px;line-height:1.2}.guard .tip br{display:none}} /* 아주 낮은 화면에서는 장작 수를 가리지 않게 빠르기 단추와 소리 단추 사이로 올린다 */
 </style>
 </head>
 <body>
@@ -383,7 +384,7 @@ i.pic{font:700 15px/30px var(--display);text-align:center;color:var(--c);border-
   </section>
   <section id="town" aria-label="마을" hidden>
     <canvas id="land" aria-hidden="true"></canvas><div id="tags"></div>
-    <div id="sign"><h2>달항아리 마을</h2><span id="count"></span></div>
+    <div id="sign"><h2>달항아리 마을</h2><span id="count"></span><span id="did"></span></div>
     <div id="view"></div>
     <button id="posts" type="button"></button>
     <div id="foot"><div id="plot" class="fr" role="status"></div><button class="main" id="duty" type="button"></button><div id="duo"><button class="btn" id="walk" type="button"></button><button class="btn" id="day" type="button" hidden></button></div></div>
@@ -552,10 +553,11 @@ const Engine = (() => {
   const newPot = (lv = 0, form = 0, skin = 0) => ({ lv, form, skin, grade: 0, base: lv, broken: false, seams: [], crack: 0 });
   const newRec = () => ({ duels: 0, wins: 0, nights: 0, kept: 0, wave: 0 }); // 맞굽기 판 수와 최고 연승, 치른 밤과 지켜 낸 밤의 수, 한 밤에 가장 많이 막은 떼
   const newDate = d => ({ d, ads: 0, won: 0, draw: 0, fix: 0, show: 0 }); // 하루에 한 일: 광고, 결제, 비법 다시 뽑기, 광고로 붙이기, 전시
+  const newTally = d => ({ d, found: 0, kept: 0, top: 0 }); // 마을에 보일 오늘 한 일: 처음 본 작품, 지킨 밤, 내 가마에서 구워 올린 가장 높은 단계. 굽기만 해도 날이 바뀌므로 하루 한도(day)와 따로 둔다
   const create = seed => ({
     v: 1, rev: 0, coins: START.coins, gold: START.gold, rng: seed >>> 0,
     pot: newPot(), feel: LV.map(() => 0), cover: false, run: newRun(),
-    gallery: [], book: LV.map(() => 0), bag: LV.map(() => 0), skins: Array(LV.length * 9).fill(0), marks: Array(LV.length * 9).fill(0), at: false, daily: null, past: null, paid: '', medals: [0, 0, 0], did: [], days: 0, dayBest: 0, nick: null, day: newDate(''), bought: {}, total: { won: 0, ads: 0, ms: 0, fires: 0, breaks: 0, fixes: 0 },
+    gallery: [], book: LV.map(() => 0), bag: LV.map(() => 0), skins: Array(LV.length * 9).fill(0), marks: Array(LV.length * 9).fill(0), at: false, daily: null, past: null, paid: '', medals: [0, 0, 0], did: [], days: 0, dayBest: 0, nick: null, day: newDate(''), tally: newTally(''), bought: {}, total: { won: 0, ads: 0, ms: 0, fires: 0, breaks: 0, fixes: 0 },
     boon: 0, offer: [], show: 0, served: 0, town: [], deal: (seed ^ 0x5BD1E995) >>> 0, shards: 0, night: null, aired: '', news: NEWS, told: false, threads: 1, thread: 0, rows: 0, want: 0,
     guards: [], eve: 0, foe: 0, play: null, rec: newRec(), ember: 0, flame: 0, lost: 0,
   });
@@ -571,6 +573,7 @@ const Engine = (() => {
 
   const seen = (s, lv, form) => !!(s.book[lv] >> form & 1);
   const found = (s, kind) => LV.reduce((a, _, lv) => a + [0, 3, 6].filter(v => lv && seen(s, lv, v + kind)).length, 0);
+  const finds = s => found(s, 0) + found(s, 1) + found(s, 2);
   const perk = (s, kind) => { const n = found(s, kind); return PERK_AT.filter(x => n >= x).length * PERK[kind]; };
   const top = s => s.book.reduce((a, b, i) => b ? i : a, 0); // 구워 본 가장 높은 단계
   // 무엇이 나올지 뽑는다. 못 본 것이 남아 있으면 못 본 것만(book), 다 본 뒤에는 아홉 가지가 한 바퀴 다 돌기 전에는 같은 것이 나오지 않고(bag), 바로 앞 작품과 다른 종류가 먼저 나온다(생그릇은 종류로 치지 않는다). 오늘의 가마는 모두에게 같도록 그날의 비율로만 뽑는다.
@@ -866,6 +869,7 @@ const Engine = (() => {
     }
     const more = [0, 1, 2].findIndex(k => perk(s, k) > had[k]); if (more >= 0) ev.perk = more;
     for (let k = ROW_FROM; k <= MAX; k++) if (s.book[k] === 511 && !(s.rows >> k & 1)) { s.rows |= 1 << k; s.gold += ROW; ev.rows = (ev.rows || 0) + 1; }
+    if (arg.day) { if (s.tally.d !== arg.day) s.tally = newTally(arg.day); s.tally.found += finds(s) - finds(state); s.tally.kept += s.rec.kept - state.rec.kept; if (!event && ev.type === 'up') s.tally.top = Math.max(s.tally.top, lv); }
     s.rev++;
     return { state: s, ev };
   };
@@ -928,7 +932,7 @@ const Engine = (() => {
         aired: date(s.aired), news: !s.rev ? NEWS : int(s.news, NEWS), told: s.told === true, served: int(s.served, 1e9), shards: int(s.shards, 1e9), threads: int(s.threads, 63) | 1, rows: int(s.rows, 2147483647), want: int(s.want, MAX), deal: num(s.deal) ? s.deal >>> 0 : (s.rng ^ 0x5BD1E995) >>> 0, night: date(s.night?.d) && num(s.night.at) ? { d: String(s.night.d), at: s.night.at } : null,
         paid: date(s.paid), medals: f.medals.map((_, i) => num(s.medals?.[i]) ? s.medals[i] : 0), at: s.at === true && !!daily && !daily.done, marks: f.marks.map((_, i) => grade(s.marks?.[i])),
         did: [...new Set([...(Array.isArray(s.did) ? s.did : []), old?.d, daily?.d])].filter(date).slice(-60), days: num(s.days) ? s.days : 0, dayBest: num(s.dayBest) ? s.dayBest : 0, nick: Array.isArray(s.nick) && s.nick.length === 3 ? s.nick.map(x => x >>> 0) : null, cover: s.cover === true && L.cover > 0 && s.gold >= L.cover, bought: { ...s.bought },
-        feel: f.feel.map((_, i) => num(s.feel?.[i]) ? s.feel[i] : 0), run: nums(f.run, s.run), day: { ...nums(f.day, s.day), d: String(s.day?.d ?? '') },
+        feel: f.feel.map((_, i) => num(s.feel?.[i]) ? s.feel[i] : 0), run: nums(f.run, s.run), day: { ...nums(f.day, s.day), d: String(s.day?.d ?? '') }, tally: { d: String(s.tally?.d ?? ''), found: int(s.tally?.found, LV.length * 9), kept: int(s.tally?.kept, 999), top: int(s.tally?.top, MAX) },
       };
       // 밤이 없던 때의 저장: 전시한 작품이 첫 지킴이가 되고, 모자라면 집에 놓인 작품이 선다. 첫 밤은 그 지킴이들에 걸맞은 떼로 시작한다.
       const line = a => a.sort((x, y) => tall(y) - tall(x)), old1 = !Array.isArray(s.guards), pl = s.play;
@@ -2042,8 +2046,8 @@ Games.guard = (() => {
       const u = c => c === null || Number.isInteger(c.lv) && c.lv > 0 && c.lv < 31 && [0, 1, 2].includes(c.b) && Number.isInteger(c.f) && c.f >= 0 && c.f < 9 && c.f % 3 === c.b && num(c.cd) && num(c.id) && (!c.g || c.g === 1 && num(c.tc)) && (c.who === undefined || !!s.crew[c.who] && num(c.gr) && num(c.sk)), foe = f => num(f.id) && KIND(f.k) && [f.w, f.h, f.m, f.c, f.d, f.o, f.v, f.st, f.im, f.pu].every(num) && f.d >= -5 && f.d <= Rules.LEN, KIND = n => Number.isInteger(n) && n >= 0 && n < 7;
       return s && s.v === 4 && s.b === LOW && s.cap === 30 - LOW && s.goal === GOAL && [s.foe, s.from].every(num) && [0, 1, 2].includes(s.won) && s.tally.length === s.crew.length && s.tally.every(num) && s.crew.every(g => g.length === 4 && nameOf(g[0], g[1]) && GRADE[g[2]] && num(g[3])) && [s.spot, s.plan.spot].every(q => q === null || [0, 1, 2].includes(q.b) && q.at.every(num)) && ['seed', 't', 'coin', 'lives', 'fired', 'heat', 'wave', 'next', 'kills', 'top', 'id', 'forged', 'broke', 'dared', 'owe'].every(q => num(s[q]) && s[q] >= -100) && s.heat >= 1 && s.heat <= s.cap && Number.isInteger(s.heat) && s.cells.length === SIZE && s.cells.every(u) && s.foes.length < 400 && s.foes.every(foe) && s.queue.length < 400 && s.queue.every(q => num(q.w) && num(q.at) && KIND(q.k) && num(q.h) && num(q.c)) && Number.isInteger(s.wave) && s.wave >= 0 && s.plan.w === s.wave + 1 && s.plan.kinds.length > 0 && s.plan.kinds.every(n => [0, 1, 2, 3].includes(n)) && s.leaks.length === 7 && s.leaks.every(num) && (s.bet === null || num(s.bet.n)) && s.perk && Object.entries(s.perk).every(([a, n]) => PERK[a] && num(n)) && (s.pick === null || s.pick.length === 3 && s.pick.every(a => PERK[a])); } catch { return false; } };
     const keep = () => { if (S && !dead) host.save({ ...S, shots: [] }); };
-    const seen = k.load(k.id + '.tips') || {}, TIPS = { fire: '굽기를 눌러 항아리를 지키세요', back: '지킴이가 앞장섭니다. 깨져도 아침이면 돌아와요', move: '작품은 끌어 옮기고, 눌러서 볼 수 있어요', get goal() { return next(); }, get spot() { return shineSay(); } }; let tipOn = '', tipAt = 0, told = {};
-    const hint = t => { if (tipOn === t && t !== 'goal' || t && (seen[t] || told[t])) return; const say = TIPS[t] || ''; if (tipOn !== t || tip.was !== say) tipAt = clock; tipOn = t; tip.hidden = !t; put(tip, say); }, note = t => { tipOn = 'note'; tipAt = clock; tip.hidden = false; put(tip, t); }, learned = t => { if (!seen[t]) { seen[t] = 1; k.save(k.id + '.tips', seen); } if (tipOn === t) hint(''); };
+    const seen = k.load(k.id + '.tips') || {}, TIPS = { get fire() { return seen.fire ? '굽기를 누르면 떼가 몰려옵니다' : '굽기를 눌러 항아리를 지키세요'; }, back: '지킴이가 앞장섭니다. 깨져도 아침이면 돌아와요', move: '작품은 끌어 옮기고, 눌러서 볼 수 있어요', get goal() { return next(); }, get spot() { return shineSay(); } }; let tipOn = '', tipAt = 0, told = {};
+    const hint = t => { if (tipOn === t && t !== 'goal' || t && t !== 'fire' && (seen[t] || told[t])) return; const say = TIPS[t] || ''; if (tipOn !== t || tip.was !== say) tipAt = clock; tipOn = t; tip.hidden = !t; put(tip, say); }, note = t => { tipOn = 'note'; tipAt = clock; tip.hidden = false; put(tip, t); }, learned = t => { if (!seen[t]) { seen[t] = 1; k.save(k.id + '.tips', seen); } if (tipOn === t) hint(''); };
 
     // ── 그림 준비 ──
     const gob = new Image(); let gobOn = false; if (GOB) { gob.onload = () => { gobOn = true; kinds.clear(); }; gob.src = GOB.src; }
@@ -2181,7 +2185,7 @@ Games.guard = (() => {
     const prized = p => goal?.n > 1 && goal.at.some(i => i === p.a || i === p.b), risky = p => p && (!Rules.chance(S, S.cells[p.a], S.cells[p.b]).same || prized(p)), shaky = (a, b) => risky({ a, b }) || mixPow(a, b)[1] < mixPow(a, b)[0]; // 전설감이거나, 잘 깨지거나, 힘이 줄면 마음 놓고 합칠 짝이 아니다
     const lone = () => { let t = '같은 숫자가<br>없어요'; for (let a = 0; a < SIZE; a++) for (let b = 0; b < a; b++) if (Rules.fits(S, a, b)) { if (guard(S.cells[a]) && guard(S.cells[b])) return '지킴이끼리는<br>끌어서 합쳐요'; t = '전설은 둘을<br>눌러서 합쳐요'; } return t; }; // [합치기]가 고르지 않는 짝(지킴이끼리, 전설)이 서 있을 때
     const mix = () => { go(); if (S.pick || S.over || S.end || S.won === 1) return; const p = Rules.pair(S); if (!p) return nope(lone().replace('<br>', ' ')); if (risky(p) && clock - duoAt < .45) return; mixed(Rules.merge(S, p.a, p.b)); }; // 연타하는 사이 단추의 짝이 잘 깨지거나 전설감인 것으로 바뀌었으면, 바뀐 것을 볼 틈을 준다
-    const legend = async () => { go(); if (S.pick || S.over || S.end || S.won === 1) return; const t = Rules.trio(S); if (t?.n !== 3) { S.cells.forEach((u, i) => { if (u && !u.g && t && t.at[u.b] < 0) V.pop[i] = .3; }); return note(`바닥 색이 초록, 주황, 보라인 셋이<br>${Rules.need(S) > 1 ? `+${vis(Rules.need(S))} 이상 ` : ''}같은 숫자로 모이면 전설을 빚어요`); }
+    const legend = async () => { go(); if (S.pick || S.over || S.end || S.won === 1) return; const t = Rules.trio(S); if (t?.n !== 3) { S.cells.forEach((u, i) => { if (u && !u.g && t && t.at[u.b] < 0) V.pop[i] = .3; }); return note(`바닥 색이 초록, 주황, 보라인 셋이 <br>${Rules.need(S) > 1 ? `+${vis(Rules.need(S))} 이상 ` : ''}같은 숫자로 모이면 전설을 빚어요`); }
       sel = aim = -1; drag = null; talking = true; const s = S, us = t.at.map(i => S.cells[i]), lv = Math.min(S.cap, t.lv + 3 + Rules.has(S, 'myth')), sum = Math.round(us.reduce((a, u) => a + Rules.might(S, u), 0)), n = await open('어떤 전설을 빚을까요?', `<p class="trio">${us.map(u => pic(see(u), u.f)).join('')}<b>+${vis(t.lv)} 셋으로 <span style="color:var(--gold)">+${vis(lv)}</span> 하나</b></p>${us.some(guard) ? '<p><small>지킴이가 전설이 됩니다. 아침이면 제 모습으로 돌아와요</small></p>' : ''}`, [...LEG.map((l, b) => [`${pic(...l.art)}<b>${nameOf(...l.art)}</b>`, `셋의 힘 ${big(sum)}, 빚으면 ${big(Math.round(Rules.might(S, { b, lv })))}. ${l.how}`, `btn leg f${b}`]), ['조금 더 모을래요', '', 'btn quiet']]); talking = false; if (dead || s !== S) return; if (n > 2) return draw_();
       const r = Rules.forge(S, n); if (!r) return; learned('goal'); V.hide[r.i] = 9; r.from.forEach(([i, u], j) => V.fly.push({ x0: cellX(i), y0: cellY(i), x1: cellX(r.i), y1: cellY(r.i), t: 0, life: .32, art: artOf(u), done: j ? () => {} : () => { V.hide[r.i] = 0; V.pop[r.i] = .4; fx.ring(cellX(r.i), cellY(r.i), 110, '#f9c22b'); fx.burst(cellX(r.i), cellY(r.i), { n: 90, colors: [...FCOL, '#f9c22b', '#fff'], speed: 200, life: 1.1, size: 4 }); if (S.cells[r.i]?.id === r.u.id) reveal(r.u, 3, '전설!', LEG[r.u.b].sub); V.slow = .5; } })); snd.tone(200, 0, .32, .12, 'triangle', 900); keep(); draw_(); };
     const cold = () => !S.fired || S.wave < 2 && !S.from, stoke = () => { go(); if (S.pick || S.over || S.end || S.won === 1) return; if (Rules.stoke(S)) { V.puff = .6; V.hot = 1.2; fx.flash('#fb7d2a', .35); fx.shake(3); fx.burst(kx(), ky() - 30, { n: 50, colors: ['#fb7d2a', '#f9c22b', '#fbff86', '#e83b3b'], speed: 130, up: 60, life: .9, size: 3 }); tell(`이제 +${vis(S.heat)}부터 나와요`, '#f9c22b'); snd.noise(.4, 500, .3, 'lowpass'); snd.up(S.heat + 2); k.buzz(30); keep(); draw_(); } else if (!S.fired) nope('먼저 하나 구워 보세요'); else if (cold()) nope('둘째 떼부터 키울 수 있어요'); else if (S.heat >= S.cap) nope('불이 가장 셉니다'); else nope(`장작 ${Math.ceil(Rules.heatPrice(S) - S.coin)}개 모자라요`); };
@@ -2369,7 +2373,8 @@ Games.guard = (() => {
   let had = !!S; // 이 기기에 저장이 있었는가
   S ||= Engine.create(seed());
   let T = Engine.view(S); // S는 저장하는 전체, T는 지금 굽는 자리(내 판 또는 오늘의 가마)
-  const set = s => { S = s; T = Engine.view(s); };
+  let heard = ''; // 내 가마에서 방금 구운 결과(new는 최고 기록을 넘은 것). 그릇이 달라지면 잊는다. 손님의 말(cheer)이 본다
+  const set = s => { if (JSON.stringify(s.pot) !== JSON.stringify(S?.pot)) heard = ''; S = s; T = Engine.view(s); };
 
   // 계정 저장(이 페이지가 claude.ai에서 열렸을 때만). 다른 기기에서 이어 하기용.
   const cloud = {
@@ -2433,7 +2438,7 @@ Games.guard = (() => {
     if (stale()) return null;
     const r = act(S, name, { ...arg, day: day(), today: today(), now: Date.now(), dt: spent() });
     if (!r) return null;
-    set(r.state); disk.write(S); cloud.push();
+    const own = name === 'fire' && !T.mod, best = own && top(S); set(r.state); disk.write(S); cloud.push(); if (own) heard = r.ev.type === 'up' && r.ev.lv > best ? 'new' : r.ev.type;
     if (r.ev.rows && name !== 'fire') { const tell = () => pop(`금 +${r.ev.rows * ROW}`, `도감 ${r.ev.rows}줄을 다 채웠습니다`); mode ? owed = tell : tell(); }
     return r.ev;
   };
@@ -2540,13 +2545,15 @@ Games.guard = (() => {
   const roof = show => (show ? lit() && given() === GIFT : !whole() && given() === GIFT - 1 && !!S.town[site()]?.top) ? Engine.HOUSE_GOLD : 0; // 전시하거나(show) 부탁을 건네면 집이 다 서서 받을 금
   const whole = () => S.town.filter(built).length === HOUSES.length, site = () => Math.min(S.town.filter(built).length, HOUSES.length - 1), given = () => S.town[site()]?.g.length || 0;
   const gain1 = i => ['기둥이 섭니다', '지붕이 올라갑니다', '벽이 생깁니다'].map((t, k) => site() === 5 ? ['돌단이 섭니다', '달문이 올라갑니다', '달항아리가 놓입니다'][k] : t)[i];
+  // 굽는 동안 손님이 그릇과 방금 구운 결과(heard)를 보고 하는 말. far: 부탁까지 남은 단계. 새로 빚은 그릇이면 빈 글자이고, 그때는 무엇을 짓는지 말한다
+  const cheer = far => { const p = T.pot, need = pity(T), full = T.feel[p.lv]; return sure(T) ? '이번 불은 틀림없소!' : !heard && p.lv <= p.base && !p.seams.length ? '' : far === 1 ? '이제 한 걸음이오!' : p.grade > 2 ? `${GRADE[p.grade].name} 등급이라니!` : p.lv >= GOAL && heard === 'new' ? '이리 높긴 처음이오!' : full && full * 2 >= need ? '확정 칸이 많이 찼소.' : ['stay', 'saved'].includes(heard) ? '괜찮소, 한 번 더!' : p.seams.some(x => x.g) ? '이은 자리가 더 곱소.' : far > 0 && far < 4 ? '거의 다 왔소.' : p.lv % 2 && ['up', 'new'].includes(heard) ? '잘 굽는구려!' : ''; };
   // 위쪽 칸에 보일 부탁 하나. 건넬 때까지 같은 부탁이 그대로 있다.
   const wish = () => {
     const p = T.pot, at = site(), boss = GUEST[3], q = ask(T), { hit } = quote(T), by = T.mod || picking() ? boss : whole() ? GUEST[S.served % 4] : GUEST[OWNER[at]], home = HOUSES[at], end = goal(S);
     if (T.mod) return { by, lead: '모두 같은 불로 겨루는 날이오.', want: '<b>비싸게</b> 팔아 보시오.', pay: `마치면 금 ${DAY_GOLD}개` };
     if (picking()) return { by, lead: '참 좋은 작품이었소.', want: '<b>비법</b>을 하나 고르시오.' };
-    if (p.broken) return { by, lead: '저런, 깨졌구려.', want: '기다릴 테니 천천히 하시오.', goal: q?.lv || end };
-    const pay = q && `제값에 ${big(q.tip)}냥 더${q.gold ? `, 금 ${q.gold + roof()}개` : ''}`, step = whole() ? '' : `<b>${home} ${given() + 1}/4</b> `, lead = whole() ? '마을에 새 손님이 왔소.' : step + (q ? `${part(at, q.i)[1]}.` : '이제 불만 켜면 되오.'), near = whole() ? '' : `<i>${home} ${part(at, q ? q.i : GIFT)[0]}, </i>`; // near: 낮은 화면에서 손님의 말 대신 보일 짧은 이름
+    if (p.broken) return { by, lead: p.lv >= (q?.lv || end) - 1 ? '아깝소, 다 왔었는데!' : ['저런, 깨졌구려.', '또 깨졌구려.', '불이 참 야속하구려.', '흙이야 얼마든지 있소.'][Math.max(0, S.run.breaks - 1) % 4], want: '기다릴 테니 천천히 하시오.', goal: q?.lv || end };
+    const pay = q && `제값에 ${big(q.tip)}냥 더${q.gold ? `, 금 ${q.gold + roof()}개` : ''}`, step = whole() ? '' : `<b>${home} ${given() + 1}/4</b> `, lead = step + (cheer((q?.lv || end) - p.lv) || (whole() ? '마을에 새 손님이 왔소.' : q ? `${part(at, q.i)[1]}.` : '이제 불만 켜면 되오.')), near = whole() ? '' : `<i>${home} ${part(at, q ? q.i : GIFT)[0]}, </i>`; // near: 낮은 화면에서 손님의 말 대신 보일 짧은 이름
     if (hit) return { by, met: 1, lead: '바로 이것이오!', want: whole() ? '어서 <b>건네</b>주시오.' : `건네면 <b>${gain1(q.i)}.</b>`, pay, coin: 1, goal: q.lv };
     if (q) return { by, lead, want: `${near}${p.lv < q.lv ? `<b>${tag(q.lv)}까지</b>` : '<b>한 단계만 더</b>'} 구워 주시오.`, pay, coin: 1, goal: q.lv };
     const gold = `집이 서면 금 ${Engine.HOUSE_GOLD}개`;
@@ -2733,7 +2740,7 @@ Games.guard = (() => {
   });
   fire.addEventListener('keyup', e => { if (e.key === ' ') e.preventDefault(); }); // 빈칸을 뗄 때 click이 한 번 더 오지 않게
   fire.addEventListener('click', e => { if (e.detail === 0 && !e.pointerType) tap(); }); // 화면 낭독기처럼 누름 없이 click만 보내는 도구
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { snd.ctx?.suspend?.(); Kit.snd.ctx?.suspend?.(); } else { last = performance.now(); drawDot(); if (T.mod && !busy) drawPanel(); dawn(); } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { snd.ctx?.suspend?.(); Kit.snd.ctx?.suspend?.(); } else { last = performance.now(); drawDot(); drawSign(); if (T.mod && !busy) drawPanel(); dawn(); } });
 
   const canPost = () => !T.mod && Engine.canPost(S), swift = () => quote(T).hit && T.pot.lv === ask(T).lv && T.pot.grade < 3, postFrom = () => { const low = S.guards.at(-1)?.[0]; return !low ? 1 : S.guards.length < Engine.seats(S) ? Math.min(7, low) : low; }, worthy = () => canPost() && !swift() && T.pot.lv >= postFrom(); // swift: 부탁한 단계에 막 닿은 평범한 작품. 묻지 않고 건넨다. worthy: 지금 선 지킴이만큼 높은 작품. 빈자리가 있으면 +7부터도. +7은 팔 때 어차피 한 번 되묻는 단계라 누르는 수가 늘지 않고, 그 아래는 묻지 않고 판다
   const guard = f => () => { if (!busy && !locked) f(); };
@@ -2780,7 +2787,7 @@ Games.guard = (() => {
   $('fixAd').onclick = guard(() => confirmTap('fixAd', '광고를 볼까요?') && ad(() => { if (go('fixAd')) mend('다시 붙였다'); }));
   $('sweep').onclick = guard(() => {
     if (T.pot.lv - skill(T) > (tier(T.pot.lv) > 1 ? 2 : 5) && !T.mod && !confirmTap('sweep', `${eul(T.pot.lv)} 버리고 ${tag(skill(T))}부터 빚을까요?`)) return;
-    const ev = go('sweep'); if (ev) { rest = performance.now() + 450; disarm(); render(); drawPot('rise'); if (ev.extra) say(bonus(ev.extra, '담았습니다.')); }
+    const ev = go('sweep'); if (ev) { rest = performance.now() + 450; hush(450); disarm(); render(); drawPot('rise'); if (ev.extra) say(bonus(ev.extra, '담았습니다.')); }
   });
   $('feel').onclick = guard(() => say(`제자리면 한 칸, 깨지면 두 칸이 찹니다. 다 차면 ${tag(T.pot.lv)}의 다음 굽기는 반드시 성공합니다.${T.mod ? '' : ' 그릇이 바뀌어도 칸은 남습니다.'}`));
   $('goal').onclick = guard(() => { if (T.mod) return say(T.mod.say); if (picking()) { hush(400); return prep(); } disarm(); goHome(); $('walk').focus({ preventScroll: true }); });
@@ -2815,11 +2822,16 @@ Games.guard = (() => {
     const h = S.town[i] || { g: [], top: null }, [c, t] = state(i), mine = i === site() && !built(h), next = h.g.length;
     return `<h3${o.head ? ' class="big"' : ''}>${o.head ? `${o.head}${o.tell && !whole() ? `<small class="${c}">${HOUSES[i]}</small>` : ''}` : `${HOUSES[i]}<small class="${c}">${t}</small><small class="seat">지킴이 +1</small>`}</h3><p${o.tell ? ' class="tell"' : ''}>${o.tell || `${o.note || ''} ${built(h) ? '덕분에' : '다 지으면'} <b>${o.note && !built(h) ? '지킴이 자리가 늘고 ' : ''}${AID[i].say}</b>`}</p>${o.tell && whole() ? '' : `<div id="parts">${[0, 1, 2, 3].map(k => { const p = k < GIFT ? h.g[k] : h.top, on = mine && k === next; return `<div class="fr ${k === o.fresh ? 'ok new' : p ? 'ok' : on ? 'now' : ''}">${p ? mini(p) : `<b class="big">${wants(i, k)}</b>`}<span>${part(i, k)[0]}</span></div>`; }).join('')}</div>`}`; // 다 지은 마을에서 밤 이야기를 할 때는 집 이름과 재료 그림을 빼 마을이 보이게 한다
   };
+  // 마을 이름 아래의 두 줄: 지은 집과 지킨 밤, 오늘 한 일. 켜 둔 채 날이 바뀌면 다시 적는다
+  const drawSign = () => {
+    const d = S.tally.d === day() ? S.tally : {}, did = [d.found && `새 작품 ${d.found}`, d.top && `최고 ${tag(d.top)}`].filter(Boolean); $('did').textContent = did.length ? `오늘 ${did.join(', ')}` : '';
+    $('count').innerHTML = `${whole() ? '모두 완성' : `집 ${S.town.filter(built).length}/6채`}${S.rec.kept ? `, 지킨 밤 ${S.rec.kept}${d.kept ? `<i>(오늘 ${d.kept})</i>` : ''}` : ''}`;
+  };
   const showTown = (kind, o = {}) => {
-    endCry(); const done = S.town.filter(built).length; $('town').hidden = false; $('town').dataset.kind = kind; $('panel').inert = $('goal').inert = true; root.classList.add('town'); stage.off = true;
+    endCry(); $('town').hidden = false; $('town').dataset.kind = kind; $('panel').inert = $('goal').inert = true; root.classList.add('town'); stage.off = true;
     const home = kind === 'home', kiln = !home || lead(1) === 'walk', [one, two] = kiln ? ['walk', 'duty'] : ['duty', 'walk']; if ($(two).parentNode !== $('duo')) { $('foot').insertBefore($(one), $('duo')); $('duo').prepend($(two)); } $(one).className = 'main'; $(two).className = 'btn'; $('duty').hidden = kind === 'tale' || kind === 'near' && !o.on; $('duo').hidden = !home && $('duty').hidden;
     if (kind !== 'near') drawPosts(kind, o.page);
-    $('count').textContent = `${whole() ? '모두 완성' : `집 ${done}/6채`}${S.rec.kept ? `, 지킨 밤 ${S.rec.kept}` : ''}`;
+    drawSign();
     land.show(kind, { town: S.town, at: whole() ? -1 : site(), all: whole(), ...o }); lay();
   };
   // 도깨비 그림(src/goblins.png) 한 조각. d로 시작하면 얼굴(dk 번호_표정), 걷는 모습은 dw 번호_걸음
