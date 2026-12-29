@@ -26,6 +26,7 @@
 - WebKit 시험은 리눅스 패키지 `webkit2gtk-driver`와 `xvfb`가 필요하다. 깔 수 없으면 돌리지 못했다고 적는다.
 - 문구에 새 글자를 쓰면 `npm pack galmuri@2.40.3`을 풀고 `python3 art/font.py <푼 곳>/package/dist` 다음 `node art/build.mjs`. fonttools와 brotli가 필요하다.
 - 예상 오사용의 수는 점검한 쪽이 적은 목록에서 센다. 어림으로 쓰지 않는다.
+- 단추의 글을 바꿀 때는 심사보다 먼저 320×568과 568×320에서 단추 줄의 너비와 높이가 그대로인지 잰다(6회차에 글 하나가 고침 아홉을 불렀다).
 
 ## 스스로 고쳐도 되는 것과 먼저 물을 것
 
