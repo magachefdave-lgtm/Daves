@@ -153,12 +153,12 @@ button.chip::after,#menu::after{content:"";position:absolute;inset:-4px 0}
 #fire{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .baking #fire{filter:none}.baking #fire.main{--s:var(--hot);--c:var(--hotC)}.baking #fire.btn{--s:var(--red)}
 #wreck{display:grid;gap:6px;animation:wake .7s steps(3)}
-@keyframes wake{0%,50%{opacity:.35}}
+@keyframes wake{0%,50%{opacity:.35}}#wreck.hold{opacity:.35}
 #wreck .btn{display:grid;grid-template-columns:calc(var(--px)*30) 1fr auto;align-items:center;text-align:left;gap:10px;min-height:62px;padding:6px 14px 9px 12px}
 #wreck .btn::before{content:"";width:calc(var(--px)*30);height:calc(var(--px)*30);image-rendering:pixelated;background:var(--i) 0/100% 100%}
 #wreck .btn span:last-child{white-space:nowrap}
 #wreck.many{grid-template-columns:repeat(2,minmax(0,1fr))}#wreck.many .btn{grid-template-columns:1fr;gap:0;align-content:center;text-align:center;min-height:64px;padding:3px 6px 6px;line-height:1.2}#wreck.many small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#wreck.many .btn::before,#wreck.many span:last-child small{display:none}#wreck.many span:last-child{font:12px/1.35 var(--display)}#wreck.odd #sweep{grid-column:1/-1}#wreck.odd #sweep span:last-child small{display:inline;margin-left:8px}
-#fixShard{--s:var(--green);--i:var(--shard)}#fixGold{--s:var(--gold9);--i:var(--brush);color:var(--ink)}#fixAd{--s:var(--teal);--i:var(--glue)}#sweep{--s:var(--plank);--i:var(--broom)}#wreck.free #sweep:not(.armed){--s:var(--log);--c:var(--logC);--w:var(--logW);color:var(--ink);padding-right:calc(var(--px)*22)}
+#fixShard{--s:var(--green);--i:var(--shard)}#fixGold{--s:var(--gold9);--i:var(--brush);color:var(--ink)}#wreck.goldless #fixGold:not(.armed){--s:var(--dusk);color:var(--cream)}#fixAd{--s:var(--teal);--i:var(--glue)}#sweep{--s:var(--plank);--i:var(--broom)}#wreck.free #sweep:not(.armed){--s:var(--log);--c:var(--logC);--w:var(--logW);color:var(--ink);padding-right:calc(var(--px)*22)}
 .btn.armed,#wreck .btn.armed{--s:var(--red);--c:80;--w:calc(var(--px)*10);color:#fff;padding:6px 12px 9px}.main.armed{--s:var(--red);--c:80;--w:calc(var(--px)*10);color:#fff}.btn.armed::before,#wreck .btn.armed::before{display:none!important}#wreck .btn.armed{display:block;text-align:center}#wreck .btn.armed small{display:block!important}
 #lock{position:fixed;z-index:9;inset:0;background:#160f28ee;color:#fff;display:grid;place-content:center;gap:16px;padding:24px;text-align:center}
 
@@ -2419,7 +2419,7 @@ Games.guard = (() => {
   const adopt = s => {
     if (busy) { pending = s; return; }
     if (mode) home(); foldAll();
-    set(s); had = true; dared = 0; disk.write(S); render(); say('다른 기기에서 하던 판을 불러왔습니다.'); dawn();
+    set(s); had = true; dared = 0; sunk = null; disk.write(S); render(); say('다른 기기에서 하던 판을 불러왔습니다.'); dawn();
   };
   const ready = () => { if (!held) return; held = false; if (waiting) { waiting = false; render(); } dawn(); };
   addEventListener('storage', e => { if (e.key === KEY && (load(e.newValue)?.rev ?? 0) > S.rev) lock(); if (e.key === RUN && e.newValue && mode && !locked) lock(); }); // 놀이 도중에 다른 창이 같은 판을 이어 가면 이 창은 멈춘다
@@ -2428,7 +2428,7 @@ Games.guard = (() => {
     let b = null;
     try { b = cloud.ref && load((await cloud.ref.get()).data()?.s); } catch { /* 계정 저장을 못 읽으면 기기 저장으로 */ }
     set([S, a, b].filter(Boolean).sort((x, y) => y.rev - x.rev)[0]);
-    locked = busy = false; dared = 0; S.rev++; disk.write(S); cloud.push(); $('lock').hidden = true; $('dlg').close(); render();
+    locked = busy = false; dared = 0; sunk = null; S.rev++; disk.write(S); cloud.push(); $('lock').hidden = true; $('dlg').close(); render();
   };
 
   // 실제로 만지고 있던 시간만 센다(15초 넘게 멈춘 시간은 뺀다).
@@ -2585,6 +2585,8 @@ Games.guard = (() => {
   const ripe = () => S.days || S.gallery.length || S.total.fires && top(S) > 3, daily = () => S.daily?.d === today() ? !S.daily.done : !S.did.includes(today()), todo = () => ripe() && (!!due() || daily());
   const drawDot = () => { $('dot').hidden = !todo(); $('menu').setAttribute('aria-label', `차림표 열기${todo() ? ', 오늘의 가마가 기다립니다' : ''}`); drawDay(); };
   const even = () => T.pot.lv <= Math.min(T.pot.base, skill(T)); // 깨진 그릇이 새 그릇보다 나은 데가 없다. 한 번이라도 올라 팔 수 있던 그릇은 아니다
+  const goldless = () => !T.mod && S.gold < LV[T.pot.lv].fix; // 금으로 이을 금이 없다. 그때는 금 단추를 아래로 내리고 흐리게 한다(써 본 사람이 고름)
+  let sunk = null; // 깨진 순간에 금이 모자랐는가. 금을 사도 단추 차례는 그대로 두어, 방금 누른 자리에 다른 단추가 오지 않게 한다
   const drawPanel = () => {
     const p = T.pot, L = LV[p.lv], o = odds(T), covered = T.cover && o.brk > 0;
     const event = !!T.mod;
@@ -2602,6 +2604,7 @@ Games.guard = (() => {
     $('odds').hidden = p.broken; $('odds').style.visibility = p.lv >= MAX ? 'hidden' : ''; // +30에서도 자리는 남겨 단추가 움직이지 않게
     hushCry(); drawOdds(o, covered);
     $('work').hidden = p.broken; $('wreck').hidden = !p.broken;
+    if (!p.broken) sunk = null; else if (sunk === null) { sunk = goldless(); $('wreck').append(...(sunk ? ['sweep', 'fixShard', 'fixAd', 'fixGold'] : ['fixShard', 'fixGold', 'fixAd', 'sweep']).map($)); }
 
     const show = canShow(T), can = p.lv > p.base, hit = q.hit, c = cost(T), poor = poorNow(), main = lead(), away = main === 'next';
     for (const k of ['fire', 'sell', 'next']) { $(k).classList.toggle('main', k === main); $(k).classList.toggle('btn', k !== main); } $('next').hidden = !away; if (away) label($('next'), dutyText()[0], S.eve ? '막은 만큼 냥을 받습니다' : '이기고 밤을 지키면 냥이 생깁니다');
@@ -2621,7 +2624,7 @@ Games.guard = (() => {
 
     const glue = !event && canStick(S, day()), need1 = shard(p.lv), from = skill(T), level = even(), more = p.seams.filter(x => x.g).length < Engine.SEAM_MAX, same = level && more && p.lv === from ? `값만 +${Engine.SEAM}%` : `${tag(p.lv)}${more ? ` 그대로, 값 +${Engine.SEAM}%` : ', 값은 그대로'}`, free = !event && (level || S.gold < L.fix && S.shards < need1); // free: 이을 수 없거나 이을 까닭이 없어 새로 빚기를 앞세운다
     $('fixGold').hidden = event; $('fixAd').hidden = !glue; $('fixShard').hidden = event || S.shards < need1;
-    $('wreck').classList.toggle('free', free); $('wreck').classList.toggle('many', glue || !$('fixShard').hidden); $('wreck').classList.toggle('odd', glue === $('fixShard').hidden); // 셋 이상이면 두 줄로 놓아 높이를 지킨다
+    $('wreck').classList.toggle('free', free); $('wreck').classList.toggle('goldless', goldless()); $('wreck').classList.toggle('many', glue || !$('fixShard').hidden); $('wreck').classList.toggle('odd', glue === $('fixShard').hidden); // 셋 이상이면 두 줄로 놓아 높이를 지킨다
     if (p.broken && event) $('sweep').innerHTML = `<span>새 그릇으로 계속<small>${tag(T.mod.base || 0)}부터 다시</small></span><span>남은 불 ${left()}번</span>`;
     else if (p.broken) {
       const lack = L.fix - S.gold;
@@ -2659,6 +2662,13 @@ Games.guard = (() => {
     const t = performance.now(); if (t >= quiet) return;
     quiet = Math.max(quiet, t + still); e.stopPropagation(); e.preventDefault();
   }, true);
+  // 굽던 박자로 이어 누르는 손이 깨진 그릇을 버리거나 금을 쓰지 않게, 손이 한 번 멈출 때까지 깨짐 단추를 흐리게 두고 받지 않는다. 천천히 다시 누르는 손은 세 번(spare)까지만 막고, 연타는 멈출 때까지 막는다.
+  const WAIT = '깨졌습니다. 손을 잠깐 쉬었다가 골라 주세요.'; let holdT = 0, spare = 0;
+  const hold = ms => { clearTimeout(holdT); $('wreck').classList.toggle('hold', !!ms); holdT = ms && setTimeout(hold, ms, 0); if (!ms && msg === WAIT) say(notice()); };
+  $('wreck').addEventListener('click', e => {
+    const t = performance.now(), slow = t - beat > 600; beat = t; if (!holdT) return; if (slow && !spare) return hold(0);
+    spare -= slow; e.stopPropagation(); hold(1600); say(WAIT);
+  }, true);
   // 되돌릴 수 없는 선택은 비싼 그릇일 때 한 번 더 묻는다.
   const disarm = () => { clearTimeout(armT); if (armed) { $(armed).classList.remove('armed'); $(armed).style.minHeight = ''; armed = null; drawPanel(); } };
   addEventListener('keydown', e => { if (e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault(); }, true); // 엔터나 빈칸을 누르고 있는 것은 한 번만 누른 것이다
@@ -2672,7 +2682,7 @@ Games.guard = (() => {
 
   // ── 굽기: 한 번 누르면 한 번 뽑는다. 결과는 누른 순간 정해져 저장되고, 화면은 그것을 보여 줄 뿐이다 ──────
   const PACE = [[250, 300], [450, 450], [700, 600]]; // 난이도마다 바늘이 도는 시간과 결과를 보는 시간(ms). 어려울수록 뜸을 들인다
-  let rest = 0, dared = 0; // rest: 이때까지의 누름은 앞 굽기의 연타다, dared: 더 굽겠다고 이미 답한 정도(stake)
+  let rest = 0, dared = 0, beat = 0, under = false; // rest: 이때까지의 누름은 앞 굽기의 연타다, beat: 굽기나 깨짐 단추를 마지막으로 누른 때, under: 깨진 뒤 굽던 자리나 자판 초점에 금 단추가 온다, dared: 더 굽겠다고 이미 답한 정도(stake)
   const canFire = () => !(busy || locked || waiting || T.pot.broken || $('fire').disabled || $('dlg').open);
   // 부탁받은 작품이나 등불이 될 작품을 연타로 깨지 않게, 그릇마다 한 번씩 묻는다.
   const stake = () => T.mod ? 0 : quote(T).hit + 2 * lit();
@@ -2682,7 +2692,7 @@ Games.guard = (() => {
     dared = k; return true;
   };
   const tap = () => {
-    const t = performance.now(); if (busy) return;
+    const t = beat = performance.now(); if (busy) return;
     if (t < rest) { rest = Math.max(rest, t + 300); return; } // 손이 한 번 멈춘 뒤에 받는다
     if (picking()) { if (!locked && !dlg.open) { hush(400); prep(); } return; }
     if (!canFire()) { if (T.coins < cost(T) && !T.pot.broken && !locked && !waiting) say(notice()); return; }
@@ -2715,7 +2725,7 @@ Games.guard = (() => {
       const lack = pity(T, from) - T.feel[from], next = lack > 0 ? `확정까지 ${lack}칸` : '다음 불은 반드시 성공'; ev.type === 'saved' ? snd.saved() : snd.stay(); buzz(ev.type === 'saved' ? [20, 20, 20] : 40);
       cry(ev.type, ev.type === 'saved' ? `갑발이 막아 ${tag(from)} 그대로, ${next}` : `${euro(nameOf(p))} 바뀜, ${next}`); await wait(look + (hard ? 0 : 60));
     }
-    if (ev.type === 'break') dared = 0; idle();
+    if (ev.type === 'break') { dared = 0; under = kb || big0 !== 'fire'; } idle();
     const news = [ev.perk !== undefined && `도감 능력이 올랐습니다. ${perkText(ev.perk, perk(S, ev.perk))}.`, ev.rows && `도감 한 줄을 다 채워 금 ${ev.rows * ROW}개를 받았습니다.`].filter(Boolean);
     const made = ev.type === 'up' ? `${tag(T.pot.lv)} 성공` : '제자리'; // 큰 글자가 사라진 뒤에도 올랐는지 그대로인지 남긴다. 작품이 바뀌어서 제자리도 오른 것처럼 보인다
     const more = T.mod || T.pot.broken ? '' : T.coins < cost(T) ? quote(T).hit ? '냥이 모자라니 건네서 장작값을 마련하세요.' : notice() : !S.gallery.length && [3, 8].includes(T.pot.lv) ? notice() : '';
@@ -2723,7 +2733,8 @@ Games.guard = (() => {
     else if (ev.found && !notice()) { const { lv, form } = T.pot, n = FORMS[lv].filter((_, f) => seen(S, lv, f)).length, row = lv >= ROW_FROM; say(`${made}${ev.type === 'up' ? ', ' : '지만 '}새 작품입니다${row && n < 8 ? `(도감 ${n}/9)` : ''}. ${row && n === 8 ? `도감 8/9, 하나만 더 찾으면 금 ${ROW}개를 받습니다.` : FORMS[lv][form][1]}`); }
     else if (ev.type === 'stay' && !notice()) say('', `제자리입니다. ${euro(nameOf(T.pot))} 바뀌었습니다.`);
     if (ev.done) return finale();
-    if (T.pot.broken || lead() !== big0) hush(700, 600); // 단추가 바뀐 자리를 앞 굽기의 연타가 누르지 않게
+    if (T.pot.broken && !T.mod && !even()) { spare = 3; hold(Math.max(700, beat + 1600 - performance.now())); }
+    else if (T.pot.broken || lead() !== big0) hush(700, 600); // 단추가 바뀐 자리를 앞 굽기의 연타가 누르지 않게
     if (stake() > was) rest = performance.now() + 500; // 기다리던 작품이 막 나왔다. 연타로 지나치지 않게 한다
     if (kb) (!T.pot.broken ? $('fire') : T.mod || even() ? $('sweep') : $('fixGold')).focus({ preventScroll: true });
   };
@@ -2777,8 +2788,8 @@ Games.guard = (() => {
   };
   $('fixGold').onclick = guard(() => {
     const need = LV[T.pot.lv].fix;
-    // 첫 판에서는 가격표를 들이밀지 않는다. 모자란 개수와 다른 길을 먼저 알리고, 한 번 더 눌러야 연다.
-    if (S.gold < need && !S.gallery.length && !confirmTap('fixGold', '금 얻는 곳을 열까요?')) return say(`금이 ${need - S.gold}개 모자랍니다. 새로 빚어도 ${tag(T.pot.lv)}에 채운 확정 칸은 그대로 남습니다.`);
+    // 첫 판에서는 가격표를 들이밀지 않는다. 모자란 개수와 다른 길을 먼저 알리고, 한 번 더 눌러야 연다. 굽던 자리에 이 단추가 와 있을 때도 그렇게 한다.
+    if (S.gold < need && (!S.gallery.length || under) && !confirmTap('fixGold', '금 얻는 곳을 열까요?')) return say(`금이 ${need - S.gold}개 모자랍니다. 새로 빚어도 ${tag(T.pot.lv)}에 채운 확정 칸은 그대로 남습니다.`);
     if (S.gold < need) return shop(`${nameOf(T.pot)} ${tag(T.pot.lv)} 잇기에는 금 ${need}개가 필요합니다.`, need);
     if (need && !confirmTap('fixGold', `금 ${need}개로 이을까요?`)) return;
     if (go('fixGold')) mend('금으로 이었다');
@@ -2787,7 +2798,7 @@ Games.guard = (() => {
   $('fixAd').onclick = guard(() => confirmTap('fixAd', '광고를 볼까요?') && ad(() => { if (go('fixAd')) mend('다시 붙였다'); }));
   $('sweep').onclick = guard(() => {
     if (T.pot.lv - skill(T) > (tier(T.pot.lv) > 1 ? 2 : 5) && !T.mod && !confirmTap('sweep', `${eul(T.pot.lv)} 버리고 ${tag(skill(T))}부터 빚을까요?`)) return;
-    const ev = go('sweep'); if (ev) { rest = performance.now() + 450; hush(450); disarm(); render(); drawPot('rise'); if (ev.extra) say(bonus(ev.extra, '담았습니다.')); }
+    const ev = go('sweep'); if (ev) { rest = performance.now() + 700; hush(450); disarm(); render(); drawPot('rise'); if (ev.extra) say(bonus(ev.extra, '담았습니다.')); }
   });
   $('feel').onclick = guard(() => say(`제자리면 한 칸, 깨지면 두 칸이 찹니다. 다 차면 ${tag(T.pot.lv)}의 다음 굽기는 반드시 성공합니다.${T.mod ? '' : ' 그릇이 바뀌어도 칸은 남습니다.'}`));
   $('goal').onclick = guard(() => { if (T.mod) return say(T.mod.say); if (picking()) { hush(400); return prep(); } disarm(); goHome(); $('walk').focus({ preventScroll: true }); });
