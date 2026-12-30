@@ -111,7 +111,10 @@ await part('다음에 누를 것', async () => {
   // 마을과 밤 화면이 같은 값을 말한다: 다음 떼가 정말 약해지는가(soft), 가마에서 반드시 오르는 끝(sure)
   const NEW = 's.lost=s.foe=0;s.rec.nights=s.rec.kept=0;';
   await put(p, pot(2, `s.eve=1;${NEW}`)); ev = await end({ waves: 4 }); ok(ev.sure === 3 && !ev.soft && (await text(p, '#plot')).includes('+3까지 반드시 성공') && (await text(p, '#plot h3')).includes('마을을 지켜 냈다'), '지킨 밤은 제목도 밤 이야기이고, 반드시 성공하는 끝을 놀이에도 알림', JSON.stringify(ev));
-  await put(p, pot(9, `s.eve=1;${NEW}s.pot.broken=true;s.pot.crack=5;`)); ev = await end({ waves: 4 }); t = await text(p, '#plot'); ok(ev.sure === 0 && !t.includes('반드시 성공') && t.includes('확정 칸이'), '깨진 그릇에는 반드시 성공한다고 하지 않음', t);
+  await put(p, pot(9, `s.eve=1;${NEW}s.pot.broken=true;s.pot.crack=5;`)); ev = await end({ waves: 4 }); t = await text(p, '#plot'); ok(ev.sure === 0 && !t.includes('반드시 성공') && t.includes('확정 칸'), '깨진 그릇에는 반드시 성공한다고 하지 않음', t);
+  // 도깨비불이 채운 칸이 모자라면 몇 칸인지 말하고, 다 찼을 때만 반드시 성공한다고 한다(마을, 가마에 들어선 순간)
+  for (const [lv, was, pity] of [[6, 0, 5], [6, 2, 5], [13, 0, 0]]) { await put(p, pot(lv, `s.eve=1;${NEW}s.feel=s.feel.map((_,i)=>i===${lv}?${was}:0);`)); ev = await end({ waves: 4 }); t = await text(p, '#plot'); const [n, need, sure] = await js(p, () => { const s = __game.state; return [s.feel[s.pot.lv], Engine.pity(s), Engine.sure(s)]; }); await kiln(); const said = await text(p, '#pop');
+    ok(sure === !!ev.sure && [t, said].every(x => sure ? x.includes('반드시 성공') : x.includes(`${n}/${need}`) && !x.includes('찼')) && (!pity || need === pity), `도깨비불 뒤 확정 칸 ${n}/${need}: 마을과 가마의 말이 규칙과 같음`, `${t} | ${said}`); }
   await put(p, pot(2, `s.eve=1;${NEW}s.guards=[];`)); ev = await end({ waves: 1 }); ok(!ev.soft && !(await text(p, '#plot')).includes('약합니다'), '더 약해질 데가 없는 떼를 약해진다고 하지 않음', JSON.stringify(ev));
   await put(p, pot(2)); await end({ won: [[10, 1, 0, 0], [3, 1, 0, 0]], lost: false }); t = await text(p, '#plot'); ok(t.includes('+8이 물러났습니다') && t.includes('팔렸습니다'), '판 작품이 섞여도 물러난 지킴이를 말함', t);
   await put(p, pot(2, 's.guards=[[30,0,1,0],[30,0,0,0]];')); ok((await text(p, '#duty')).includes('등급 좋은 +30만 새 지킴이'), '넘을 단계가 없으면 등급으로 넘는다고 말함', await text(p, '#duty'));

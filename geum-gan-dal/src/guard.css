@@ -30,7 +30,7 @@ i.pic{font:700 15px/30px var(--display);text-align:center;color:var(--c);border-
 #modal .perk{display:grid;justify-items:stretch;grid-template-columns:32px 1fr;gap:0 10px;align-items:center;min-height:60px;padding:8px 10px 11px;text-align:left;--s:var(--violet)}#modal .perk .ic{grid-row:1/3;width:32px;height:32px}#modal .perk>b{font:700 16px/1.3 var(--display);text-align:left}#modal .perk .mine{justify-content:flex-start}#modal .perk .mine b{font-size:12px}#modal .perk small{grid-column:2;font:12px/1.35 var(--display);font-weight:400}#modal .perk em{float:right;font:12px/1.7 var(--display);color:#ffe9a8}
 /* 지킴이와 결과 */
 #modal .held{font-size:14px;line-height:1.5}
-.guard .au,#modal .au{color:var(--gold)}#modal .got{line-height:1.3}#modal .got b{font-size:28px;color:var(--gold);margin:0 6px}#modal .hero{padding:7px 10px;margin-top:8px;font-size:14px;line-height:1.4}#modal .hero b{color:#8c3a12}
+.guard .au,#modal .au{color:var(--gold)}#modal .got{line-height:1.3}#modal .got b{display:inline-block;font-size:28px;color:var(--gold);margin:0 6px}#modal .hero{padding:7px 10px;margin-top:8px;font-size:14px;line-height:1.4}#modal .hero b{color:#8c3a12}
 .chip.dawn{--s:var(--gold9);color:var(--ink)}
 /* 창: 전설 고르기, 재주, 진 까닭 */
 #modal .leg{display:grid;grid-template-columns:40px 1fr;gap:0 10px;align-items:center;padding:7px 10px 11px;text-align:left}#modal .leg .pic{grid-row:1/3;width:40px;height:44px}#modal .leg small{grid-column:2}#modal .f0{--s:var(--green)}#modal .f1{--s:var(--gold9);color:var(--ink)}#modal .f2{--s:var(--violet)}
