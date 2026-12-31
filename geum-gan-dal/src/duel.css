@@ -1,7 +1,7 @@
 .duel{--safe:env(safe-area-inset-bottom)}
 .duel>canvas{touch-action:manipulation}
 .duel .foot{position:absolute;inset:auto 0 0;padding:0 10px calc(env(safe-area-inset-bottom) + 8px);max-width:560px;margin:auto}
-.duel .tip{min-height:20px;margin-bottom:4px;font:14px/20px var(--text);text-align:center;white-space:pre-line;color:#fff}.duel .tip:empty{visibility:hidden}
+.duel .tip{min-height:20px;margin-bottom:4px;font:14px/20px var(--text);text-align:center;white-space:pre-line;color:#fff}.duel .tip:empty,.duel .dead .tip{visibility:hidden}
 .duel .tools{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;margin-bottom:6px}.duel .tools:empty{display:none}
 .duel .tool{display:grid;grid-template-columns:24px auto;column-gap:4px;justify-content:center;align-content:center;align-items:center;height:64px;min-height:0;padding:0 2px 4px;white-space:nowrap;--s:var(--dusk);font:12px/1.35 var(--display);text-align:left}.duel .tool b{font-size:14px}.duel .tool :is(small,em){grid-column:1/3;font:12px/1.35 var(--display);text-align:center;color:#f6e6c8}.duel .tool em{color:#e8d6b4}.duel .tool.up em{color:#a6f58a}.duel .tool.down em{color:#ffb09e}.duel .tool em{font-style:normal}.duel .tool em:empty{display:none}.duel .tool.loss{filter:saturate(.45) brightness(.72)}
 .duel .tools[data-n="1"] .tool{grid-template-columns:24px auto 1fr;height:54px;padding:0 10px 4px;column-gap:6px}.duel .tools[data-n="1"] small{grid-area:2/2/3/4;text-align:left}.duel .tools[data-n="1"] .ic{grid-row:1/3}.duel .tools[data-n="1"] em{grid-area:1/3;text-align:right}
@@ -26,7 +26,7 @@
 .duelchip b{font-size:14px}.duelchip{padding:0 8px}
 .duel .dead .acts,.duel .dead .tools{filter:saturate(.35) brightness(.6)}
 @media(max-width:379px){.duel h2{font-size:20px}}
-.duel .bake i{font-style:normal}@media(max-width:359px){.duel .bake{font-size:18px;padding-inline:4px 32px}.duel .won .bake{flex-grow:1.1}.duel .btn.on{padding-inline:4px}.duel .main.on{padding-left:calc(var(--px)*6)}.duel .bet [data-a=on]{gap:10px}}
+.duel .bake i{font-style:normal}@media(max-width:359px){.duel .bake{font-size:18px;padding-inline:4px 32px}.duel .won .bake{flex-grow:1.1}.duel .won .stop{padding-left:calc(var(--px)*3)}.duel .btn.on{padding-inline:4px}.duel .main.on{padding-left:calc(var(--px)*6)}.duel .bet [data-a=on]{gap:10px}}
 /* 낮고 좁게 눕힌 화면: 굽기의 글이 통나무 끝 동그라미에 걸리지 않게 줄을 바꾼다 */
 @media(max-height:420px) and (min-width:560px) and (max-width:739px){.duel .bake{font-size:16px;padding-inline:2px 36px}.duel .bake small{white-space:normal}.duel .bake em{white-space:nowrap}}
 @media(max-height:420px) and (min-width:560px) and (max-width:639px){.duel .bake{font-size:14px}}
